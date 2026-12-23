@@ -1,5 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+async function checkAccessibility(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations).toEqual([]);
+}
 
 test("opens the start page without errors", async ({ page, baseURL }) => {
   const problems: string[] = [];
@@ -25,10 +32,7 @@ test("opens the start page without errors", async ({ page, baseURL }) => {
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(violations).toEqual([]);
+  await checkAccessibility(page);
   expect(problems).toEqual([]);
 });
 
@@ -38,6 +42,7 @@ test("a page that the server does not send shows the error page, whose button lo
   await page.goto("/tidak-ada");
   const link = page.getByRole("link", { name: "Ke halaman utama" });
   await expect(link).toBeVisible();
+  await checkAccessibility(page);
   await page.route("**/*", (route) => route.abort());
 
   await link.click();
@@ -45,6 +50,7 @@ test("a page that the server does not send shows the error page, whose button lo
   await expect(
     page.getByRole("heading", { name: "Ada yang tidak beres" }),
   ).toBeVisible();
+  await checkAccessibility(page);
   await page.unrouteAll();
   await page.getByRole("button", { name: "Muat ulang halaman" }).click();
 
