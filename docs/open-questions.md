@@ -23,7 +23,7 @@ The team means the owner and whoever builds the console.
   - `script-src 'self'` and `style-src 'self'` plus the hash of each `<style>` element React Aria Components adds.
   - The same with `style-src 'self' 'unsafe-inline'`.
   - A nonce, with a server step that rewrites the HTML for each response.
-- **Recommendation:** Assessment: the first option with `object-src 'none'`, `base-uri 'none'` and `frame-ancestors 'none'`, in Report-Only mode first. `lumio-web` recommends the same in its T10, for the same stack.
+- **Recommendation:** Assessment: the first option with `object-src 'none'`, `base-uri 'none'` and `frame-ancestors 'none'`, in Report-Only mode first. `lumio-web` recommends the same in its T10, for the same stack. The build writes the small illustrations into the code as `data:` images, so `img-src` has to allow `data:`.
 - **Waits on it:** The headers of the web server and the first deploy.
 
 ### T2. Which browsers does the console support?

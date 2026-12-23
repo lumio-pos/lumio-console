@@ -29,7 +29,7 @@ The index is [docs/README.md](docs/README.md). Open points live only in [docs/op
 
 ## API contract
 
-The API is REST. Its contract is the `openapi.json` of `lumio-api`, which this repository will commit unchanged together with the first page that calls the API. When the console needs something the file does not describe, ask the owner for the API change instead of guessing.
+The API is REST. Its contract is `openapi.json`, the unchanged file of a `lumio-api` release. `bun run gen:api` writes the client in `src/lib/api/generated` from it, with every operation that has the tag `platform`. Commit the output and never edit it by hand. When the console needs something the file does not describe, ask the owner for the API change instead of guessing.
 
 ## UI language
 
@@ -37,8 +37,9 @@ Indonesian, which the owner can overturn too. The writing rules are in the layer
 
 ## Run
 
-- `bun run dev`: the app on `http://localhost:5174`. It passes `/api` on to an API on `http://127.0.0.1:8080`.
-- `bun run test:e2e`: builds the app and runs the browser tests in `e2e/` against that build.
+- `bun run dev`: the app on `http://localhost:5174`. It passes `/api` on to an API on `http://127.0.0.1:8080`. That API needs `LUMIO_CONSOLE_ORIGIN=http://localhost:5174`, `LUMIO_OPERATOR_DATABASE_URL` and `LUMIO_CONSOLE_KEY`, which its README describes. Without them it answers every path under `/platform` with 404. Sign in with Chrome or Firefox, because Safari drops the session cookie over `http`.
+- `bun run gen:api`: writes the API client again after a change to `openapi.json` or `orval.config.ts`.
+- `bun run test:e2e`: builds the app and runs the browser tests in `e2e/` against that build. The tests answer the API themselves.
 
 ## Checks
 
@@ -54,12 +55,15 @@ bun run test
 rm src/routeTree.gen.ts
 bun run build
 git diff --exit-code src/routeTree.gen.ts
+bun run gen:api
+git diff --exit-code src/lib/api/generated
 bun run test:e2e
 ```
 
 - `bun fmt` writes the format and `bun lint --fix` applies the lint fixes. Markdown files are not formatted.
 - Unit tests run with `bun run test`. `bun test` starts bun's own test runner.
-- The tests and the build write `src/routeTree.gen.ts` again when the routes changed. The `git diff` fails until that file is staged or committed. When two files claim one route, both go on with the old file, so it is removed before the build.
+- The tests and the build write `src/routeTree.gen.ts` again when the routes changed. The first `git diff` fails until that file is staged or committed. When two files claim one route, both go on with the old file, so it is removed before the build.
+- The second `git diff` fails when the committed API client does not match `openapi.json`.
 - The browser tests need `bunx playwright install` once per machine, and again when the version of `@playwright/test` changes.
 - Keep `lint`, `fmt` and `check` out of the `package.json` scripts: a script with that name replaces the bun command.
 
