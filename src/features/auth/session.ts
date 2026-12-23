@@ -67,6 +67,7 @@ export function startSession(
   queryClient: QueryClient,
   session: PlatformSession,
 ): void {
+  removeOtherQueries(queryClient);
   // The answer of a request that still runs would bring back the session of
   // before the sign-in.
   void queryClient.cancelQueries(sessionQuery);

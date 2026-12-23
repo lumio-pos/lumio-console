@@ -259,3 +259,24 @@ test("a session of somebody else does not take the place of a refused sign-in", 
   expect(await screen.findByRole("alert")).toHaveTextContent(refusal);
   expect(router.state.location.pathname).toBe("/sign-in");
 });
+
+test("an answer after the person left the page signs in there, without the data of somebody else", async () => {
+  const { user, router, queryClient } = await openPage();
+  await fillInAll(user);
+  await user.click(submit());
+  // Somebody else signed in in another tab, and this one shows it after Back.
+  const budi = session({
+    staffId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c01",
+    name: "Budi",
+  });
+  apiServer.use(http.get(SESSION, () => ok(budi)));
+  router.history.push("/tidak-ada");
+  await screen.findByText("Budi");
+  queryClient.setQueryData(["shops"], "data that Budi loaded");
+
+  await answer(ok(session()));
+
+  expect(await screen.findByText("Rina")).toBeInTheDocument();
+  expect(queryClient.getQueryData(["shops"])).toBeUndefined();
+  expect(router.state.location.pathname).toBe("/tidak-ada");
+});
