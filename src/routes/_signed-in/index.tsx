@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { defineMessages, FormattedMessage } from "react-intl";
-import styles from "./__root.module.css";
+import styles from "../__root.module.css";
 
 const messages = defineMessages({
   description: {
@@ -9,7 +9,7 @@ const messages = defineMessages({
   },
 });
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_signed-in/")({
   component: HomePage,
 });
 

@@ -1,0 +1,12 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { SessionCheckFailed } from "../features/auth/session-check.tsx";
+import { requireSession } from "../features/auth/session.ts";
+
+export const Route = createFileRoute("/_signed-in")({
+  // Keeps the error page in the main bundle. It says that there is no
+  // connection, so it cannot be loaded over one.
+  codeSplitGroupings: [["component"]],
+  beforeLoad: ({ context, location }) =>
+    requireSession(context.queryClient, location),
+  errorComponent: SessionCheckFailed,
+});

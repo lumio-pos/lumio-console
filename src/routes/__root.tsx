@@ -30,6 +30,7 @@ const messages = defineMessages({
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
+  // For an address that cannot be decoded, like /50%. No route matches it.
   notFoundComponent: NotFoundPage,
   errorComponent: ErrorPage,
 });

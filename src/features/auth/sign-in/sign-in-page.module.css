@@ -1,0 +1,10 @@
+.swapCode {
+  align-self: flex-end;
+}
+
+.newLink {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+  text-align: center;
+  text-wrap: balance;
+}

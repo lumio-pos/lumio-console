@@ -1,0 +1,71 @@
+import { defineMessages, type IntlShape } from "react-intl";
+import * as v from "valibot";
+
+const messages = defineMessages({
+  emailEmpty: {
+    id: "auth.email.empty",
+    defaultMessage: "Tulis email kamu.",
+  },
+  emailMalformed: {
+    id: "auth.email.malformed",
+    defaultMessage: "Tulis email lengkap, misalnya nama@example.com.",
+  },
+  passwordEmpty: {
+    id: "auth.password.empty",
+    defaultMessage: "Tulis kata sandi kamu.",
+  },
+  appCodeIncomplete: {
+    id: "auth.appCode.incomplete",
+    defaultMessage: "Tulis 6 angka dari aplikasi autentikator.",
+  },
+  recoveryCodeMalformed: {
+    id: "auth.recoveryCode.malformed",
+    defaultMessage: "Tulis kode pemulihan lengkap, 10 huruf dan angka.",
+  },
+});
+
+// Looser than the server on purpose. Valibot's email() and rfcEmail() refuse
+// addresses the server takes, or let through a domain without a dot.
+const emailShape = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// The server ignores spaces, hyphens and the letter case too.
+const recoveryCodeShape = /^(?:[\s-]*[a-z\d]){10}[\s-]*$/i;
+
+export function emailField(intl: IntlShape) {
+  const malformed = intl.formatMessage(messages.emailMalformed);
+  return v.pipe(
+    v.string(),
+    v.nonEmpty(intl.formatMessage(messages.emailEmpty)),
+    // One check, because Valibot goes on after a failed one, and the expression
+    // takes minutes for a very long text.
+    v.check(
+      (email) => email.length <= 254 && emailShape.test(email),
+      malformed,
+    ),
+  );
+}
+
+export function passwordField(intl: IntlShape) {
+  return v.pipe(
+    v.string(),
+    v.nonEmpty(intl.formatMessage(messages.passwordEmpty)),
+  );
+}
+
+/** For CodeField, which gives digits only. */
+export function appCodeField(intl: IntlShape) {
+  return v.pipe(
+    v.string(),
+    v.length(6, intl.formatMessage(messages.appCodeIncomplete)),
+  );
+}
+
+export function recoveryCodeField(intl: IntlShape) {
+  return v.pipe(
+    v.string(),
+    v.regex(
+      recoveryCodeShape,
+      intl.formatMessage(messages.recoveryCodeMalformed),
+    ),
+  );
+}

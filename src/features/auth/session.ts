@@ -1,0 +1,108 @@
+import {
+  type QueryClient,
+  queryOptions,
+  useQuery,
+} from "@tanstack/react-query";
+import {
+  redirect,
+  type RegisteredRouter,
+  useRouter,
+} from "@tanstack/react-router";
+import { useEffect } from "react";
+import {
+  getGetPlatformSessionQueryKey,
+  getPlatformSession,
+} from "../../lib/api/generated/endpoints.ts";
+import type { PlatformSession } from "../../lib/api/generated/model/index.valibot.ts";
+import { ApiError, forgetCsrfToken } from "../../lib/api/request.ts";
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /**
+     * The address that the sign-in leads to. Not in the URL, where a link from
+     * outside could choose it.
+     */
+    returnTo?: string;
+  }
+}
+
+export const sessionQuery = queryOptions({
+  queryKey: getGetPlatformSessionQueryKey(),
+  queryFn: async ({ client, signal }) => {
+    const { result } = await getPlatformSession({ signal });
+    const last = client.getQueryData<PlatformSession>(
+      getGetPlatformSessionQueryKey(),
+    );
+    // All tabs share the cookie, so somebody else may have signed in in one of
+    // them. The data of the last person goes before the new session shows.
+    if (last && last.staffId !== result.staffId) removeOtherQueries(client);
+    return result;
+  },
+  // The focus of the window asks again, not every page that reads the session.
+  staleTime: Infinity,
+  refetchOnWindowFocus: "always",
+  // One try can wait 30 seconds, and the page offers "Coba lagi" itself.
+  retry: false,
+  // The guard has just asked when it sends a signed-out person to the sign-in
+  // page, which reads the session too.
+  retryOnMount: false,
+});
+
+/** For the `beforeLoad` of the pages behind sign-in. */
+export async function requireSession(
+  queryClient: QueryClient,
+  { href }: { href: string },
+): Promise<void> {
+  try {
+    await queryClient.query(sessionQuery);
+  } catch (error) {
+    if (error instanceof ApiError && error.hasCode("E-110006")) {
+      redirect({ to: "/sign-in", state: { returnTo: href }, throw: true });
+    }
+    throw error;
+  }
+}
+
+export function startSession(
+  queryClient: QueryClient,
+  session: PlatformSession,
+): void {
+  removeOtherQueries(queryClient);
+  // The answer of a request that still runs would bring back the session of
+  // before the sign-in.
+  void queryClient.cancelQueries(sessionQuery);
+  queryClient.setQueryData(sessionQuery.queryKey, session);
+}
+
+// Not clear(): a page that already reads the session would stay with the
+// removed query and never hear of the next session.
+function removeOtherQueries(queryClient: QueryClient): void {
+  const [sessionKey] = getGetPlatformSessionQueryKey();
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) => queryKey[0] !== sessionKey,
+  });
+}
+
+export function forgetSession(queryClient: QueryClient): void {
+  // The open pages hear nothing of clear() and would keep the old session.
+  queryClient.getQueryCache().find(sessionQuery)?.reset();
+  queryClient.clear();
+  forgetCsrfToken();
+}
+
+/** Opens the page that led to the sign-in, or else the start page. */
+export function leaveSignIn(router: RegisteredRouter): Promise<void> {
+  const { returnTo = "/" } = router.state.location.state;
+  return router.navigate({ href: returnTo, replace: true });
+}
+
+/** Reads the session beside the sign-in page and leaves it when there is one. */
+export function useLeaveWhenSignedIn({ enabled }: { enabled: boolean }): void {
+  const router = useRouter();
+  const { data: session } = useQuery({ ...sessionQuery, enabled });
+  const isLeaving = enabled && session !== undefined;
+
+  useEffect(() => {
+    if (isLeaving) void leaveSignIn(router);
+  }, [isLeaving, router]);
+}

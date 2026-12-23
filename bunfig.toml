@@ -18,6 +18,9 @@ denyWarnings = true
       "./src/routes",
     ] },
     { target = "./src/features", from = "./src/routes" },
+    { target = "./src/features/auth", from = "./src/features", except = [
+      "./auth",
+    ] },
   ] },
 ]
 "unicorn/filename-case" = ["error", { case = "kebabCase" }]
