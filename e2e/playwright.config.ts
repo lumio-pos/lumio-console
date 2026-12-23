@@ -20,9 +20,10 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {
-    // Not one of Vite's default ports: Playwright refuses to start while a
-    // server that a developer left running answers on this one.
-    command: "bun run preview --host 127.0.0.1 --port 4318 --strictPort",
+    // A port of its own and no lock, so the tests also start while a developer
+    // has a preview of this app open.
+    command:
+      "bun run preview --host 127.0.0.1 --port 4318 --strictPort --bypass-lock",
     cwd: "..",
     url: origin,
   },

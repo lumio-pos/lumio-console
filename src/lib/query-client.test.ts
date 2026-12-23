@@ -17,11 +17,11 @@ beforeEach(() => onlineManager.setOnline(false));
 afterEach(() => onlineManager.setOnline(true));
 
 test("offline, a mutation fails at once instead of being sent later", async () => {
-  const mutation = new MutationObserver(createQueryClient(), {
-    mutationFn: () => Promise.reject(new Error("offline")),
-  });
+  const mutationFn = vi.fn(() => Promise.reject(new Error("offline")));
+  const mutation = new MutationObserver(createQueryClient(), { mutationFn });
 
   await expect(mutation.mutate()).rejects.toThrow("offline");
+  expect(mutationFn).toHaveBeenCalledTimes(1);
 });
 
 test("offline, a query fails and runs again when the connection is back", async () => {

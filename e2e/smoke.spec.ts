@@ -26,7 +26,7 @@ test("opens the start page without errors", async ({ page, baseURL }) => {
   await page.evaluate(() => document.fonts.ready);
 
   const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(violations).toEqual([]);
   expect(problems).toEqual([]);
