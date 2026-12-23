@@ -2,7 +2,7 @@
 exact = true
 
 [lint]
-# Adds the recommended rules that need types, such as no-floating-promises.
+# Without types, lint misses a promise that nobody awaits or catches.
 typeAware = true
 denyWarnings = true
 
