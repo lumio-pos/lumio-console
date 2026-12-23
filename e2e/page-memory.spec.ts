@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { session } from "../src/testing/session.ts";
 import { fail, ok } from "./answers.ts";
-import { expect, test } from "./test.ts";
+import { emailField, expect, openCodePage, test } from "./test.ts";
 
 // Playwright turns off the cache that lets Back bring a whole page back, and
 // the small headless build of Chromium has none.
@@ -52,27 +52,19 @@ test("Back from another page does not show who was signed in before", async ({
   await goBack(page, 2);
 
   await expect(heading).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue("");
+  await expect(emailField(page)).toHaveValue("");
 });
 
 test("Back to the sign-in does not bring a typed password back", async ({
   page,
 }) => {
   await page.goto("/sign-in");
-  const email = page.getByRole("textbox", { name: "Email" });
-  await email.fill(session().email);
-  await page
-    .getByRole("textbox", { name: "Kata sandi" })
-    .fill("kopi-tubruk-pagi");
-  await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("heading", { name: "Ketik kode autentikator" }),
-  ).toBeVisible();
+  await openCodePage(page);
   await noteReturn(page);
   await page.goto("/tidak-ada");
-  await expect(email).toBeVisible();
+  await expect(emailField(page)).toBeVisible();
 
   await goBack(page, 1);
 
-  await expect(email).toHaveValue("");
+  await expect(emailField(page)).toHaveValue("");
 });

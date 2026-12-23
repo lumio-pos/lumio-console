@@ -6,33 +6,19 @@ import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { renderApp } from "../../testing/render-app.tsx";
 import { session } from "../../testing/session.ts";
-import { findStartPage } from "../../testing/signed-in.ts";
+import {
+  findSignInPage,
+  findStartPage,
+  signIn,
+} from "../../testing/signed-in.ts";
 
 const SESSION = "/api/platform/auth/get-session";
-const SIGN_IN = "/api/platform/auth/sign-in";
-
-type App = ReturnType<typeof renderApp>;
 
 const answerSession = (answer: () => Response | Promise<Response>) =>
   apiServer.use(http.get(SESSION, answer));
 
-const signInHeading = { name: "Masuk ke Console" };
-const findSignInPage = () => screen.findByRole("heading", signInHeading);
-
 function focusWindow() {
   window.dispatchEvent(new Event("visibilitychange"));
-}
-
-async function signIn({ user }: App) {
-  apiServer.use(http.post(SIGN_IN, () => ok(session())));
-  await user.type(
-    screen.getByRole("textbox", { name: "Email" }),
-    session().email,
-  );
-  await user.type(screen.getByLabelText("Kata sandi"), "teh-manis-sore");
-  await user.keyboard("{Enter}");
-  await user.type(screen.getByRole("textbox", { name: /^Kode/ }), "482913");
-  await user.keyboard("{Enter}");
 }
 
 test.each([
@@ -56,7 +42,7 @@ test.each([
 
     await waitFor(() =>
       expect(
-        screen.queryByRole("heading", signInHeading),
+        screen.queryByRole("heading", { name: "Masuk ke Console" }),
       ).not.toBeInTheDocument(),
     );
     expect(app.router.state.location.href).toBe(opened);

@@ -13,11 +13,10 @@ import { apiServer, fail, ok } from "../testing/api-server.ts";
 import { hold } from "../testing/hold.ts";
 import { renderApp } from "../testing/render-app.tsx";
 import { session } from "../testing/session.ts";
-import { findStartPage } from "../testing/signed-in.ts";
+import { findSignInPage, findStartPage, signIn } from "../testing/signed-in.ts";
 import { navigation } from "./-navigation.ts";
 
 const SESSION = "/api/platform/auth/get-session";
-const SIGN_IN = "/api/platform/auth/sign-in";
 const SIGN_OUT = "/api/platform/auth/sign-out";
 const INVOICES = "/api/platform/invoices";
 
@@ -43,8 +42,6 @@ async function openUnknownPage() {
 
 const findUnknownPage = () =>
   screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
-const findSignInPage = () =>
-  screen.findByRole("heading", { name: "Masuk ke Console" });
 const signOutButton = () => screen.getByRole("button", { name: /Keluar/ });
 
 /** Until the end of the test. No page with a rule exists yet. */
@@ -64,14 +61,6 @@ const noAccess = { name: "Kamu tidak punya akses ke Tagihan" };
 function comeBackWith(next: PlatformSession) {
   answerSession(() => ok(next));
   window.dispatchEvent(new Event("visibilitychange"));
-}
-
-async function signIn({ user }: ReturnType<typeof renderApp>) {
-  await user.type(screen.getByRole("textbox", { name: "Email" }), budi.email);
-  await user.type(screen.getByLabelText("Kata sandi"), "teh-manis-sore");
-  await user.keyboard("{Enter}");
-  await user.type(screen.getByRole("textbox", { name: /^Kode/ }), "482913");
-  await user.keyboard("{Enter}");
 }
 
 /** Shows this component at the address, once its code may load. */
@@ -298,8 +287,7 @@ test.each([
   expect(cached.flatMap(({ state }) => state.data ?? [])).toEqual([]);
 
   // The next person starts at the start page, not where the last one was.
-  apiServer.use(http.post(SIGN_IN, () => ok(budi)));
-  await signIn(app);
+  await signIn(app, budi);
   expect(await findStartPage()).toHaveTextContent("Halo, Budi");
   expect(app.router.history.length).toBe(1);
 });
@@ -343,7 +331,6 @@ test("the late answer to a sign-out leaves the next session alone", async () => 
       await released;
       return ok(null);
     }),
-    http.post(SIGN_IN, () => ok(budi)),
   );
   await app.user.click(signOutButton());
   const [signOut] = app.queryClient.getMutationCache().getAll();
@@ -351,7 +338,7 @@ test("the late answer to a sign-out leaves the next session alone", async () => 
   answerSession(() => fail(401, "E-110006"));
   window.dispatchEvent(new Event("visibilitychange"));
   await findSignInPage();
-  await signIn(app);
+  await signIn(app, budi);
   await findStartPage();
 
   release();
@@ -394,12 +381,11 @@ test("a check from before the sign-in does not bring somebody else back", async 
     await check.released;
     return ok(session());
   });
-  apiServer.use(http.post(SIGN_IN, () => ok(budi)));
   const app = renderApp("/sign-in");
   await waitFor(() => expect(asked).toHaveBeenCalled());
   // The answer comes while the sign-in page still waits for the next one.
   replacePage(app.router, "/_signed-in/", () => null, nextPage.released);
-  await signIn(app);
+  await signIn(app, budi);
   await waitFor(() => expect(app.router.state.location.pathname).toBe("/"));
 
   check.release();

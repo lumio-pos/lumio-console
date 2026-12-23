@@ -1,6 +1,12 @@
 import { session } from "../src/testing/session.ts";
 import { fail, ok } from "./answers.ts";
-import { expect, keptInBrowser, test } from "./test.ts";
+import {
+  emailField,
+  expect,
+  keptInBrowser,
+  openCodePage,
+  test,
+} from "./test.ts";
 
 test("a session that ends in the middle of work leads back there, also after a reload", async ({
   page,
@@ -24,7 +30,7 @@ test("a session that ends in the middle of work leads back there, also after a r
     "Sesimu berakhir. Masuk lagi untuk lanjut.",
   );
   await expect(page).toHaveURL("/sign-in");
-  const email = page.getByRole("textbox", { name: "Email" });
+  const email = emailField(page);
   await expect(email).toHaveValue("");
   await expect(email).toBeFocused();
   await checkPage();
@@ -36,12 +42,8 @@ test("a session that ends in the middle of work leads back there, also after a r
   await expect(page.getByRole("alert")).toHaveCount(0);
 
   api.answer("createPlatformSession", ok(session()));
-  await email.fill(session().email);
-  await page
-    .getByRole("textbox", { name: "Kata sandi" })
-    .fill("kopi-tubruk-pagi");
-  await page.keyboard.press("Enter");
-  await page.getByRole("textbox", { name: /^Kode/ }).fill("482913");
+  await openCodePage(page);
+  await page.keyboard.type("482913");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/tidak-ada");
   await expect(heading).toBeFocused();

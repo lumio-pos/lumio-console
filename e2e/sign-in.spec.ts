@@ -1,15 +1,15 @@
-import type { Page } from "@playwright/test";
 import { session } from "../src/testing/session.ts";
 import { fail, held, ok } from "./answers.ts";
-import { expect, keptInBrowser, test } from "./test.ts";
-
-const password = "kopi-tubruk-pagi";
-
-const emailField = (page: Page) => page.getByRole("textbox", { name: "Email" });
-const passwordField = (page: Page) =>
-  page.getByRole("textbox", { name: "Kata sandi" });
-const appCodeField = (page: Page) =>
-  page.getByRole("textbox", { name: /^Kode 6 angka/ });
+import {
+  appCodeField,
+  emailField,
+  expect,
+  keptInBrowser,
+  openCodePage,
+  password,
+  passwordField,
+  test,
+} from "./test.ts";
 
 test("leads from a page through the sign-in and back to it, with the keyboard only", async ({
   page,
@@ -67,10 +67,7 @@ test("a reload starts the sign-in again, because nothing typed is kept", async (
   page,
 }) => {
   await page.goto("/sign-in");
-  await emailField(page).fill(session().email);
-  await passwordField(page).fill(password);
-  await page.keyboard.press("Enter");
-  await expect(appCodeField(page)).toBeVisible();
+  await openCodePage(page);
   const kept = await keptInBrowser(page);
   expect(kept).not.toContain(session().email);
   expect(kept).not.toContain(password);
@@ -96,9 +93,7 @@ test("shows every message of both pages on a small screen", async ({
   await expect(page.getByText("Tulis email kamu.")).toBeInViewport();
   await checkPage();
 
-  await emailField(page).fill(session().email);
-  await passwordField(page).fill(password);
-  await page.keyboard.press("Enter");
+  await openCodePage(page);
   await submit.click();
   await expect(
     page.getByText("Tulis 6 angka dari aplikasi autentikator."),

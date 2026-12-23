@@ -3,6 +3,7 @@ import { test as base, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type * as endpoints from "../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../src/lib/api/generated/model/index.valibot.ts";
+import { session } from "../src/testing/session.ts";
 import { fail } from "./answers.ts";
 import type { Answer } from "./answers.ts";
 
@@ -127,6 +128,23 @@ export const test = base.extend<{
     await use(isSafari ? "Alt+Tab" : "Tab");
   },
 });
+
+export const password = "kopi-tubruk-pagi";
+
+export const emailField = (page: Page) =>
+  page.getByRole("textbox", { name: "Email" });
+export const passwordField = (page: Page) =>
+  page.getByRole("textbox", { name: "Kata sandi" });
+export const appCodeField = (page: Page) =>
+  page.getByRole("textbox", { name: /^Kode 6 angka/ });
+
+/** From the first page of the sign-in to the one that asks for the code. */
+export async function openCodePage(page: Page) {
+  await emailField(page).fill(session().email);
+  await passwordField(page).fill(password);
+  await page.keyboard.press("Enter");
+  await expect(appCodeField(page)).toBeFocused();
+}
 
 /** All that a page can leave behind in the browser, as one text to search. */
 export function keptInBrowser(page: Page): Promise<string> {

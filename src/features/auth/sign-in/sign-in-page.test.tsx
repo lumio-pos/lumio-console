@@ -5,7 +5,7 @@ import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { hold } from "../../../testing/hold.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
-import { findStartPage } from "../../../testing/signed-in.ts";
+import { findSignInPage, findStartPage } from "../../../testing/signed-in.ts";
 import { leaveSignInNotice } from "../sign-in-notice.ts";
 
 const SESSION = "/api/platform/auth/get-session";
@@ -48,7 +48,7 @@ beforeEach(() => {
 
 async function openPage() {
   const app = renderApp("/sign-in");
-  await screen.findByRole("heading", { name: "Masuk ke Console" });
+  await findSignInPage();
   return app;
 }
 
