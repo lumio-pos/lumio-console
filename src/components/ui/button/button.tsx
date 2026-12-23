@@ -8,7 +8,7 @@ const messages = defineMessages({
   pending: { id: "ui.button.pending", defaultMessage: "Memuat" },
 });
 
-export type ButtonProps = {
+type ButtonProps = {
   variant?: "primary" | "ghost";
   size?: "medium" | "small";
   isFullWidth?: boolean;
