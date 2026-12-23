@@ -92,7 +92,13 @@ export function forgetSession(queryClient: QueryClient): void {
 
 /** For the pages behind sign-in. Undefined from the end of the session on. */
 export function useSession(): PlatformSession | undefined {
-  return useQuery(sessionQuery).data;
+  // After the end the sign-in page reads the session again. The page that is
+  // still open until then must not do it too.
+  const { data } = useQuery({
+    ...sessionQuery,
+    enabled: ({ state }) => state.data !== undefined,
+  });
+  return data;
 }
 
 /** Opens the page that led to the sign-in, or else the start page. */

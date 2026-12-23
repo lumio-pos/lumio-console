@@ -272,7 +272,8 @@ test("a sign-out takes the frame away before the sign-in page has loaded", async
   const { released, release } = hold();
   replacePage(router, "/sign-in", () => <h1>Sign-in page</h1>, released);
   apiServer.use(http.post(SIGN_OUT, () => ok(null)));
-  answerSession(() => fail(401, "E-110006"));
+  const asked = vi.fn(() => fail(401, "E-110006"));
+  answerSession(asked);
 
   await user.click(signOutButton());
 
@@ -286,6 +287,8 @@ test("a sign-out takes the frame away before the sign-in page has loaded", async
   expect(
     await screen.findByRole("heading", { name: "Sign-in page" }),
   ).toBeInTheDocument();
+  // Only the sign-in page looks for a session, and this one does not.
+  expect(asked).not.toHaveBeenCalled();
 });
 
 test("a check from before the sign-in does not bring somebody else back", async () => {
