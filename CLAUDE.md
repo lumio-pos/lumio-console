@@ -51,11 +51,13 @@ bun check
 bun check -p e2e
 bun run test
 bun run build
+git diff --exit-code src/routeTree.gen.ts
 bun run test:e2e
 ```
 
 - `bun fmt` writes the format and `bun lint --fix` applies the lint fixes. Markdown files are not formatted.
 - Unit tests run with `bun run test`. `bun test` starts bun's own test runner.
+- The tests and the build write `src/routeTree.gen.ts` again when the routes changed. The `git diff` fails until that file is staged or committed.
 - The browser tests need `bunx playwright install` once per machine.
 - Keep `lint`, `fmt` and `check` out of the `package.json` scripts: a script with that name replaces the bun command.
 
