@@ -18,15 +18,19 @@
 | Lint, format and type check | `bun lint`, `bun fmt`, `bun check` | bun 1.5.0 |
 | Continuous integration | GitHub Actions on Linux | actions/checkout v7.0.1, actions/setup-node v7.2.0, oven-sh/setup-bun v2.2.0, actions/upload-artifact v7.0.2 |
 
-The reasons, risks and sources are in [docs/stack.md of lumio-web](https://github.com/lumio-pos/lumio-web/blob/develop/docs/stack.md).
+## Layer notes
+
+The reasons, risks and sources of each layer are in [docs/stack.md of lumio-web](https://github.com/lumio-pos/lumio-web/blob/develop/docs/stack.md), except for the differences below.
 
 ## Differences from lumio-web
 
 | Difference | Reason |
 |---|---|
 | No API client, Valibot or MSW, and no rule on which failed queries are retried | No page calls the API yet. They come with the first page that does. |
-| No automatic reload when the file of a page does not load | When the server cannot be reached, a reload ends on the error page of the browser, and a file that fails slowly makes it repeat. Our own error page has a button for it. |
 | No `QueryClient` in the router context | Nothing reads it before sign-in exists. |
+| `index.html` has the page title, and the root route sets none | Every page has the same title. |
+| The error page is the default error component of the router, not the one of the root route | The layout stays around a page that fails. |
+| No automatic reload when the file of a page does not load | When the server cannot be reached, a reload ends on the error page of the browser, and a file that fails slowly makes it repeat. Our own error page has a button for it. |
 | Browser tests with a mocked API only | There is no call to test against a real API. |
 | CI has no Windows job | Assessment: nothing in the console depends on the operating system, and the build is made on Linux. |
 | The dev server is on port 5174, the browser tests on 4318 | Both apps and their tests can run on one machine at the same time. |

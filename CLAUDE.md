@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-The platform console of Lumio, a multi-tenant cloud point of sale for retail and counter-service F&B in Indonesia. It is the web app in which Lumio staff run the business. The backend is the `lumio-api` repository.
+The platform console of Lumio, a multi-tenant cloud point of sale for retail and counter-service F&B in Indonesia. It is the web app in which Lumio staff run the business. The backend is the `lumio-api` repository. Issues of the console have the Platform `Web Internal`.
 
 @CONTRIBUTING.md
 
@@ -9,7 +9,7 @@ The platform console of Lumio, a multi-tenant cloud point of sale for retail and
 Decided by the owner on 23 December 2026 (PRD LUM-A-36):
 
 - The console is for Lumio staff only. Users of a shop never sign in to it, and staff accounts are separate from the accounts of a shop.
-- It has a repository of its own and is served at `console.lumiopos.com`. The repository is public, because GitHub Actions is free for public repositories. So no secret, server address, or personal data goes into it, and hiding something in the console protects nothing: the API refuses what a role lacks.
+- It has a repository of its own and is served at `console.lumiopos.com`. The repository is public (LUM-154, decided after the PRD), because GitHub Actions is free for public repositories. So no secret, server address, or personal data goes into it, and hiding something in the console protects nothing: the API refuses what a role lacks.
 - Every staff member signs in with a second factor.
 - Owner is the only built-in staff role. The Owner creates every other role and picks what it may do.
 - Suspending a shop, managing staff and roles, and extending a shop beyond the limit belong to the Owner role only.
@@ -36,7 +36,7 @@ Indonesian, which the owner can overturn too. The writing rules are in the layer
 
 ## Run
 
-- `bun run dev`: the app on `http://localhost:5174`. It sends `/api` to an API on `http://127.0.0.1:8080`.
+- `bun run dev`: the app on `http://localhost:5174`. It sends `/api` to an API on `http://127.0.0.1:8080`, which has to run with `LUMIO_WEB_ORIGIN=http://localhost:5174`. The API takes writes from that one origin only, so it serves either this app or `lumio-web`.
 - `bun run test:e2e`: builds the app and runs the browser tests in `e2e/` against that build.
 
 ## Checks

@@ -1,5 +1,4 @@
 [install]
-# Every dependency is pinned to one version.
 exact = true
 
 [lint]
