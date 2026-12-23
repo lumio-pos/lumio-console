@@ -1,7 +1,6 @@
-import type { QueryClient } from "@tanstack/react-query";
 import {
   CatchNotFound,
-  createRootRouteWithContext,
+  createRootRoute,
   Link,
   Outlet,
 } from "@tanstack/react-router";
@@ -32,12 +31,10 @@ const messages = defineMessages({
   },
 });
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
-  {
-    component: RootLayout,
-    notFoundComponent: NotFoundPage,
-  },
-);
+export const Route = createRootRoute({
+  component: RootLayout,
+  notFoundComponent: NotFoundPage,
+});
 
 function RootLayout() {
   return (
