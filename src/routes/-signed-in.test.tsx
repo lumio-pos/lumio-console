@@ -1,5 +1,5 @@
 import { ReceiptIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { lazyRouteComponent } from "@tanstack/react-router";
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { expect, onTestFinished, test, vi } from "vitest";
 import type { SidebarItem } from "../components/layout/sidebar.tsx";
 import type { PlatformSession } from "../lib/api/generated/model/index.valibot.ts";
+import { request } from "../lib/api/request.ts";
 import type { createAppRouter } from "../router.tsx";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
 import { hold } from "../testing/hold.ts";
@@ -18,6 +19,7 @@ import { navigation } from "./-navigation.ts";
 const SESSION = "/api/platform/auth/get-session";
 const SIGN_IN = "/api/platform/auth/sign-in";
 const SIGN_OUT = "/api/platform/auth/sign-out";
+const INVOICES = "/api/platform/invoices";
 
 type Router = ReturnType<typeof createAppRouter>;
 
@@ -75,7 +77,7 @@ async function signIn({ user }: ReturnType<typeof renderApp>) {
 /** Shows this component at the address, once its code may load. */
 function replacePage(
   router: Router,
-  routeId: "/_signed-in/" | "/sign-in",
+  routeId: "/_signed-in/" | "/_signed-in/$" | "/sign-in",
   page: () => ReactNode,
   loaded = Promise.resolve(),
 ) {
@@ -134,6 +136,78 @@ test("the rule of a menu entry closes the pages below it too, and a closed page 
 
   await user.click(screen.getByRole("link", { name: "Ke Beranda" }));
   expect(await findStartPage()).toBeInTheDocument();
+});
+
+/** Reads when it opens, and writes with its button. */
+function InvoicesPage() {
+  const { isSuccess } = useQuery({
+    queryKey: ["invoices"],
+    queryFn: () => request(INVOICES, {}),
+  });
+  const { mutate } = useMutation({
+    mutationFn: () => request(INVOICES, { method: "POST" }),
+  });
+  return (
+    isSuccess && (
+      <button type="button" onClick={() => mutate()}>
+        Tandai dibayar
+      </button>
+    )
+  );
+}
+
+async function openInvoices() {
+  addToMenu("/tagihan", ({ permissions }) =>
+    permissions.includes("invoices.view"),
+  );
+  answerSession(() => ok(session()));
+  const app = renderApp("/");
+  await findStartPage();
+  replacePage(app.router, "/_signed-in/$", InvoicesPage);
+  app.router.history.push("/tagihan");
+  return app;
+}
+
+/** The role has lost the invoices since the console read the session. */
+function refuseInvoices() {
+  answerSession(() => ok(session({ permissions: [] })));
+  return fail(403, "E-110011");
+}
+
+test("a page closes when the API refuses to read it", async () => {
+  apiServer.use(http.get(INVOICES, refuseInvoices));
+  await openInvoices();
+
+  expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
+});
+
+test("a page closes when the API refuses its write", async () => {
+  apiServer.use(
+    http.get(INVOICES, () => ok(null)),
+    http.post(INVOICES, refuseInvoices),
+  );
+  const { user } = await openInvoices();
+
+  await user.click(await screen.findByRole("button", { name: /^Tandai/ }));
+
+  expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
+});
+
+test("a sign-out with an old token is refused at once, and then the frame says who is signed in", async () => {
+  const { user } = await openUnknownPage();
+  // Budi has signed in in a window beside this one.
+  const { released, release } = hold();
+  answerSession(async () => {
+    await released;
+    return ok(budi);
+  });
+  apiServer.use(http.post(SIGN_OUT, () => fail(403, "E-110007")));
+
+  await user.click(signOutButton());
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+  release();
+  expect(await screen.findByText("Budi")).toBeInTheDocument();
 });
 
 test("a page that breaks keeps the frame, and the next page opens", async () => {

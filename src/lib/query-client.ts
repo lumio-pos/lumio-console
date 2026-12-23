@@ -1,10 +1,20 @@
-import { QueryClient } from "@tanstack/react-query";
-import { ApiError, ApiTimeoutError } from "./api/request.ts";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { getGetPlatformSessionQueryKey } from "./api/generated/endpoints.ts";
+import { ApiError, ApiTimeoutError, type ErrorCode } from "./api/request.ts";
 
 const maxRetries = 2;
 
-export function createQueryClient() {
-  return new QueryClient({
+// What a request is refused with when the session in memory is out of date:
+// another tab has signed in again, or the role of the person changed.
+const outdatedSessionCodes: ErrorCode[] = ["E-110007", "E-110011"];
+
+export function createQueryClient(): QueryClient {
+  const onError = (error: Error) => readRightsAgain(client, error);
+  const client: QueryClient = new QueryClient({
+    // Unlike in lumio-web a refused read counts too, because a page asks only
+    // for what the session allows.
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       // By default a request waits without an error while the browser is
       // offline, and a write is sent later, when the user has moved on.
@@ -20,6 +30,18 @@ export function createQueryClient() {
       },
     },
   });
+  return client;
+}
+
+/**
+ * Returns nothing to wait for. A mutation waits for what this callback returns
+ * before it tells the form about the error.
+ */
+function readRightsAgain(client: QueryClient, error: Error): void {
+  if (!(error instanceof ApiError)) return;
+  if (outdatedSessionCodes.some((code) => error.hasCode(code))) {
+    void client.refetchQueries({ queryKey: getGetPlatformSessionQueryKey() });
+  }
 }
 
 // The server gives the same 4xx answer to the same request, so a retry only
