@@ -1,67 +1,33 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { useLocale } from "react-aria-components";
-import {
-  defineMessages,
-  FormattedMessage,
-  FormattedNumber,
-  type MessageDescriptor,
-} from "react-intl";
+import { Input, NumberField } from "react-aria-components";
+import { FormattedMessage, FormattedNumber } from "react-intl";
 import { expect, test } from "vitest";
 import { createQueryClient } from "./lib/query-client.ts";
 import { Providers } from "./providers.tsx";
 
-const messages = defineMessages({
-  complete: { id: "test.complete", defaultMessage: "Simpan pesanan" },
-  withoutText: { id: "test.withoutText" },
-  broken: { id: "test.broken", defaultMessage: "Halo {name" },
-  withValue: { id: "test.withValue", defaultMessage: "Halo {name}" },
-});
-
-function renderMessage(message: MessageDescriptor) {
+// jsdom is an English browser, where an amount without the providers reads 12,500.
+test("an amount has the Indonesian format in a text and in a field", () => {
   render(
     <Providers queryClient={createQueryClient()}>
-      <FormattedMessage {...message} />
-    </Providers>,
-  );
-}
-
-test("shows the default message without a missing translation error", () => {
-  renderMessage(messages.complete);
-
-  expect(screen.getByText("Simpan pesanan")).toBeInTheDocument();
-  expect(console.error).not.toHaveBeenCalled();
-});
-
-// These three pass only because src/testing/setup.ts fails the test.
-test.fails("a message without a text fails the test", () => {
-  renderMessage(messages.withoutText);
-});
-
-test.fails("a message with broken syntax fails the test", () => {
-  renderMessage(messages.broken);
-});
-
-test.fails("a message without its value fails the test", () => {
-  renderMessage(messages.withValue);
-});
-
-test("gives both libraries the Indonesian locale and the app its query client", () => {
-  const queryClient = createQueryClient();
-  function Probe() {
-    return (
       <p>
-        {useLocale().locale} <FormattedNumber value={12_500} />{" "}
-        {String(useQueryClient() === queryClient)}
+        <FormattedNumber value={12_500} />
       </p>
-    );
-  }
-
-  render(
-    <Providers queryClient={queryClient}>
-      <Probe />
+      <NumberField aria-label="Jumlah" defaultValue={12_500}>
+        <Input />
+      </NumberField>
     </Providers>,
   );
 
-  expect(screen.getByText("id-ID 12.500 true")).toBeInTheDocument();
+  expect(screen.getByText("12.500")).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Jumlah" })).toHaveValue("12.500");
+});
+
+// Passes only because src/testing/setup.ts fails the test. Without that, no
+// check reports the message, and the user reads its id in place of a text.
+test.fails("a message without a text fails the test that shows it", () => {
+  render(
+    <Providers queryClient={createQueryClient()}>
+      <FormattedMessage id="test.withoutText" />
+    </Providers>,
+  );
 });

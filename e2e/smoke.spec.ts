@@ -32,7 +32,7 @@ test("opens the start page without errors", async ({ page, baseURL }) => {
   expect(problems).toEqual([]);
 });
 
-test("offline, a page that is not loaded yet shows the error page", async ({
+test("offline, a page that is not loaded yet shows the error page, whose button loads it once online", async ({
   page,
   context,
 }) => {
@@ -45,5 +45,11 @@ test("offline, a page that is not loaded yet shows the error page", async ({
 
   await expect(
     page.getByRole("heading", { name: "Ada yang tidak beres" }),
+  ).toBeVisible();
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Muat ulang halaman" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Lumio Console" }),
   ).toBeVisible();
 });

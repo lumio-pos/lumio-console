@@ -4,15 +4,10 @@ const origin = "http://127.0.0.1:4318";
 const isCI = Boolean(process.env.CI);
 
 export default defineConfig({
-  testDir: "mock",
-  outputDir: "test-results",
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
-  reporter: [
-    ["list"],
-    ["html", { open: "never", outputFolder: "playwright-report" }],
-  ],
+  reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: origin,
     locale: "id-ID",
@@ -25,8 +20,8 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {
-    // The port is not one of Vite's defaults, so a server a developer left
-    // running is never tested in place of the build.
+    // Not one of Vite's default ports: Playwright refuses to start while a
+    // server that a developer left running answers on this one.
     command: "bun run preview --host 127.0.0.1 --port 4318 --strictPort",
     cwd: "..",
     url: origin,
