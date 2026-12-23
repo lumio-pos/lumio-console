@@ -1,4 +1,4 @@
-/* CodeField takes its label and its error from here too. */
+/* CodeField takes its error from here too. */
 .field {
   display: flex;
   flex-direction: column;
@@ -51,6 +51,11 @@
   padding-right: 0;
 }
 
+.input::placeholder {
+  color: var(--lumio-color-text-secondary);
+  opacity: 1;
+}
+
 /* Browsers force their own colours on a filled-in field with !important. */
 .input:autofill {
   background-clip: text;
@@ -96,11 +101,12 @@
   background-color: var(--lumio-color-bg-subtle);
 }
 
-.field[data-readonly] .border {
+.field[data-readonly] .input:not(:focus) ~ .border {
   border: 1px solid var(--lumio-color-border-default);
 }
 
-.field[data-readonly] :is(.input, .helper, .error) {
+.field[data-readonly] :is(.input, .helper, .error),
+.field[data-readonly] .input::placeholder {
   color: var(--lumio-color-text-disabled);
 }
 

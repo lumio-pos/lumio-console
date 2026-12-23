@@ -2,27 +2,45 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: space-between;
   gap: var(--lumio-space-24);
   min-height: 100svh;
-  padding: var(--lumio-space-24) var(--lumio-space-16);
-  background-color: var(--lumio-color-bg-surface);
+  padding: var(--lumio-space-16);
 }
 
-.brand {
+.page > header,
+.page > footer {
   width: 100%;
 }
 
-.form {
+.footer {
+  color: var(--lumio-color-text-secondary);
+}
+
+.card {
+  --padding: var(--lumio-space-16);
   display: flex;
   flex-direction: column;
   gap: var(--lumio-space-24);
   width: 100%;
-  max-width: 400px;
-  margin-block: auto;
+  max-width: 464px;
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--padding) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-16);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.wide {
+  max-width: 560px;
 }
 
 @media (min-width: 600px) {
   .page {
-    padding: var(--lumio-space-40) var(--lumio-space-64);
+    padding: var(--lumio-space-32) var(--lumio-space-64);
+  }
+
+  .card {
+    --padding: var(--lumio-space-32);
   }
 }

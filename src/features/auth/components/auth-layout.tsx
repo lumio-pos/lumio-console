@@ -1,19 +1,34 @@
 import type { ReactNode } from "react";
 import { defineMessage, FormattedMessage } from "react-intl";
+import { Brand } from "../../../components/layout/brand.tsx";
 import styles from "./auth-layout.module.css";
 
-const brandMessage = defineMessage({
-  id: "auth.layout.brand",
-  defaultMessage: "Lumio Console",
+const copyright = defineMessage<{ year: number }>({
+  id: "auth.layout.copyright",
+  defaultMessage: "© {year} Lumio",
 });
 
-export function AuthLayout({ children }: { children: ReactNode }) {
+type AuthLayoutProps = {
+  /** For content that needs more room than fields, such as a QR code. */
+  isWide?: boolean;
+  children: ReactNode;
+};
+
+export function AuthLayout({ isWide = false, children }: AuthLayoutProps) {
   return (
     <div className={styles.page}>
-      <header className={`lumio-text-title-l ${styles.brand}`}>
-        <FormattedMessage {...brandMessage} />
+      <header>
+        <Brand />
       </header>
-      <main className={styles.form}>{children}</main>
+      <main className={`${styles.card} ${isWide ? styles.wide : ""}`}>
+        {children}
+      </main>
+      <footer className={`lumio-text-caption ${styles.footer}`}>
+        <FormattedMessage
+          {...copyright}
+          values={{ year: new Date().getFullYear() }}
+        />
+      </footer>
     </div>
   );
 }

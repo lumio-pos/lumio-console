@@ -14,6 +14,16 @@
   height: var(--lumio-icon-24);
 }
 
+.text {
+  min-width: 0;
+  /* The text can hold a name without a place to break. */
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin: 0;
+}
+
 .error {
   background-color: var(--lumio-color-status-error-bg);
 }
@@ -28,4 +38,20 @@
 
 .warning .icon {
   color: var(--lumio-color-status-warning-fg);
+}
+
+.success {
+  background-color: var(--lumio-color-status-success-bg);
+}
+
+.success .icon {
+  color: var(--lumio-color-status-success-fg);
+}
+
+.neutral {
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.neutral .icon {
+  color: var(--lumio-color-text-secondary);
 }

@@ -1,16 +1,27 @@
-import { WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  CheckCircleIcon,
+  InfoIcon,
+  WarningCircleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import styles from "./status-banner.module.css";
 
-const icons = { error: WarningCircleIcon, warning: WarningIcon };
+const icons = {
+  error: WarningCircleIcon,
+  warning: WarningIcon,
+  success: CheckCircleIcon,
+  neutral: InfoIcon,
+};
 
 type StatusBannerProps = {
-  tone: "error" | "warning";
+  tone: "error" | "warning" | "success" | "neutral";
+  title?: string;
   id?: string;
   children: ReactNode;
 };
 
-export function StatusBanner({ tone, id, children }: StatusBannerProps) {
+export function StatusBanner({ tone, title, id, children }: StatusBannerProps) {
   const Icon = icons[tone];
   const bannerRef = useRef<HTMLDivElement>(null);
 
@@ -27,7 +38,10 @@ export function StatusBanner({ tone, id, children }: StatusBannerProps) {
       className={`${styles.banner} ${styles[tone]}`}
     >
       <Icon className={styles.icon} aria-hidden />
-      <div className="lumio-text-body-m">{children}</div>
+      <div className={styles.text}>
+        {title && <p className={`lumio-text-label ${styles.title}`}>{title}</p>}
+        <div className="lumio-text-body-m">{children}</div>
+      </div>
     </div>
   );
 }

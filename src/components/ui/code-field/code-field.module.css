@@ -1,5 +1,13 @@
-.row {
+.field {
   position: relative;
+  border-radius: var(--lumio-radius-12);
+}
+
+/* A refused code that is selected as a whole: the red cells cannot show the
+   focus, so the row does. */
+.field[data-focus-ring] {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
 }
 
 .cells {
@@ -27,12 +35,6 @@
 
 .cell[data-active] {
   border: 2px solid var(--lumio-color-border-focus);
-}
-
-[data-readonly] .cell {
-  border: 1px solid var(--lumio-color-border-default);
-  background-color: var(--lumio-color-bg-subtle);
-  color: var(--lumio-color-text-disabled);
 }
 
 /* Next to red borders of the same width, another colour alone is too faint. */

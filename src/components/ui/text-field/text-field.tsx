@@ -16,6 +16,7 @@ export type TextFieldProps = {
   type?: "text" | "email" | "password";
   /** Shows a password as plain text. */
   isPasswordShown?: boolean;
+  placeholder?: string;
   /** The error takes its place. */
   description?: string;
   error?: string;
@@ -33,6 +34,7 @@ export function TextField({
   label,
   type = "text",
   isPasswordShown = false,
+  placeholder,
   description,
   error,
   isReadOnly = false,
@@ -67,6 +69,7 @@ export function TextField({
         <Input
           ref={ref}
           className={`lumio-text-body-l ${styles.input}`}
+          placeholder={placeholder}
           // Spell checkers may send the text to a server, so neither a password
           // that is shown nor a recovery code may reach them.
           spellCheck={false}

@@ -8,10 +8,10 @@ import {
 } from "react-intl";
 import type { PlatformSession } from "../../lib/api/generated/model/index.valibot.ts";
 import { Button } from "../ui/button/button.tsx";
+import { Brand } from "./brand.tsx";
 import styles from "./sidebar.module.css";
 
 const messages = defineMessages({
-  brand: { id: "app.sidebar.brand", defaultMessage: "Lumio Console" },
   navigation: { id: "app.sidebar.navigation", defaultMessage: "Menu utama" },
   signOut: { id: "app.sidebar.signOut", defaultMessage: "Keluar" },
 });
@@ -40,9 +40,9 @@ export function Sidebar({
   const intl = useIntl();
   return (
     <header className={styles.sidebar}>
-      <p className={`lumio-text-title-l ${styles.brand}`}>
-        <FormattedMessage {...messages.brand} />
-      </p>
+      <div className={styles.brand}>
+        <Brand isStacked />
+      </div>
       <nav
         aria-label={intl.formatMessage(messages.navigation)}
         className={styles.navigation}

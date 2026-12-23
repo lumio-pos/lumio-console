@@ -2,6 +2,8 @@ import { WarningCircleIcon } from "@phosphor-icons/react";
 import {
   type KeyboardEvent,
   type MouseEvent,
+  type Ref,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -18,10 +20,15 @@ type CodeFieldProps = {
   value: string;
   /** Gets digits only, at most six. */
   onChange: (value: string) => void;
+  /** A refused code. The next digit starts a new one. */
+  isInvalid?: boolean;
+  /** For an incomplete code. The next digit goes behind the last one. */
   error?: string;
-  /** Looks disabled but keeps the focus, for the time the code is being sent. */
+  /** Keeps the look and the focus, for the time the code is being sent. */
   isReadOnly?: boolean;
   autoFocus?: boolean;
+  "aria-describedby"?: string;
+  ref?: Ref<HTMLInputElement>;
 };
 
 // NFKC turns the full-width digits of an East Asian keyboard into plain ones.
@@ -29,18 +36,20 @@ function toDigits(text: string) {
   return text.normalize("NFKC").replace(/\D/g, "").slice(0, CODE_LENGTH);
 }
 
-// Unlike in lumio-web it is one field of a form, so it shows a label and an
-// error like the others, and a refused code does not stay in it.
+// Unlike in lumio-web it has an `error`, because here the button can be pressed
+// before the code is complete.
 export function CodeField({
   label,
   name,
   value,
   onChange,
+  isInvalid = false,
   error,
   isReadOnly = false,
   autoFocus,
+  "aria-describedby": describedBy,
+  ref,
 }: CodeFieldProps) {
-  const inputId = useId();
   const errorId = useId();
   const focusedInput = useRef<HTMLInputElement>(null);
   // The start and end of the selection, null without the focus.
@@ -65,6 +74,16 @@ export function CodeField({
     }
     setSelection([start, to]);
   }
+
+  // Enter sends the code while the focus stays here, so a refused code does not
+  // always come with a new focus.
+  useEffect(() => {
+    const input = focusedInput.current;
+    if (isInvalid && input) {
+      input.select();
+      setSelection([0, input.value.length]);
+    }
+  }, [isInvalid]);
 
   function update(
     input: HTMLInputElement,
@@ -139,35 +158,36 @@ export function CodeField({
   // The page can clear the code while the selection is still the old one.
   const start = Math.min(selection?.[0] ?? 0, value.length);
   const end = Math.min(selection?.[1] ?? 0, value.length);
+  const isSelectionShown = selection !== null && !isReadOnly;
+  const isRefusedCodeSelected =
+    isSelectionShown &&
+    isInvalid &&
+    start === 0 &&
+    end === value.length &&
+    end > 0;
 
   function isActive(index: number) {
-    if (selection === null || isReadOnly) return false;
+    if (!isSelectionShown || isRefusedCodeSelected) return false;
     return start === end
       ? index === Math.min(start, CODE_LENGTH - 1)
       : index >= start && index < end;
   }
 
+  const isMarked = isInvalid || Boolean(error);
+
   return (
-    <div
-      className={fieldStyles.field}
-      data-readonly={isReadOnly || undefined}
-      // Pale text is allowed only on a field that says it is disabled.
-      aria-disabled={isReadOnly || undefined}
-    >
-      <label
-        htmlFor={inputId}
-        className={`lumio-text-body-m ${fieldStyles.label}`}
+    <div className={fieldStyles.field}>
+      <div
+        className={styles.field}
+        data-focus-ring={isRefusedCodeSelected || undefined}
       >
-        {label}
-      </label>
-      <div className={styles.row}>
         <div className={styles.cells} aria-hidden>
           {Array.from({ length: CODE_LENGTH }, (_, index) => (
             <div
               key={index}
               className={`lumio-text-headline ${styles.cell}`}
               data-active={isActive(index) || undefined}
-              data-invalid={Boolean(error) || undefined}
+              data-invalid={isMarked || undefined}
             >
               {isActive(index) && index === start && start === end && (
                 <span
@@ -179,11 +199,15 @@ export function CodeField({
           ))}
         </div>
         <Input
-          id={inputId}
+          ref={ref}
           name={name}
           className={`lumio-text-body-l ${styles.input}`}
-          aria-describedby={error && errorId}
-          aria-invalid={Boolean(error) || undefined}
+          aria-label={label}
+          aria-describedby={
+            [error && errorId, describedBy].filter(Boolean).join(" ") ||
+            undefined
+          }
+          aria-invalid={isMarked || undefined}
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus={autoFocus}
@@ -205,7 +229,9 @@ export function CodeField({
           onKeyUp={(event) => {
             // After Tab, Safari selects all digits once the focus event is over,
             // and the next digit would replace them.
-            if (event.key === "Tab") select(value.length, value.length);
+            if (event.key === "Tab" && !isInvalid) {
+              select(value.length, value.length);
+            }
           }}
           onMouseDown={handleMouseDown}
           onSelect={(event) => {
@@ -215,7 +241,7 @@ export function CodeField({
           }}
           onFocus={(event) => {
             focusedInput.current = event.currentTarget;
-            select(value.length, value.length);
+            select(isInvalid ? 0 : value.length, value.length);
           }}
           onBlur={() => {
             focusedInput.current = null;

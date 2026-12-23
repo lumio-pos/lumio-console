@@ -3,11 +3,17 @@ import styles from "./auth-heading.module.css";
 
 type AuthHeadingProps = {
   title: string;
+  introId?: string;
   banner?: ReactNode;
   children: ReactNode;
 };
 
-export function AuthHeading({ title, banner, children }: AuthHeadingProps) {
+export function AuthHeading({
+  title,
+  introId,
+  banner,
+  children,
+}: AuthHeadingProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -26,7 +32,9 @@ export function AuthHeading({ title, banner, children }: AuthHeadingProps) {
         >
           {title}
         </h1>
-        <p className={`lumio-text-body-l ${styles.intro}`}>{children}</p>
+        <p id={introId} className={`lumio-text-body-m ${styles.intro}`}>
+          {children}
+        </p>
       </div>
       {banner}
     </div>

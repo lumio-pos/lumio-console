@@ -13,9 +13,7 @@
 .brand {
   grid-area: brand;
   align-self: center;
-  margin: 0;
   padding: var(--lumio-space-4) var(--lumio-space-12);
-  white-space: nowrap;
 }
 
 /* Only the items scroll in a low window. The padding leaves room for their
