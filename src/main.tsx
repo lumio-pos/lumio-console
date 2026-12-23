@@ -17,10 +17,12 @@ window.addEventListener("vite:preloadError", (event) => {
   event.payload.message = `Page not loaded: ${event.payload.message}`;
 });
 
+const queryClient = createQueryClient();
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Providers queryClient={createQueryClient()}>
-      <RouterProvider router={createAppRouter()} />
+    <Providers queryClient={queryClient}>
+      <RouterProvider router={createAppRouter(queryClient)} />
     </Providers>
   </StrictMode>,
 );

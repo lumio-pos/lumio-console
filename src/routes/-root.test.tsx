@@ -1,21 +1,9 @@
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
-import { userEvent } from "@testing-library/user-event";
+import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { createQueryClient } from "../lib/query-client.ts";
-import { Providers } from "../providers.tsx";
-import { createAppRouter } from "../router.tsx";
+import { renderApp } from "../testing/render-app.tsx";
 
 test("an unknown URL says so and leads back to the start page", async () => {
-  const user = userEvent.setup();
-  render(
-    <Providers queryClient={createQueryClient()}>
-      <RouterProvider
-        router={createAppRouter()}
-        history={createMemoryHistory({ initialEntries: ["/tidak-ada"] })}
-      />
-    </Providers>,
-  );
+  const { user } = renderApp("/tidak-ada");
 
   expect(
     await screen.findByRole("heading", { name: "Halaman tidak ditemukan" }),

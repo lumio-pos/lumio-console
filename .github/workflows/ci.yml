@@ -34,6 +34,8 @@ jobs:
       - run: rm src/routeTree.gen.ts
       - run: bun run build
       - run: git diff --exit-code src/routeTree.gen.ts
+      - run: bun run gen:api
+      - run: git diff --exit-code src/lib/api/generated
 
   e2e:
     runs-on: ubuntu-latest
