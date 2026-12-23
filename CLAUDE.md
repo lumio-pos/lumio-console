@@ -12,7 +12,7 @@ Decided by the owner on 23 December 2026 (PRD LUM-A-36):
 - It has a repository of its own and is served at `console.lumiopos.com`. The repository is public (LUM-154, decided after the PRD), because GitHub Actions is free for public repositories. So no secret, server address, or personal data goes into it, and hiding something in the console protects nothing: the API refuses what a role lacks.
 - Every staff member signs in with a second factor.
 - Owner is the only built-in staff role. The Owner creates every other role and picks what it may do.
-- Suspending a shop, managing staff and roles, and extending a shop beyond the limit belong to the Owner role only.
+- Suspending a shop, managing staff and roles, and extending a shop beyond the limit belong to the Owner role only. The limit is one extension per shop, by up to 30 days on a trial or 14 days on a grace period.
 - Lumio staff see the sales of a shop only after the shop allows it. This binds the platform Owner too.
 
 ## Working defaults
