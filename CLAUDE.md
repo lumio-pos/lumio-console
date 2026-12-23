@@ -15,18 +15,16 @@ Decided by the owner on 23 December 2026 (PRD LUM-A-36):
 - Suspending a shop, managing staff and roles, and extending a shop beyond the limit belong to the Owner role only.
 - Lumio staff see the sales of a shop only after the shop allows it. This binds the platform Owner too.
 
-Working defaults, which the owner can overturn:
+## Working defaults
+
+The owner can overturn these:
 
 - The stack is the one of `lumio-web`: bun, Vite, React, TanStack Router and Query, React Aria Components, CSS Modules on the Lumio tokens. No outside component library or theme.
-- The user interface is in Indonesian.
 - The console and the API share one origin in the browser, with every API route under `/api`. The proxy of the console removes the prefix.
 
 ## Docs
 
-The index is [docs/README.md](docs/README.md).
-
-- [docs/stack.md](docs/stack.md): the stack of the console and where it differs from `lumio-web`.
-- [docs/open-questions.md](docs/open-questions.md): every point not decided yet. Open points live only there.
+The index is [docs/README.md](docs/README.md). Open points live only in [docs/open-questions.md](docs/open-questions.md).
 
 ## API contract
 
@@ -34,12 +32,12 @@ The API is REST. Its contract is the `openapi.json` of a `lumio-api` release, wh
 
 ## UI language
 
-Indonesian. The writing rules are in layer 15 of [docs/stack.md of lumio-web](https://github.com/lumio-pos/lumio-web/blob/develop/docs/stack.md).
+Indonesian, which the owner can overturn too. The writing rules are in the layer "Localisation" of [docs/stack.md of lumio-web](https://github.com/lumio-pos/lumio-web/blob/develop/docs/stack.md).
 
 ## Run
 
-- `bun run dev`: the app on `http://localhost:5174`. It sends `/api` to an API on `http://127.0.0.1:8080`. No page calls the API yet.
-- `bun run test:e2e`: browser tests, described in [e2e/README.md](e2e/README.md).
+- `bun run dev`: the app on `http://localhost:5174`. It sends `/api` to an API on `http://127.0.0.1:8080`.
+- `bun run test:e2e`: builds the app and runs the browser tests in `e2e/` against that build.
 
 ## Checks
 
@@ -58,12 +56,12 @@ bun run test:e2e
 
 - `bun fmt` writes the format and `bun lint --fix` applies the lint fixes. Markdown files are not formatted.
 - Unit tests run with `bun run test`. `bun test` starts bun's own test runner.
-- The browser tests need `bunx playwright install chromium firefox webkit` once per machine.
+- The browser tests need `bunx playwright install` once per machine.
 - Keep `lint`, `fmt` and `check` out of the `package.json` scripts: a script with that name replaces the bun command.
 
 ## Releases
 
-Tags follow `CONTRIBUTING.md`, section "Releases". Where the version is set is not set up yet. Who uploads the build is in [docs/open-questions.md](docs/open-questions.md).
+Tag `vX.Y.Z`, release name `vX.Y.Z`. Where the version is set is not set up yet. Who uploads the build is O1 in [docs/open-questions.md](docs/open-questions.md).
 
 ## Claude Code
 

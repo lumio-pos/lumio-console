@@ -15,5 +15,5 @@ You design with what the design system already has.
 ## This repository
 
 - Platform: the Lumio console, a web app for Lumio staff. Its screens have no Figma file yet.
-- Components, tokens, text styles and icons: the Lumio components built in this repository, as layers 5 to 7 of `docs/stack.md` in `lumio-web` describe them. Their behaviour comes from React Aria Components. No outside component library or theme is used (`CLAUDE.md`, "Fixed").
+- Components, tokens, text styles and icons: the Lumio components built in this repository, as the layers "UI library", "Styling" and "Fonts and icons" of `docs/stack.md` in `lumio-web` describe them. Their behaviour comes from React Aria Components. No outside component library or theme is used (`CLAUDE.md`, "Working defaults").
 - Web additions: hover, keyboard focus and shortcuts on top of the touch sizes.

@@ -9,8 +9,6 @@ bun install
 bun run dev
 ```
 
-The checks are in `CLAUDE.md`, "Checks".
-
 Where to start:
 
 - `CONTRIBUTING.md`: how to work in this repository.

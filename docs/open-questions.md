@@ -2,7 +2,7 @@
 
 Points that are not decided yet and that affect the console. How an open question is handled is set in [CONTRIBUTING.md, section Docs](../CONTRIBUTING.md#docs).
 
-The letter in a question ID says who decides: O the owner, T the team. The team means the owner and whoever builds the console. Every change to the API goes through the owner.
+The team means the owner and whoever builds the console.
 
 ## The owner decides
 
@@ -12,7 +12,7 @@ The letter in a question ID says who decides: O the owner, T the team. The team 
   - A tag workflow builds `dist` and attaches it to the GitHub Release, and it is copied to the server by hand.
   - A tag workflow builds it and a deploy step with credentials puts it on the server.
   - The build is made and uploaded by hand.
-- **Recommendation:** Assessment: the first option, the same as `lumio-web` ends up with, so no server credential is kept in a public repository.
+- **Recommendation:** Assessment: the first option, which keeps no server credential in a public repository. `lumio-web` recommends the same in its T9.
 - **Waits on it:** The release job, the `/release` steps, the web server block of the host and the "Releases" section of [CLAUDE.md](../CLAUDE.md).
 
 ## The team decides
@@ -23,7 +23,7 @@ The letter in a question ID says who decides: O the owner, T the team. The team 
   - `script-src 'self'` and `style-src 'self'` plus the hash of each `<style>` element React Aria Components adds.
   - The same with `style-src 'self' 'unsafe-inline'`.
   - A nonce, with a server step that rewrites the HTML for each response.
-- **Recommendation:** Assessment: the first option with `object-src 'none'`, `base-uri 'none'` and `frame-ancestors 'none'`, in Report-Only mode first. It follows the recommendation of `lumio-web` for the same stack.
+- **Recommendation:** Assessment: the first option with `object-src 'none'`, `base-uri 'none'` and `frame-ancestors 'none'`, in Report-Only mode first. `lumio-web` recommends the same in its T10, for the same stack.
 - **Waits on it:** The headers of the web server and the first deploy.
 
 ### T2. Which browsers does the console support?

@@ -2,7 +2,7 @@
 
 ## The stack at a glance
 
-| Layer | Pick | Version |
+| Layer | Pick | Version on 23 December 2026 |
 |---|---|---|
 | Language and runtime | TypeScript, Node for builds and tests | TypeScript 7.1.2, Node 26 |
 | Package manager | bun | 1.5.0 |

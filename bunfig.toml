@@ -1,5 +1,5 @@
 [install]
-# Every dependency is pinned to one version (docs/stack.md).
+# Every dependency is pinned to one version.
 exact = true
 
 [lint]
@@ -7,8 +7,8 @@ exact = true
 typeAware = true
 denyWarnings = true
 
-# Imports only go down: routes, then features, then components and lib. A new
-# feature adds its own zone.
+# Imports only go down: routes, then features, then components and lib. One
+# feature never imports another, so a new feature adds a zone that forbids it.
 [lint.rules]
 "import/no-cycle" = "error"
 "import/no-restricted-paths" = [
