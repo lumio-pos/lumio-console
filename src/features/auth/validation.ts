@@ -8,7 +8,7 @@ const messages = defineMessages({
   },
   emailMalformed: {
     id: "auth.email.malformed",
-    defaultMessage: "Tulis email lengkap, misalnya nama@example.com.",
+    defaultMessage: "Tulis email lengkap, misalnya nama@lumiopos.com.",
   },
   passwordEmpty: {
     id: "auth.password.empty",

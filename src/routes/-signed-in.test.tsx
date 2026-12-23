@@ -41,7 +41,7 @@ async function openUnknownPage() {
 const findUnknownPage = () =>
   screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
 const findSignInPage = () =>
-  screen.findByRole("heading", { name: "Masuk ke Lumio Console" });
+  screen.findByRole("heading", { name: "Masuk ke Console" });
 const signOutButton = () => screen.getByRole("button", { name: /Keluar/ });
 
 /** The person comes back to this tab, and the API gives this session by now. */
@@ -53,6 +53,7 @@ function comeBackWith(next: PlatformSession) {
 async function signIn({ user }: ReturnType<typeof renderApp>) {
   await user.type(screen.getByRole("textbox", { name: "Email" }), budi.email);
   await user.type(screen.getByLabelText("Kata sandi"), "teh-manis-sore");
+  await user.keyboard("{Enter}");
   await user.type(screen.getByRole("textbox", { name: /^Kode/ }), "482913");
   await user.keyboard("{Enter}");
 }

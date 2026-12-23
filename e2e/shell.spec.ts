@@ -34,9 +34,7 @@ test("works with the keyboard, from the skip link to the sign-out", async ({
   await checkPage();
   api.answer("getPlatformSession", fail(401, "E-110006"));
   answer.release();
-  await expect(
-    page.getByRole("heading", { name: "Masuk ke Lumio Console" }),
-  ).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Email" })).toBeFocused();
 });
 
 // The longest that the API takes for each, without a place to break.

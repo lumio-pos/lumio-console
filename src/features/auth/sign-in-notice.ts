@@ -1,8 +1,11 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-/** Says that the session of this person ended. */
-export type SignInNotice = { email: string };
+export type SignInNotice =
+  // Unlike in lumio-web without the email, because nothing of a session may stay
+  // on the page after its end.
+  | { kind: "session-ended"; email?: undefined }
+  | { kind: "account-ready"; email: string };
 
 // In memory only: the email must not reach the URL, the history or web storage.
 const notices = new WeakMap<QueryClient, SignInNotice>();

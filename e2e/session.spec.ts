@@ -21,13 +21,12 @@ test("a session that ends in the middle of work leads back there, also after a r
     document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
   );
   await expect(page.getByRole("alert")).toHaveText(
-    "Sesi berakhir. Silakan masuk lagi.",
+    "Sesimu berakhir. Masuk lagi untuk lanjut.",
   );
   await expect(page).toHaveURL("/sign-in");
   const email = page.getByRole("textbox", { name: "Email" });
-  await expect(email).toHaveValue(session().email);
-  const password = page.getByRole("textbox", { name: "Kata sandi" });
-  await expect(password).toBeFocused();
+  await expect(email).toHaveValue("");
+  await expect(email).toBeFocused();
   await checkPage();
   expect(await page.evaluate(() => history.length)).toBe(entries);
   expect(await keptInBrowser(page)).not.toContain(session().email);
@@ -38,7 +37,10 @@ test("a session that ends in the middle of work leads back there, also after a r
 
   api.answer("createPlatformSession", ok(session()));
   await email.fill(session().email);
-  await password.fill("kopi-tubruk-pagi");
+  await page
+    .getByRole("textbox", { name: "Kata sandi" })
+    .fill("kopi-tubruk-pagi");
+  await page.keyboard.press("Enter");
   await page.getByRole("textbox", { name: /^Kode/ }).fill("482913");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/tidak-ada");

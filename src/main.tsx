@@ -6,7 +6,6 @@ import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
 import "./styles/lumio-tokens.css";
 import "./styles/global.css";
-import { sessionQuery } from "./features/auth/session.ts";
 import { createQueryClient } from "./lib/query-client.ts";
 import { Providers } from "./providers.tsx";
 import { createAppRouter } from "./router.tsx";
@@ -18,16 +17,15 @@ window.addEventListener("vite:preloadError", (event) => {
   event.payload.message = `Page not loaded: ${event.payload.message}`;
 });
 
-const queryClient = createQueryClient();
-
 // Back can bring a whole page out of the memory of the browser, with the data
-// of a person who has signed out since then. A page without a session stays as
-// it was, with everything typed.
+// of a person who has signed out since then. Unlike in lumio-web a page without
+// a session loads again too, because the sign-in holds a password for its
+// second page.
 window.addEventListener("pageshow", ({ persisted }) => {
-  if (persisted && queryClient.getQueryData(sessionQuery.queryKey)) {
-    window.location.reload();
-  }
+  if (persisted) window.location.reload();
 });
+
+const queryClient = createQueryClient();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

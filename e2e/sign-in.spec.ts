@@ -1,8 +1,15 @@
+import type { Page } from "@playwright/test";
 import { session } from "../src/testing/session.ts";
 import { fail, held, ok } from "./answers.ts";
 import { expect, keptInBrowser, test } from "./test.ts";
 
 const password = "kopi-tubruk-pagi";
+
+const emailField = (page: Page) => page.getByRole("textbox", { name: "Email" });
+const passwordField = (page: Page) =>
+  page.getByRole("textbox", { name: "Kata sandi" });
+const appCodeField = (page: Page) =>
+  page.getByRole("textbox", { name: /^Kode 6 angka/ });
 
 test("leads from a page through the sign-in and back to it, with the keyboard only", async ({
   page,
@@ -15,15 +22,12 @@ test("leads from a page through the sign-in and back to it, with the keyboard on
   api.answer("createPlatformSession", [answer]);
   await page.goto(wanted);
 
-  await expect(
-    page.getByRole("heading", { name: "Masuk ke Lumio Console" }),
-  ).toBeFocused();
+  await expect(emailField(page)).toBeFocused();
   await expect(page).toHaveURL("/sign-in");
   await expect(page).toHaveTitle("Masuk · Lumio Console");
   await checkPage();
   const entries = await page.evaluate(() => history.length);
 
-  await page.keyboard.press(tab);
   await page.keyboard.type(session().email);
   await page.keyboard.press(tab);
   await page.keyboard.type(password);
@@ -32,11 +36,13 @@ test("leads from a page through the sign-in and back to it, with the keyboard on
     page.getByRole("button", { name: "Tampilkan kata sandi" }),
   ).toBeFocused();
   await page.keyboard.press(tab);
+  await expect(page.getByRole("button", { name: "Lanjut" })).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(appCodeField(page)).toBeFocused();
+  await expect(page).toHaveURL("/sign-in");
+  await checkPage();
   await page.keyboard.type("482913");
-  await page.keyboard.press(tab);
-  await expect(
-    page.getByRole("button", { name: "Pakai kode pemulihan" }),
-  ).toBeFocused();
   await page.keyboard.press(tab);
   const submit = page.getByRole("button", { name: "Masuk" });
   await expect(submit).toBeFocused();
@@ -57,29 +63,68 @@ test("leads from a page through the sign-in and back to it, with the keyboard on
   }
 });
 
-test("shows every message of the form on a small screen", async ({
+test("a reload starts the sign-in again, because nothing typed is kept", async ({
+  page,
+}) => {
+  await page.goto("/sign-in");
+  await emailField(page).fill(session().email);
+  await passwordField(page).fill(password);
+  await page.keyboard.press("Enter");
+  await expect(appCodeField(page)).toBeVisible();
+  const kept = await keptInBrowser(page);
+  expect(kept).not.toContain(session().email);
+  expect(kept).not.toContain(password);
+
+  await page.reload();
+
+  await expect(emailField(page)).toHaveValue("");
+  await expect(passwordField(page)).toHaveValue("");
+});
+
+test("shows every message of both pages on a small screen", async ({
   page,
   api,
   checkPage,
 }) => {
   // A small phone whose keyboard is open.
   await page.setViewportSize({ width: 320, height: 480 });
-  api.answer("createPlatformSession", fail(401, "E-700001"));
   await page.goto("/sign-in");
-  const passwordField = page.getByRole("textbox", { name: "Kata sandi" });
+  const alert = page.getByRole("alert");
   const submit = page.getByRole("button", { name: "Masuk" });
 
-  await submit.click();
+  await page.getByRole("button", { name: "Lanjut" }).click();
   await expect(page.getByText("Tulis email kamu.")).toBeInViewport();
   await checkPage();
 
-  await page.getByRole("textbox", { name: "Email" }).fill(session().email);
-  await passwordField.fill(password);
-  await page.getByRole("textbox", { name: /^Kode/ }).fill("482913");
+  await emailField(page).fill(session().email);
+  await passwordField(page).fill(password);
+  await page.keyboard.press("Enter");
   await submit.click();
-  await expect(passwordField).toBeFocused();
-  await expect(passwordField).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByText("Tulis 6 angka dari aplikasi autentikator."),
+  ).toBeInViewport();
+  await checkPage();
+
+  api.answer("createPlatformSession", fail(401, "E-700001"));
+  await appCodeField(page).fill("482913");
+  await submit.click();
+  await expect(alert).toContainText("Email, kata sandi, atau kode salah");
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await expect(appCodeField(page)).toBeFocused();
+  await expect(appCodeField(page)).toBeInViewport({ ratio: 1 });
+  await checkPage();
+
+  api.answer(
+    "createPlatformSession",
+    fail(429, "E-100007", { retryAfterSeconds: 480 }),
+  );
+  await appCodeField(page).fill("482913");
+  await submit.click();
+  await expect(alert).toHaveText(
+    "Terlalu banyak percobaan. Coba lagi 8 menit lagi.",
+  );
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await expect(submit).toBeDisabled();
   await checkPage();
 
   await page.getByRole("button", { name: "Pakai kode pemulihan" }).click();

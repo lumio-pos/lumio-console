@@ -16,7 +16,7 @@ type App = ReturnType<typeof renderApp>;
 const answerSession = (answer: () => Response | Promise<Response>) =>
   apiServer.use(http.get(SESSION, answer));
 
-const signInHeading = { name: "Masuk ke Lumio Console" };
+const signInHeading = { name: "Masuk ke Console" };
 const findSignInPage = () => screen.findByRole("heading", signInHeading);
 
 function focusWindow() {
@@ -25,10 +25,12 @@ function focusWindow() {
 
 async function signIn({ user }: App) {
   apiServer.use(http.post(SIGN_IN, () => ok(session())));
-  const email = screen.getByRole("textbox", { name: "Email" });
-  await user.clear(email);
-  await user.type(email, session().email);
+  await user.type(
+    screen.getByRole("textbox", { name: "Email" }),
+    session().email,
+  );
   await user.type(screen.getByLabelText("Kata sandi"), "teh-manis-sore");
+  await user.keyboard("{Enter}");
   await user.type(screen.getByRole("textbox", { name: /^Kode/ }), "482913");
   await user.keyboard("{Enter}");
 }
@@ -75,7 +77,7 @@ test("a sign-in in another tab opens the page that was wanted here", async () =>
   expect(router.state.location.href).toBe("/toko/7");
 });
 
-test("the end of a session leads to the sign-in, keeps nothing but the email there, and back", async () => {
+test("the end of a session leads to the sign-in, keeps nothing there, and leads back", async () => {
   answerSession(() => ok(session()));
   const app = renderApp("/toko/7?halaman=2");
   await screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
@@ -85,12 +87,11 @@ test("the end of a session leads to the sign-in, keeps nothing but the email the
   await expect(getPlatformSession()).rejects.toThrow();
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Sesi berakhir. Silakan masuk lagi.",
+    "Sesimu berakhir. Masuk lagi untuk lanjut.",
   );
-  expect(screen.getByRole("textbox", { name: "Email" })).toHaveValue(
-    session().email,
-  );
-  expect(screen.getByLabelText("Kata sandi")).toHaveFocus();
+  const email = screen.getByRole("textbox", { name: "Email" });
+  expect(email).toHaveValue("");
+  expect(email).toHaveFocus();
   const cached = app.queryClient.getQueryCache().getAll();
   expect(cached.flatMap(({ state }) => state.data ?? [])).toEqual([]);
   const { href, state } = app.router.history.location;
@@ -109,6 +110,22 @@ test("the end of a session leads to the sign-in, keeps nothing but the email the
   await screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
   expect(app.router.state.location.href).toBe("/toko/7?halaman=2");
   expect(app.router.history.length).toBe(1);
+});
+
+test("a session that ended goes on here after a sign-in in another tab", async () => {
+  answerSession(() => ok(session()));
+  const { router } = renderApp("/toko/7");
+  await screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
+  answerSession(() => fail(401, "E-110006"));
+  await expect(getPlatformSession()).rejects.toThrow();
+  await screen.findByRole("alert");
+
+  // A code signs in once, so a second tab could not use the same one.
+  answerSession(() => ok(session()));
+  focusWindow();
+
+  await screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
+  expect(router.state.location.href).toBe("/toko/7");
 });
 
 test("a check without an answer says so, and a second one opens the page", async () => {

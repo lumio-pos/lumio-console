@@ -1,8 +1,4 @@
-.swapCode {
-  align-self: flex-end;
-}
-
-.newLink {
+.caption {
   margin: 0;
   color: var(--lumio-color-text-secondary);
   text-align: center;

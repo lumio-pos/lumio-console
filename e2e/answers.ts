@@ -23,13 +23,17 @@ export function ok<Result extends PlatformSession | null>(result: Result) {
   };
 }
 
-export function fail(status: number, code: ErrorCode): Answer<ErrorBody> {
+export function fail(
+  status: number,
+  code: ErrorCode,
+  { retryAfterSeconds }: { retryAfterSeconds?: number } = {},
+): Answer<ErrorBody> {
   return {
     status,
     body: {
       success: false,
       message: "The request failed.",
-      meta: {},
+      meta: { retryAfterSeconds },
       errors: [{ code, field: "_root", message: "The request failed." }],
       result: null,
     },

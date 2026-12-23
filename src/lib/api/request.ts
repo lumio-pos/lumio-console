@@ -9,6 +9,8 @@ export class ApiError extends Error {
   /** Empty when the answer did not come from the API, such as a proxy page. */
   readonly errors: ErrorDetail[];
   readonly retryAfterSeconds: number | undefined;
+  /** The seconds of `retryAfterSeconds` count from here. */
+  readonly receivedAt = Date.now();
 
   constructor(
     status: number | null,

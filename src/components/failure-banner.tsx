@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
 import { defineMessages, FormattedMessage } from "react-intl";
 import { ApiError } from "../lib/api/request.ts";
+import { useWaitMinutes } from "../lib/use-wait-minutes.ts";
 import { StatusBanner } from "./ui/status-banner/status-banner.tsx";
 
 const messages = defineMessages({
@@ -11,7 +11,7 @@ const messages = defineMessages({
   },
   busy: {
     id: "app.failure.busy",
-    defaultMessage: "Server sedang sibuk. Coba lagi sebentar.",
+    defaultMessage: "Server sedang sibuk. Coba lagi sebentar lagi.",
   },
   outage: {
     id: "app.failure.outage",
@@ -27,36 +27,21 @@ const rateLimitMessages = defineMessages<{
 }>({
   tooManyAttempts: {
     id: "app.failure.tooManyAttempts",
-    defaultMessage: "Terlalu banyak percobaan. Tunggu {minutes} menit.",
+    defaultMessage: "Terlalu banyak percobaan. Coba lagi {minutes} menit lagi.",
   },
 });
 
 /** Says what to do after a request that failed for a reason any page can meet. */
 export function FailureBanner({ error }: { error: Error | null }) {
-  const [expiredError, setExpiredError] = useState<Error | null>(null);
-  const waitSeconds =
-    error instanceof ApiError && error.hasCode("E-100007")
-      ? (error.retryAfterSeconds ?? 60)
-      : null;
+  const waitMinutes = useWaitMinutes(error);
 
-  useEffect(() => {
-    if (waitSeconds === null) return;
-    const endsAt = Date.now() + waitSeconds * 1000;
-    // Asks the clock at every tick, because timers stop while a computer
-    // sleeps.
-    const timer = setInterval(() => {
-      if (Date.now() >= endsAt) setExpiredError(error);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [error, waitSeconds]);
-
-  if (error === null || error === expiredError) return null;
-  if (waitSeconds !== null) {
+  if (error === null || waitMinutes === 0) return null;
+  if (waitMinutes !== null) {
     return (
       <StatusBanner tone="warning">
         <FormattedMessage
           {...rateLimitMessages.tooManyAttempts}
-          values={{ minutes: Math.max(1, Math.ceil(waitSeconds / 60)) }}
+          values={{ minutes: waitMinutes }}
         />
       </StatusBanner>
     );

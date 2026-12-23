@@ -1,0 +1,295 @@
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import { useId, useRef, useState } from "react";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  useIntl,
+} from "react-intl";
+import * as v from "valibot";
+import { FailureBanner } from "../../../components/failure-banner.tsx";
+import { Button } from "../../../components/ui/button/button.tsx";
+import { CodeField } from "../../../components/ui/code-field/code-field.tsx";
+import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
+import { TextField } from "../../../components/ui/text-field/text-field.tsx";
+import { createPlatformSession } from "../../../lib/api/generated/endpoints.ts";
+import { ApiError } from "../../../lib/api/request.ts";
+import { useWaitMinutes } from "../../../lib/use-wait-minutes.ts";
+import formStyles from "../components/auth-form.module.css";
+import { AuthHeading } from "../components/auth-heading.tsx";
+import { fieldProps } from "../field-props.ts";
+import { focusFirstInvalidField } from "../focus-field.ts";
+import { leaveSignIn, startSession } from "../session.ts";
+import { appCodeField, recoveryCodeField } from "../validation.ts";
+import type { Credentials } from "./credentials-step.tsx";
+import styles from "./sign-in-page.module.css";
+
+const messages = defineMessages({
+  submit: { id: "auth.signIn.submit", defaultMessage: "Masuk" },
+  // The API gives one answer for every cause, so the text has to fit them all.
+  refused: {
+    id: "auth.signIn.refused",
+    defaultMessage: "Email, kata sandi, atau kode salah",
+  },
+  back: {
+    id: "auth.signIn.back",
+    defaultMessage: "Ubah email atau kata sandi",
+  },
+});
+const appCodeIntro = defineMessage<{ email: string }>({
+  id: "auth.signIn.appCode.intro",
+  defaultMessage:
+    "Buka aplikasi autentikator, lalu ketik kode terbaru untuk {email}.",
+});
+const appCodeMessages = defineMessages({
+  title: {
+    id: "auth.signIn.appCode.title",
+    defaultMessage: "Ketik kode autentikator",
+  },
+  label: {
+    id: "auth.signIn.appCode.label",
+    defaultMessage: "Kode 6 angka dari aplikasi autentikator",
+  },
+  tryAgain: {
+    id: "auth.signIn.appCode.tryAgain",
+    defaultMessage: "Coba lagi dengan kode terbaru.",
+  },
+  question: {
+    id: "auth.signIn.appCode.question",
+    defaultMessage: "HP sudah ada?",
+  },
+  use: {
+    id: "auth.signIn.appCode.use",
+    defaultMessage: "Pakai kode autentikator",
+  },
+});
+const recoveryCodeMessages = defineMessages({
+  title: {
+    id: "auth.signIn.recoveryCode.title",
+    defaultMessage: "Ketik kode pemulihan",
+  },
+  intro: {
+    id: "auth.signIn.recoveryCode.intro",
+    defaultMessage: "Pakai salah satu kode yang kamu simpan saat aktivasi.",
+  },
+  label: {
+    id: "auth.signIn.recoveryCode.label",
+    defaultMessage: "Kode pemulihan",
+  },
+  description: {
+    id: "auth.signIn.recoveryCode.description",
+    defaultMessage: "Tiap kode hanya bisa dipakai sekali.",
+  },
+  tryAgain: {
+    id: "auth.signIn.recoveryCode.tryAgain",
+    defaultMessage: "Cek lagi, atau pakai kode lain.",
+  },
+  question: {
+    id: "auth.signIn.recoveryCode.question",
+    defaultMessage: "HP tidak ada?",
+  },
+  use: {
+    id: "auth.signIn.recoveryCode.use",
+    defaultMessage: "Pakai kode pemulihan",
+  },
+  newLink: {
+    id: "auth.signIn.recoveryCode.newLink",
+    defaultMessage: "Kode pemulihan habis? Minta Owner kirim link baru.",
+  },
+});
+
+/** After any other failure the same code can still work, so it stays. */
+const newCodeErrors = ["E-700001", "E-100007"] as const;
+
+type CodeStepProps = {
+  credentials: Credentials;
+  failure: Error | null;
+  onFailure: (failure: Error | null) => void;
+  onTry: () => void;
+  onBack: () => void;
+};
+
+/** The second page of the sign-in. Its one request sends all that was typed. */
+export function CodeStep({
+  credentials,
+  failure,
+  onFailure,
+  onTry,
+  onBack,
+}: CodeStepProps) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const introId = useId();
+  const refusalId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+  const [isRecoveryCode, setIsRecoveryCode] = useState(false);
+  // Not isSubmitting of the form: that is also true while the code is only
+  // checked.
+  const [isSending, setIsSending] = useState(false);
+  const isWaiting = Boolean(useWaitMinutes(failure));
+
+  const form = useForm({
+    defaultValues: { code: "" },
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: v.object({
+        code: isRecoveryCode ? recoveryCodeField(intl) : appCodeField(intl),
+      }),
+    },
+    onSubmitInvalid: ({ formApi }) =>
+      focusFirstInvalidField(formRef.current, formApi),
+    onSubmit: async ({ value, formApi }) => {
+      onTry();
+      setIsSending(true);
+      try {
+        const { result } = await createPlatformSession({
+          ...credentials,
+          ...value,
+        });
+        startSession(queryClient, result);
+        // Left with the Back button while the request was open.
+        if (formRef.current === null) return;
+        await leaveSignIn(router);
+      } catch (error) {
+        onFailure(error as Error);
+        if (
+          error instanceof ApiError &&
+          newCodeErrors.some((code) => error.hasCode(code))
+        ) {
+          formApi.reset();
+          codeRef.current?.focus();
+        }
+      } finally {
+        setIsSending(false);
+      }
+    },
+  });
+
+  // Not a wait, which goes on whatever the person changes.
+  function forgetFailure() {
+    if (!isWaiting) onFailure(null);
+  }
+
+  function swapCode() {
+    forgetFailure();
+    setIsRecoveryCode(!isRecoveryCode);
+    form.reset();
+  }
+
+  const isRefused = failure instanceof ApiError && failure.hasCode("E-700001");
+  const [shown, other] = isRecoveryCode
+    ? [recoveryCodeMessages, appCodeMessages]
+    : [appCodeMessages, recoveryCodeMessages];
+  const codeProps = {
+    ref: codeRef,
+    label: intl.formatMessage(shown.label),
+    // The focus skips the heading, so a screen reader reads its text here.
+    autoFocus: true,
+    "aria-describedby": isRefused ? refusalId : introId,
+    isReadOnly: isSending,
+  };
+
+  return (
+    <>
+      <AuthHeading
+        title={intl.formatMessage(shown.title)}
+        introId={introId}
+        banner={
+          isRefused ? (
+            <StatusBanner
+              id={refusalId}
+              tone="error"
+              title={intl.formatMessage(messages.refused)}
+            >
+              <FormattedMessage {...shown.tryAgain} />
+            </StatusBanner>
+          ) : (
+            <FailureBanner error={failure} />
+          )
+        }
+      >
+        {isRecoveryCode ? (
+          <FormattedMessage {...recoveryCodeMessages.intro} />
+        ) : (
+          <FormattedMessage
+            {...appCodeIntro}
+            values={{ email: credentials.email }}
+          />
+        )}
+      </AuthHeading>
+      <form
+        ref={formRef}
+        className={formStyles.form}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (form.state.isSubmitting) return;
+          onFailure(null);
+          void form.handleSubmit();
+        }}
+      >
+        <form.Field name="code">
+          {(field) =>
+            isRecoveryCode ? (
+              <TextField
+                description={intl.formatMessage(
+                  recoveryCodeMessages.description,
+                )}
+                autoComplete="off"
+                {...codeProps}
+                {...fieldProps(field)}
+              />
+            ) : (
+              <CodeField {...codeProps} {...fieldProps(field)} />
+            )
+          }
+        </form.Field>
+        <Button
+          type="submit"
+          isFullWidth
+          isPending={isSending}
+          isDisabled={isWaiting}
+        >
+          <FormattedMessage {...messages.submit} />
+        </Button>
+      </form>
+      <div className={formStyles.row}>
+        <span className={`lumio-text-body-m ${formStyles.question}`}>
+          <FormattedMessage {...other.question} />
+        </span>
+        <Button
+          variant="ghost"
+          size="small"
+          isDisabled={isSending}
+          onPress={swapCode}
+        >
+          <FormattedMessage {...other.use} />
+        </Button>
+      </div>
+      <div className={formStyles.row}>
+        <Button
+          variant="ghost"
+          size="small"
+          icon={<ArrowLeftIcon />}
+          isDisabled={isSending}
+          onPress={() => {
+            forgetFailure();
+            onBack();
+          }}
+        >
+          <FormattedMessage {...messages.back} />
+        </Button>
+      </div>
+      {isRecoveryCode && (
+        <p className={`lumio-text-caption ${styles.caption}`}>
+          <FormattedMessage {...recoveryCodeMessages.newLink} />
+        </p>
+      )}
+    </>
+  );
+}

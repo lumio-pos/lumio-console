@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { PagePending } from "./components/page-pending.tsx";
-import { forgetSession, sessionQuery } from "./features/auth/session.ts";
+import { forgetSession } from "./features/auth/session.ts";
 import { leaveSignInNotice } from "./features/auth/sign-in-notice.ts";
 import { getDeletePlatformSessionMutationKey } from "./lib/api/generated/endpoints.ts";
 import { setSessionEndedHandler } from "./lib/api/request.ts";
@@ -28,9 +28,8 @@ export function createAppRouter(queryClient: QueryClient) {
       queryClient.isMutating({
         mutationKey: getDeletePlatformSessionMutationKey(),
       }) > 0;
-    const ended = queryClient.getQueryData(sessionQuery.queryKey);
-    if (ended && !isSigningOut) {
-      leaveSignInNotice(queryClient, { email: ended.email });
+    if (!isSigningOut) {
+      leaveSignInNotice(queryClient, { kind: "session-ended" });
     }
     forgetSession(queryClient);
     void router.navigate({
