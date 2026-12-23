@@ -45,7 +45,7 @@ Indonesian, which the owner can overturn too. The writing rules are in the layer
 CI runs these on Linux (`.github/workflows/ci.yml`). A change to one list changes the other in the same pull request.
 
 ```
-bun install
+bun ci
 bun lint
 bun fmt --check
 bun check
@@ -60,7 +60,7 @@ bun run test:e2e
 - `bun fmt` writes the format and `bun lint --fix` applies the lint fixes. Markdown files are not formatted.
 - Unit tests run with `bun run test`. `bun test` starts bun's own test runner.
 - The tests and the build write `src/routeTree.gen.ts` again when the routes changed. The `git diff` fails until that file is staged or committed. When two files claim one route, both go on with the old file, so it is removed before the build.
-- The browser tests need `bunx playwright install` once per machine.
+- The browser tests need `bunx playwright install` once per machine, and again when the version of `@playwright/test` changes.
 - Keep `lint`, `fmt` and `check` out of the `package.json` scripts: a script with that name replaces the bun command.
 
 ## Releases
