@@ -21,6 +21,7 @@ The owner can overturn these:
 
 - The stack is the one of `lumio-web`: bun, Vite, React, TanStack Router and Query, React Aria Components, CSS Modules on the Lumio tokens. No outside component library or theme.
 - The console and the API share one origin in the browser, with every API route under `/api`. The proxy of the console removes the prefix.
+- A component that `lumio-web` has is copied when a page needs it. The two apps share no package.
 
 ## Docs
 
