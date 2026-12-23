@@ -60,7 +60,7 @@ function Shell({ session }: { session: PlatformSession }) {
       banner={<FailureBanner error={error} />}
     >
       {page && !page.canOpen(session) ? (
-        <NoAccessPage name={page.name} />
+        <NoAccessPage name={page.name} home={navigation[0]} />
       ) : (
         <CatchBoundary
           // New at each navigation, also at one to the same page, which loads

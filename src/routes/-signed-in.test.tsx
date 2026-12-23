@@ -1,3 +1,4 @@
+import { ReceiptIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { lazyRouteComponent } from "@tanstack/react-router";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -43,6 +44,19 @@ const findUnknownPage = () =>
 const findSignInPage = () =>
   screen.findByRole("heading", { name: "Masuk ke Console" });
 const signOutButton = () => screen.getByRole("button", { name: /Keluar/ });
+
+/** Until the end of the test. No page with a rule exists yet. */
+function addToMenu(to: string, canOpen: SidebarItem["canOpen"]) {
+  navigation.push({
+    to: to as SidebarItem["to"],
+    icon: ReceiptIcon,
+    name: { id: "test.invoices", defaultMessage: "Tagihan" },
+    canOpen,
+  });
+  onTestFinished(() => void navigation.pop());
+}
+
+const noAccess = { name: "Kamu tidak punya akses ke Tagihan" };
 
 /** The person comes back to this tab, and the API gives this session by now. */
 function comeBackWith(next: PlatformSession) {
@@ -94,46 +108,32 @@ test("the start page and the frame say who is signed in", async () => {
 });
 
 test("a page closes when the role loses it, and opens again when it comes back", async () => {
-  const canOpen = vi
-    .spyOn(navigation[0], "canOpen")
-    .mockImplementation(({ role }) => role.isOwner);
-  onTestFinished(() => canOpen.mockRestore());
-  answerSession(() => ok(session()));
-  renderApp("/");
-  await findStartPage();
-  const menu = within(screen.getByRole("navigation", { name: "Menu utama" }));
-  expect(menu.getByRole("link", { name: "Beranda" })).toBeInTheDocument();
+  addToMenu("/tidak-ada", ({ role }) => role.isOwner);
+  await openUnknownPage();
+  const entry = () => screen.queryByRole("link", { name: "Tagihan" });
+  expect(entry()).toBeInTheDocument();
 
   comeBackWith(session({ role: { ...session().role, isOwner: false } }));
-  expect(
-    await screen.findByRole("heading", {
-      name: "Kamu tidak punya akses ke Beranda",
-    }),
-  ).toBeInTheDocument();
-  expect(screen.queryByText(/^Halo, /)).not.toBeInTheDocument();
-  expect(menu.queryByRole("link")).not.toBeInTheDocument();
+  expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
+  expect(screen.queryByText("Halaman tidak ditemukan")).not.toBeInTheDocument();
+  expect(entry()).not.toBeInTheDocument();
 
   comeBackWith(session());
-  expect(await findStartPage()).toBeInTheDocument();
-  expect(menu.getByRole("link", { name: "Beranda" })).toBeInTheDocument();
+  expect(await findUnknownPage()).toBeInTheDocument();
+  expect(entry()).toBeInTheDocument();
 });
 
-test("the rule of a menu entry holds for the pages below it", async () => {
-  // No entry has pages below it yet, so the type knows no such address.
-  const to = "/toko" as string as SidebarItem["to"];
-  navigation.push({ ...navigation[0], to, canOpen: () => false });
-  onTestFinished(() => void navigation.pop());
+test("the rule of a menu entry closes the pages below it too, and a closed page leads to an open one", async () => {
+  addToMenu("/tagihan", () => false);
   answerSession(() => ok(session()));
-  const { router } = renderApp("/toko/7");
+  const { user, router } = renderApp("/tagihan-lain");
+  await findUnknownPage();
 
-  expect(
-    await screen.findByRole("heading", {
-      name: "Kamu tidak punya akses ke Beranda",
-    }),
-  ).toBeInTheDocument();
+  router.history.push("/tagihan/7");
+  expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
 
-  router.history.push("/toko-lain");
-  expect(await findUnknownPage()).toBeInTheDocument();
+  await user.click(screen.getByRole("link", { name: "Ke Beranda" }));
+  expect(await findStartPage()).toBeInTheDocument();
 });
 
 test("a page that breaks keeps the frame, and the next page opens", async () => {

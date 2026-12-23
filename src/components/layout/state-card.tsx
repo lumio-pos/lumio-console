@@ -24,13 +24,15 @@ export function StateCard({
   return (
     <div className={styles.card}>
       <img src={illustration} alt="" width={160} height={160} />
-      <Title
-        {...(headingLevel === 1 && { ref: titleRef, tabIndex: -1 })}
-        className={`lumio-text-title-l ${styles.title}`}
-      >
-        {title}
-      </Title>
-      <p className={`lumio-text-body-m ${styles.description}`}>{children}</p>
+      <div className={styles.text}>
+        <Title
+          {...(headingLevel === 1 && { ref: titleRef, tabIndex: -1 })}
+          className={`lumio-text-title-l ${styles.title}`}
+        >
+          {title}
+        </Title>
+        <p className={`lumio-text-body-m ${styles.description}`}>{children}</p>
+      </div>
       {action}
     </div>
   );

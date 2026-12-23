@@ -66,7 +66,8 @@ function describeFailure(error: Error) {
   if (error.hasCode("E-110009")) {
     return { tone: "warning", message: messages.busy } as const;
   }
-  if (error.isWithoutClearAnswer) {
+  // While the console is switched off, the API knows none of its paths.
+  if (error.isWithoutClearAnswer || error.hasCode("E-100002")) {
     return { tone: "warning", message: messages.outage } as const;
   }
   return { tone: "error", message: messages.brokenPage } as const;

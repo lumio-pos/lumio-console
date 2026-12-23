@@ -128,23 +128,35 @@ test("a session that ended goes on here after a sign-in in another tab", async (
   expect(router.state.location.href).toBe("/toko/7");
 });
 
-test("a check without an answer says so, and a second one opens the page", async () => {
-  vi.mocked(console.error).mockImplementation(() => {});
-  answerSession(() => HttpResponse.error());
-  const { router, user } = renderApp("/");
+test.each([
+  {
+    name: "no connection",
+    answer: () => HttpResponse.error(),
+    text: "Tidak bisa terhubung ke Lumio. Cek internetmu, lalu coba lagi.",
+  },
+  {
+    name: "a console that is switched off",
+    answer: () => fail(404, "E-100002"),
+    text: "Lumio sedang ada gangguan. Coba lagi beberapa menit lagi.",
+  },
+])(
+  "$name keeps the page closed until a second check",
+  async ({ answer, text }) => {
+    vi.mocked(console.error).mockImplementation(() => {});
+    answerSession(answer);
+    const { router, user } = renderApp("/");
 
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Tidak bisa terhubung ke Lumio. Cek internetmu, lalu coba lagi.",
-  );
-  expect(router.state.location.pathname).toBe("/");
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(router.state.location.pathname).toBe("/");
 
-  answerSession(() => ok(session()));
-  await user.click(screen.getByRole("button", { name: "Coba lagi" }));
-  expect(await findStartPage()).toBeInTheDocument();
-  // React reports the error of the check, although the page handles it.
-  expect(console.error).toHaveBeenCalled();
-  vi.mocked(console.error).mockClear();
-});
+    answerSession(() => ok(session()));
+    await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+    expect(await findStartPage()).toBeInTheDocument();
+    // React reports the error of the check, although the page handles it.
+    expect(console.error).toHaveBeenCalled();
+    vi.mocked(console.error).mockClear();
+  },
+);
 
 test("a check that takes longer than a second says that it loads", async () => {
   const { released, release } = hold();
