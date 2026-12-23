@@ -30,6 +30,8 @@ jobs:
       - run: bun check
       - run: bun check -p e2e
       - run: bun run test
+      # When the route generator fails, the build goes on with the old file.
+      - run: rm src/routeTree.gen.ts
       - run: bun run build
       - run: git diff --exit-code src/routeTree.gen.ts
 
