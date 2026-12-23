@@ -42,7 +42,11 @@ function Shell({ session }: { session: PlatformSession }) {
   const { signOut, isSigningOut, error } = useSignOut();
   // Not the location, which changes before the page does.
   const match = useMatches({ select: (matches) => matches.at(-1) });
-  const page = navigation.find(({ to }) => to === match?.pathname);
+  // The rule of an entry holds for the pages below it too. With the slash "/"
+  // is only the start page.
+  const page = navigation.find(({ to }) =>
+    `${match?.pathname}/`.startsWith(`${to}/`),
+  );
   return (
     <AppShell
       sidebar={

@@ -4,6 +4,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { expect, onTestFinished, test, vi } from "vitest";
+import type { SidebarItem } from "../components/layout/sidebar.tsx";
 import type { PlatformSession } from "../lib/api/generated/model/index.valibot.ts";
 import type { createAppRouter } from "../router.tsx";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
@@ -114,6 +115,24 @@ test("a page closes when the role loses it, and opens again when it comes back",
   comeBackWith(session());
   expect(await findStartPage()).toBeInTheDocument();
   expect(menu.getByRole("link", { name: "Beranda" })).toBeInTheDocument();
+});
+
+test("the rule of a menu entry holds for the pages below it", async () => {
+  // No entry has pages below it yet, so the type knows no such address.
+  const to = "/toko" as string as SidebarItem["to"];
+  navigation.push({ ...navigation[0], to, canOpen: () => false });
+  onTestFinished(() => void navigation.pop());
+  answerSession(() => ok(session()));
+  const { router } = renderApp("/toko/7");
+
+  expect(
+    await screen.findByRole("heading", {
+      name: "Kamu tidak punya akses ke Beranda",
+    }),
+  ).toBeInTheDocument();
+
+  router.history.push("/toko-lain");
+  expect(await findUnknownPage()).toBeInTheDocument();
 });
 
 test("a page that breaks keeps the frame, and the next page opens", async () => {
