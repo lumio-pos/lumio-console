@@ -29,7 +29,7 @@ The index is [docs/README.md](docs/README.md). Open points live only in [docs/op
 
 ## API contract
 
-The API is REST. Its contract is the `openapi.json` of a `lumio-api` release, which this repository will commit unchanged together with the first page that calls the API. When the console needs something the file does not describe, ask the owner for the API change instead of guessing.
+The API is REST. Its contract is the `openapi.json` of `lumio-api`, which this repository will commit unchanged together with the first page that calls the API. When the console needs something the file does not describe, ask the owner for the API change instead of guessing.
 
 ## UI language
 
