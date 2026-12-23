@@ -10,21 +10,11 @@ import { createQueryClient } from "./lib/query-client.ts";
 import { Providers } from "./providers.tsx";
 import { createAppRouter } from "./router.tsx";
 
-// The chunks of an older build are removed some time after a deploy, so a tab
-// that stayed open longer reloads to fetch the new ones. The time check stops a
-// reload loop when a chunk is missing for another reason.
-const lastReloadKey = "lumio:preload-reload";
+// The router reloads the tab when it recognises the message of a page file that
+// did not load. While the server cannot be reached, that swaps the app for the
+// error page of the browser. Under another message it shows our error page.
 window.addEventListener("vite:preloadError", (event) => {
-  if (!navigator.onLine) {
-    // A reload would swap the app for the offline page of the browser. Without
-    // the original error the router does not reload either: the error page shows.
-    event.preventDefault();
-    return;
-  }
-  const lastReload = Number(sessionStorage.getItem(lastReloadKey));
-  if (Date.now() - lastReload < 10_000) return;
-  sessionStorage.setItem(lastReloadKey, String(Date.now()));
-  window.location.reload();
+  event.payload.message = `Page not loaded: ${event.payload.message}`;
 });
 
 const queryClient = createQueryClient();

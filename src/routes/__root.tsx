@@ -23,7 +23,7 @@ const messages = defineMessages({
   errorDescription: {
     id: "app.error.description",
     defaultMessage:
-      "Muat ulang halaman ini. Kalau masih terjadi, coba lagi nanti.",
+      "Cek koneksi internetmu, lalu muat ulang halaman ini. Kalau masih terjadi, coba lagi nanti.",
   },
   errorReload: {
     id: "app.error.reload",

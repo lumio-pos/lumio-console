@@ -32,7 +32,28 @@ test("opens the start page without errors", async ({ page, baseURL }) => {
   expect(problems).toEqual([]);
 });
 
-test("offline, a page that is not loaded yet shows the error page, whose button loads it once online", async ({
+test("a page that the server does not send shows the error page, whose button loads it", async ({
+  page,
+}) => {
+  await page.goto("/tidak-ada");
+  const link = page.getByRole("link", { name: "Ke halaman utama" });
+  await expect(link).toBeVisible();
+  await page.route("**/*", (route) => route.abort());
+
+  await link.click();
+
+  await expect(
+    page.getByRole("heading", { name: "Ada yang tidak beres" }),
+  ).toBeVisible();
+  await page.unrouteAll();
+  await page.getByRole("button", { name: "Muat ulang halaman" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Lumio Console" }),
+  ).toBeVisible();
+});
+
+test("a page that did not load offline opens at the next click once online", async ({
   page,
   context,
 }) => {
@@ -40,14 +61,14 @@ test("offline, a page that is not loaded yet shows the error page, whose button 
   const link = page.getByRole("link", { name: "Ke halaman utama" });
   await expect(link).toBeVisible();
   await context.setOffline(true);
-
   await link.click();
-
   await expect(
     page.getByRole("heading", { name: "Ada yang tidak beres" }),
   ).toBeVisible();
+
   await context.setOffline(false);
-  await page.getByRole("button", { name: "Muat ulang halaman" }).click();
+  await page.goBack();
+  await link.click();
 
   await expect(
     page.getByRole("heading", { name: "Lumio Console" }),
