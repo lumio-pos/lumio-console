@@ -1,0 +1,36 @@
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  plugins: [
+    tanstackRouter({ target: "react", autoCodeSplitting: true }),
+    react(),
+  ],
+  build: {
+    // Vite writes files under 4 kB into the stylesheet. Every visitor would
+    // then load the Cyrillic fonts, which no page uses, and the Content
+    // Security Policy would have to allow fonts from data: URLs.
+    assetsInlineLimit: 0,
+  },
+  server: {
+    // Next to lumio-web, which holds 5173. The API accepts writes from a known
+    // origin only, so a taken port has to stop the start instead of moving the
+    // app to the next one.
+    port: 5174,
+    strictPort: true,
+    proxy: {
+      // The API serves its routes without the /api prefix. The Origin header
+      // passes through unchanged, because the API checks it.
+      "/api/": {
+        target: "http://127.0.0.1:8080",
+        rewrite: (path) => path.replace(/^\/api/, ""),
+      },
+    },
+  },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["src/testing/setup.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
+});
