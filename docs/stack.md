@@ -23,7 +23,9 @@
 
 ## Layer notes
 
-The reasons, risks and sources of each layer are in [docs/stack.md of lumio-web at b908448](https://github.com/lumio-pos/lumio-web/blob/b908448/docs/stack.md), except for the differences below. The code was copied from that commit too. Some of its notes describe parts that the console does not have.
+The reasons, risks and sources of each layer are in [docs/stack.md of lumio-web at b908448](https://github.com/lumio-pos/lumio-web/blob/b908448/docs/stack.md), except for the differences below. Some of these notes describe parts that the console does not have.
+
+The code was copied from that commit too, except for three parts that come from [b867d33](https://github.com/lumio-pos/lumio-web/tree/b867d33): the title and the neutral tone of `StatusBanner`, the border of a read-only field, and the session that is read again after a refusal.
 
 ## Differences from lumio-web
 
@@ -31,9 +33,15 @@ The reasons, risks and sources of each layer are in [docs/stack.md of lumio-web 
 |---|---|
 | `orval.config.ts` takes every operation with the tag `platform`, not a list of operations | The console is the only client of that tag, so a page finds its operations without a change to the file. |
 | The sign-in leads back to the page that the person wanted | A link to a shop or an invoice still opens it when the person has to sign in first. The address waits in the state of the history entry and not in the URL, where a link from outside could choose it. |
+| The sign-in has two pages, and the first one calls nothing | The API checks the password only together with the code. Until then the email and the password are in the state of the page and nowhere else, so a reload starts again. |
+| A page that Back brings out of the memory of the browser always loads again | In `lumio-web` a page without a session stays as it was. Here that page can hold the password for the second page of the sign-in. |
+| A refused read reads the session again too, not only a refused write | A page asks only for what the session allows, so a refusal means that the role has changed, and the page has to close. |
+| The router sets no `defaultPreloadStaleTime` | No page is loaded before somebody opens it, so the setting would do nothing. |
 | `FailureBanner` is in `src/components`, not in the feature `auth` | The frame and the pages of every feature show it, and one feature cannot import another. |
 | `index.html` has a title, and the root route sets none | Each page puts its own title before it, and the browser takes the first one. |
 | The build writes no font into the stylesheet | In `lumio-web` every browser loads 10.7 kB of unused Cyrillic fonts with it. |
 | No automatic reload when the file of a page does not load | When the server cannot be reached, a reload ends on the error page of the browser, and a file that fails slowly makes it repeat. Our own error page has a button for it. |
+| CI runs the tests of all three browsers in one job, which installs the browsers itself | On 24 December 2026 they took half a minute together. `lumio-web` gives each browser a job in the Playwright image, whose version has to follow the one of `@playwright/test`. |
 | CI has no Windows job | Assessment: nothing in the console depends on the operating system, and the build is made on Linux. |
+| No page is designed for a phone | Lumio staff work on computers ([CLAUDE.md](../CLAUDE.md), "Working defaults"). |
 | The dev server and the browser tests have ports of their own | Both apps and their tests can run on one machine at the same time. |

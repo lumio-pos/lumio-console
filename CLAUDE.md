@@ -22,6 +22,7 @@ The owner can overturn these:
 - The stack is the one of `lumio-web`: bun, Vite, React, TanStack Router and Query, React Aria Components, CSS Modules on the Lumio tokens. No outside component library or theme.
 - The console and the API share one origin in the browser, with every API route under `/api`. The proxy of the console removes the prefix.
 - A component that `lumio-web` has is copied when a page needs it. The two apps share no package.
+- The console is for computers, in the two newest versions of Chrome, Edge, Firefox and Safari. A window 320 px wide still works, for people who zoom in, but no page is designed for a phone. Settled by the session on 24 December 2026.
 
 ## Docs
 
@@ -29,7 +30,7 @@ The index is [docs/README.md](docs/README.md). Open points live only in [docs/op
 
 ## API contract
 
-The API is REST. Its contract is `openapi.json`, the unchanged file of a `lumio-api` release. `bun run gen:api` writes the client in `src/lib/api/generated` from it, with every operation that has the tag `platform`. Commit the output and never edit it by hand. When the console needs something the file does not describe, ask the owner for the API change instead of guessing.
+The API is REST. Its contract is `openapi.json`, the unchanged file of a `lumio-api` release. No release has the paths under `/platform` yet, so until then it is the file of the branch that has them. `bun run gen:api` writes the client in `src/lib/api/generated` from it, with every operation that has the tag `platform`. Commit the output and never edit it by hand. When the console needs something the file does not describe, ask the owner for the API change instead of guessing.
 
 ## UI language
 
