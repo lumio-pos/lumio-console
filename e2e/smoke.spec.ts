@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "./test.ts";
+import { expect, test } from "@playwright/test";
 
 test("opens the start page without errors", async ({ page, baseURL }) => {
   const problems: string[] = [];
