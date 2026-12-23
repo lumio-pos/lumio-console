@@ -37,7 +37,7 @@ Indonesian, which the owner can overturn too. The writing rules are in the layer
 
 ## Run
 
-- `bun run dev`: the app on `http://localhost:5174`. It sends `/api` to an API on `http://127.0.0.1:8080`, which has to run with `LUMIO_WEB_ORIGIN=http://localhost:5174`. The API takes writes from that one origin only, so it serves either this app or `lumio-web`.
+- `bun run dev`: the app on `http://localhost:5174`. It passes `/api` on to an API on `http://127.0.0.1:8080`.
 - `bun run test:e2e`: builds the app and runs the browser tests in `e2e/` against that build.
 
 ## Checks
