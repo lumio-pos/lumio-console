@@ -7,6 +7,12 @@ export default defineConfig({
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
   ],
+  build: {
+    // Vite writes files under 4 kB into the stylesheet. Every visitor would
+    // then load the Cyrillic fonts, which no page uses, and the Content
+    // Security Policy would have to allow fonts from data: URLs.
+    assetsInlineLimit: 0,
+  },
   server: {
     // Next to lumio-web, which holds 5173. The API accepts writes from a known
     // origin only, so a taken port has to stop the start instead of moving the

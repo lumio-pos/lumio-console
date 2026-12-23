@@ -28,6 +28,7 @@ The reasons, risks and sources of each layer are in [docs/stack.md of lumio-web]
 |---|---|
 | No API client, Valibot or MSW, no rule on which failed queries are retried, no `QueryClient` in the router context and no API in the browser tests | No page calls the API yet. They come with the first page that does. |
 | `index.html` has the page title, and the root route sets none | Every page has the same title. |
+| The build writes no file into the stylesheet | In `lumio-web` every browser loads 10.7 kB of unused Cyrillic fonts with it. |
 | No automatic reload when the file of a page does not load | When the server cannot be reached, a reload ends on the error page of the browser, and a file that fails slowly makes it repeat. Our own error page has a button for it. |
 | CI has no Windows job | Assessment: nothing in the console depends on the operating system, and the build is made on Linux. |
 | The dev server is on port 5174, the browser tests on 4318 | Both apps and their tests can run on one machine at the same time. |
