@@ -29,7 +29,6 @@ The reasons, risks and sources of each layer are in [docs/stack.md of lumio-web]
 | No API client, Valibot or MSW, and no rule on which failed queries are retried | No page calls the API yet. They come with the first page that does. |
 | No `QueryClient` in the router context | Nothing reads it before sign-in exists. |
 | `index.html` has the page title, and the root route sets none | Every page has the same title. |
-| The error page is the default error component of the router, not the one of the root route | The layout stays around a page that fails. |
 | No automatic reload when the file of a page does not load | When the server cannot be reached, a reload ends on the error page of the browser, and a file that fails slowly makes it repeat. Our own error page has a button for it. |
 | Browser tests with a mocked API only | There is no call to test against a real API. |
 | CI has no Windows job | Assessment: nothing in the console depends on the operating system, and the build is made on Linux. |

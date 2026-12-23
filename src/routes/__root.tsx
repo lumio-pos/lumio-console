@@ -1,9 +1,4 @@
-import {
-  CatchNotFound,
-  createRootRoute,
-  Link,
-  Outlet,
-} from "@tanstack/react-router";
+import { createRootRoute, Link } from "@tanstack/react-router";
 import { defineMessages, FormattedMessage } from "react-intl";
 import styles from "./__root.module.css";
 
@@ -32,38 +27,26 @@ const messages = defineMessages({
 });
 
 export const Route = createRootRoute({
-  component: RootLayout,
   notFoundComponent: NotFoundPage,
+  errorComponent: ErrorPage,
 });
-
-function RootLayout() {
-  return (
-    <main className={styles.page}>
-      {/* With a default error component, the router ties a notFound() that a
-          page throws while it renders to that page, and this route misses it. */}
-      <CatchNotFound fallback={() => <NotFoundPage />}>
-        <Outlet />
-      </CatchNotFound>
-    </main>
-  );
-}
 
 function NotFoundPage() {
   return (
-    <>
+    <main className={styles.page}>
       <h1 className="lumio-text-headline">
         <FormattedMessage {...messages.notFoundTitle} />
       </h1>
       <Link to="/" className={`lumio-text-label ${styles.action}`}>
         <FormattedMessage {...messages.notFoundHome} />
       </Link>
-    </>
+    </main>
   );
 }
 
-export function ErrorPage() {
+function ErrorPage() {
   return (
-    <>
+    <main className={styles.page}>
       <h1 className="lumio-text-headline">
         <FormattedMessage {...messages.errorTitle} />
       </h1>
@@ -77,6 +60,6 @@ export function ErrorPage() {
       >
         <FormattedMessage {...messages.errorReload} />
       </button>
-    </>
+    </main>
   );
 }
