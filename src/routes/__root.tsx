@@ -1,7 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
-  HeadContent,
   Link,
   Outlet,
 } from "@tanstack/react-router";
@@ -34,41 +33,35 @@ const messages = defineMessages({
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
-    // index.html has no title, because the browser would use it over this one.
-    head: () => ({ meta: [{ title: "Lumio Console" }] }),
     component: RootLayout,
     notFoundComponent: NotFoundPage,
-    errorComponent: ErrorPage,
   },
 );
 
 function RootLayout() {
   return (
-    <>
-      <HeadContent />
+    <main className={styles.page}>
       <Outlet />
-    </>
+    </main>
   );
 }
 
 function NotFoundPage() {
   return (
-    <main className={styles.page}>
+    <>
       <h1 className="lumio-text-headline">
         <FormattedMessage {...messages.notFoundTitle} />
       </h1>
       <Link to="/" className={`lumio-text-label ${styles.action}`}>
         <FormattedMessage {...messages.notFoundHome} />
       </Link>
-    </main>
+    </>
   );
 }
 
-// The error page replaces RootLayout, so it renders the document title itself.
-function ErrorPage() {
+export function ErrorPage() {
   return (
-    <main className={styles.page}>
-      <HeadContent />
+    <>
       <h1 className="lumio-text-headline">
         <FormattedMessage {...messages.errorTitle} />
       </h1>
@@ -82,6 +75,6 @@ function ErrorPage() {
       >
         <FormattedMessage {...messages.errorReload} />
       </button>
-    </main>
+    </>
   );
 }
