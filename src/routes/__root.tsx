@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import {
+  CatchNotFound,
   createRootRouteWithContext,
   Link,
   Outlet,
@@ -41,7 +42,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootLayout() {
   return (
     <main className={styles.page}>
-      <Outlet />
+      {/* With a default error component, the router ties a notFound() that a
+          page throws while it renders to that page, and this route misses it. */}
+      <CatchNotFound fallback={() => <NotFoundPage />}>
+        <Outlet />
+      </CatchNotFound>
     </main>
   );
 }
