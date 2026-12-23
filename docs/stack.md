@@ -20,7 +20,7 @@
 
 ## Layer notes
 
-The reasons, risks and sources of each layer are in [docs/stack.md of lumio-web](https://github.com/lumio-pos/lumio-web/blob/develop/docs/stack.md), except for the differences below.
+The reasons, risks and sources of each layer are in [docs/stack.md of lumio-web at d794786](https://github.com/lumio-pos/lumio-web/blob/d794786/docs/stack.md), except for the differences below. This stack was copied from that commit, and the later notes describe parts that the console does not have.
 
 ## Differences from lumio-web
 

@@ -25,7 +25,7 @@ The owner can overturn these:
 
 ## Docs
 
-The index is [docs/README.md](docs/README.md). Open points live only in [docs/open-questions.md](docs/open-questions.md).
+The index is [docs/README.md](docs/README.md). Open points live only in [docs/open-questions.md](docs/open-questions.md). [docs/stack.md](docs/stack.md) links to the layer notes of `lumio-web` instead of repeating them.
 
 ## API contract
 
