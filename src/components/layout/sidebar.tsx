@@ -40,7 +40,7 @@ export function Sidebar({
   const intl = useIntl();
   return (
     <header className={styles.sidebar}>
-      <p className={`lumio-text-title-l ${styles.brand} ${styles.singleLine}`}>
+      <p className={`lumio-text-title-l ${styles.brand}`}>
         <FormattedMessage {...messages.brand} />
       </p>
       <nav

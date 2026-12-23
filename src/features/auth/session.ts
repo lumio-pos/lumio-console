@@ -67,7 +67,6 @@ export function startSession(
   queryClient: QueryClient,
   session: PlatformSession,
 ): void {
-  removeOtherQueries(queryClient);
   // The answer of a request that still runs would bring back the session of
   // before the sign-in.
   void queryClient.cancelQueries(sessionQuery);
@@ -88,6 +87,11 @@ export function forgetSession(queryClient: QueryClient): void {
   queryClient.getQueryCache().find(sessionQuery)?.reset();
   queryClient.clear();
   forgetCsrfToken();
+}
+
+/** For the pages behind sign-in. Undefined from the end of the session on. */
+export function useSession(): PlatformSession | undefined {
+  return useQuery(sessionQuery).data;
 }
 
 /** Opens the page that led to the sign-in, or else the start page. */

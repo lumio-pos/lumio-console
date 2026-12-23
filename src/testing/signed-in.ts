@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 
-/** What the start page shows, and no page of a signed-out person. */
+/** The heading of the start page, which only a signed-in person sees. */
 export function findStartPage() {
-  return screen.findByRole("heading", { name: "Lumio Console" });
+  return screen.findByRole("heading", { name: /^Halo, / });
 }

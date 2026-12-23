@@ -1,12 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { defineMessages, FormattedMessage } from "react-intl";
-import styles from "../__root.module.css";
+import { defineMessage, defineMessages, useIntl } from "react-intl";
+import { PageHeader } from "../../components/layout/page-header.tsx";
+import { Page } from "../../components/layout/page.tsx";
+import { useSession } from "../../features/auth/session.ts";
 
-const messages = defineMessages({
-  description: {
-    id: "app.home.description",
-    defaultMessage: "Ini konsol untuk tim Lumio.",
-  },
+const documentTitle = defineMessage({
+  id: "app.home.documentTitle",
+  defaultMessage: "Beranda · Lumio Console",
+});
+const messages = defineMessages<{
+  greeting: { name: string };
+  role: { role: string };
+}>({
+  greeting: { id: "app.home.greeting", defaultMessage: "Halo, {name}" },
+  role: { id: "app.home.role", defaultMessage: "Peranmu: {role}" },
 });
 
 export const Route = createFileRoute("/_signed-in/")({
@@ -14,12 +21,17 @@ export const Route = createFileRoute("/_signed-in/")({
 });
 
 function HomePage() {
+  const intl = useIntl();
+  const session = useSession();
+  if (!session) return null;
   return (
-    <main className={styles.page}>
-      <h1 className="lumio-text-headline">Lumio Console</h1>
-      <p>
-        <FormattedMessage {...messages.description} />
-      </p>
-    </main>
+    <Page documentTitle={intl.formatMessage(documentTitle)}>
+      <PageHeader
+        title={intl.formatMessage(messages.greeting, { name: session.name })}
+        subtitle={intl.formatMessage(messages.role, {
+          role: session.role.name,
+        })}
+      />
+    </Page>
   );
 }
