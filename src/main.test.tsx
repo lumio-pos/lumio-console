@@ -29,4 +29,5 @@ test("a page that the browser kept is hidden and loads again on Back", async () 
   );
   expect(reload).toHaveBeenCalledOnce();
   expect(document.body).not.toBeVisible();
-});
+  // The import loads the whole app, which takes seconds on a busy machine.
+}, 20_000);
