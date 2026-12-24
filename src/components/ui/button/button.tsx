@@ -8,8 +8,8 @@ const messages = defineMessages({
   pending: { id: "ui.button.pending", defaultMessage: "Memuat" },
 });
 
-type ButtonProps = {
-  variant?: "primary" | "ghost";
+export type ButtonProps = {
+  variant?: "primary" | "secondary" | "ghost";
   size?: "medium" | "small";
   isFullWidth?: boolean;
   icon?: ReactNode;

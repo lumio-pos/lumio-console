@@ -48,6 +48,11 @@ export class ApiTimeoutError extends ApiError {
   }
 }
 
+/** For a caught error, which can be anything. */
+export function isError(error: unknown, code: ErrorCode): boolean {
+  return error instanceof ApiError && error.hasCode(code);
+}
+
 // Orval looks this name up in the mutator file and types the error of every hook with it.
 export type ErrorType<_Body> = ApiError;
 

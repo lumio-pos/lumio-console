@@ -14,7 +14,7 @@ import {
   getPlatformSession,
 } from "../../lib/api/generated/endpoints.ts";
 import type { PlatformSession } from "../../lib/api/generated/model/index.valibot.ts";
-import { ApiError, forgetCsrfToken } from "../../lib/api/request.ts";
+import { forgetCsrfToken, isError } from "../../lib/api/request.ts";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -56,7 +56,7 @@ export async function requireSession(
   try {
     await queryClient.query(sessionQuery);
   } catch (error) {
-    if (error instanceof ApiError && error.hasCode("E-110006")) {
+    if (isError(error, "E-110006")) {
       redirect({ to: "/sign-in", state: { returnTo: href }, throw: true });
     }
     throw error;

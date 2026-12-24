@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import styles from "./auth-heading.module.css";
 
 type AuthHeadingProps = {
@@ -15,6 +15,13 @@ export function AuthHeading({
   children,
 }: AuthHeadingProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // The router does this only when the address changes, and several of these
+  // pages share one. Before a field takes the focus, which may scroll to it.
+  useLayoutEffect(() => {
+    // Returns a promise in Chromium, which React would call as the cleanup.
+    window.scrollTo(0, 0);
+  }, []);
 
   useEffect(() => {
     if (document.activeElement === document.body) {

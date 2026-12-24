@@ -1,0 +1,8 @@
+/* Below the button, also when that stands in a row. */
+.outcome {
+  flex-basis: 100%;
+}
+
+.outcome:not(:empty) {
+  margin-top: var(--lumio-space-8);
+}

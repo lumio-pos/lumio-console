@@ -27,6 +27,15 @@
   color: var(--lumio-color-text-on-primary);
 }
 
+.secondary {
+  --background: var(--lumio-color-bg-surface);
+  --background-hover: var(--lumio-color-action-neutral-hover);
+  --background-pressed: var(--lumio-color-action-neutral-pressed);
+  --background-disabled: var(--lumio-color-bg-surface);
+  --border: var(--lumio-color-border-control);
+  --border-disabled: var(--lumio-color-border-default);
+}
+
 .ghost {
   --background: transparent;
   --background-hover: var(--lumio-color-action-neutral-hover);

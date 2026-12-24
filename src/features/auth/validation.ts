@@ -14,6 +14,14 @@ const messages = defineMessages({
     id: "auth.password.empty",
     defaultMessage: "Tulis kata sandi kamu.",
   },
+  passwordTooShort: {
+    id: "auth.password.tooShort",
+    defaultMessage: "Minimal 8 karakter.",
+  },
+  passwordTooLong: {
+    id: "auth.password.tooLong",
+    defaultMessage: "Maksimal 128 karakter.",
+  },
   appCodeIncomplete: {
     id: "auth.appCode.incomplete",
     defaultMessage: "Tulis 6 angka dari aplikasi autentikator.",
@@ -50,6 +58,14 @@ export function passwordField(intl: IntlShape) {
   return v.pipe(
     v.string(),
     v.nonEmpty(intl.formatMessage(messages.passwordEmpty)),
+  );
+}
+
+export function newPasswordField(intl: IntlShape) {
+  return v.pipe(
+    v.string(),
+    v.minCodePoints(8, intl.formatMessage(messages.passwordTooShort)),
+    v.maxCodePoints(128, intl.formatMessage(messages.passwordTooLong)),
   );
 }
 
