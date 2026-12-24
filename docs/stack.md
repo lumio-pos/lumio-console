@@ -20,6 +20,8 @@
 | Unit and component tests | Vitest, jsdom, Testing Library, MSW for the answers of the API | Vitest 5.1.2, jsdom 31.1.0, `@testing-library/react` 16.3.3, `user-event` 14.6.15, `jest-dom` 8.0.0, msw 3.0.10 |
 | Browser tests | Playwright with axe checks | `@playwright/test` 1.66.0, `@axe-core/playwright` 4.14.1 |
 | Lint, format and type check | `bun lint`, `bun fmt`, `bun check` | bun 1.5.0 |
+| Hosting | Caddy on the VM of the API serves the build and passes `/api` on | Caddy 2.11.9 |
+| Security headers | `deploy/caddy/console.caddy`, with an enforced Content Security Policy | |
 | Continuous integration | GitHub Actions on Linux | actions/checkout v7.0.1, actions/setup-node v7.2.0, oven-sh/setup-bun v2.2.0, actions/upload-artifact v7.0.2 |
 
 ## Layer notes
@@ -47,6 +49,11 @@ The code was copied from that commit too, except for the parts that come from [b
 | The build writes no font into the stylesheet | In `lumio-web` every browser loads 10.7 kB of unused Cyrillic fonts with it. |
 | No automatic reload when the file of a page does not load | When the server cannot be reached, a reload ends on the error page of the browser, and a file that fails slowly makes it repeat. Our own error page has a button for it. |
 | CI runs the tests of all three browsers in one job, which installs the browsers itself | On 24 December 2026 they took half a minute together. `lumio-web` gives each browser a job in the Playwright image, whose version has to follow the one of `@playwright/test`. |
+| The Content Security Policy is enforced from the first release, not Report-Only | Settled by the session on 24 December 2026. The build has no inline script. It has two texts for a `<style>` element, both of React Aria, and the policy names the hash of each: one for every button, one that a dialog adds on an iPhone or iPad. The browser tests run under the policy that the server sends, so an update that changes the first text fails them. Nothing tests the second one. Blocked, it only lets the page behind a dialog scroll along. |
+| The policy starts with `default-src 'none'` | What the console does not use, such as a frame or a worker, stays off. `img-src` allows `data:`, because the build writes the illustrations into the code. |
+| `Referrer-Policy` is `no-referrer`, not `strict-origin-when-cross-origin` | Settled by the session on 24 December 2026. The API reads `Origin` and `Sec-Fetch-Site` and no `Referer`, so nothing needs the address of a console page. |
+| A person installs a release with `deploy/install` | This repository is public and holds no credential of the server ([CLAUDE.md](../CLAUDE.md), "Releases"). The script changes nothing when `caddy validate` refuses the whole Caddyfile, because one bad site file stops the API too at the next start of Caddy. |
+| The files of an older version are not served after an install | A tab from before the install that opens a page for the first time gets the error page, whose button loads the new version. |
 | CI has no Windows job | Assessment: nothing in the console depends on the operating system, and the build is made on Linux. |
 | No page is designed for a phone | Lumio staff work on computers ([CLAUDE.md](../CLAUDE.md), "Working defaults"). |
 | The dev server and the browser tests have ports of their own | Both apps and their tests can run on one machine at the same time. |

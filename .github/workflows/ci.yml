@@ -59,3 +59,54 @@ jobs:
           path: playwright-report/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Tries deploy/ with a real Caddy, set up as on the VM, and keeps the tarball that a release takes.
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # The commit of lumio-api whose Caddy files the test uses.
+      LUMIO_API_COMMIT: dd48b3ee7b424bf281861b775eb3a3a12ea67b39
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Install ShellCheck 0.12.0
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/shellcheck.tar.xz" \
+            https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz
+          echo "28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754  $RUNNER_TEMP/shellcheck.tar.xz" | sha256sum --check
+          tar -xJf "$RUNNER_TEMP/shellcheck.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/shellcheck-v0.12.0" >> "$GITHUB_PATH"
+      - run: shellcheck deploy/install deploy/package deploy/test
+      - run: bun ci
+      - run: bun run build
+      - id: package
+        run: |
+          tarball=$(deploy/package "$RUNNER_TEMP/release")
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$tarball" .tar.gz)" >> "$GITHUB_OUTPUT"
+      # The Debian package brings the unit and the user caddy, which the VM has too.
+      - name: Install Caddy 2.11.9 with the files of lumio-api
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/caddy.deb" \
+            https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_amd64.deb
+          echo "3379dbb17ecce723b6cb07a3341a9b921bd38548b370df65f6cdae0eb8b6424d1fd1db37cb4ee02649d253d06cba0580e9d649d3f54e895ae10066e88ae127f9  $RUNNER_TEMP/caddy.deb" | sha512sum --check
+          sudo dpkg -i "$RUNNER_TEMP/caddy.deb"
+          files=https://raw.githubusercontent.com/lumio-pos/lumio-api/$LUMIO_API_COMMIT/deploy/caddy
+          sudo curl -fsSL -o /etc/caddy/Caddyfile "$files/Caddyfile"
+          sudo curl -fsSL --create-dirs -o /etc/systemd/system/caddy.service.d/lumio.conf "$files/lumio.conf"
+      - name: Install, refuse and roll back
+        run: sudo CI=true deploy/test "$TARBALL"
+        env:
+          TARBALL: ${{ steps.package.outputs.tarball }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error

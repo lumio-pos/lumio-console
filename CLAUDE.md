@@ -65,12 +65,24 @@ bun run test:e2e
 - Unit tests run with `bun run test`. `bun test` starts bun's own test runner.
 - The tests and the build write `src/routeTree.gen.ts` again when the routes changed. The first `git diff` fails until that file is staged or committed. When two files claim one route, both go on with the old file, so it is removed before the build.
 - The second `git diff` fails when the committed API client does not match `openapi.json`.
+- The job `package` of CI is not in the list. It packs the build and tries `deploy/install` with a real Caddy and the Caddyfile of `lumio-api` at the commit `LUMIO_API_COMMIT`. `deploy/test` overwrites the Caddy of the machine, so it runs on a CI runner only. Update the commit when `lumio-api` changes its files in `deploy/caddy`.
 - The browser tests need `bunx playwright install` once per machine, and again when the version of `@playwright/test` changes.
 - Keep `lint`, `fmt` and `check` out of the `package.json` scripts: a script with that name replaces the bun command.
 
 ## Releases
 
-Tag `vX.Y.Z`, release name `vX.Y.Z`. Where the version is set is not set up yet. Who uploads the build is O1 in [docs/open-questions.md](docs/open-questions.md).
+- The version is `version` in `package.json`.
+- Tag `vX.Y.Z`, release name `vX.Y.Z`.
+- The GitHub Release carries `lumio-console-X.Y.Z.tar.gz` and `lumio-console-X.Y.Z.tar.gz.sha256`, which `/release` attaches. They are the artifact `lumio-console-X.Y.Z` of the CI run for the push of the merge commit to `main`. Find that run with `gh run list --workflow ci.yml --event push --branch main --commit <merge commit>`, wait until it passes, and get them with `gh run download <run-id> --name lumio-console-X.Y.Z --dir <empty directory outside the repository>`.
+- Publishing the GitHub Release deploys nothing. A person copies both files to `/root` on the server, because this public repository holds no credential of the server. Settled by the session on 24 December 2026.
+- To install, as root in `/root`:
+  ```
+  sha256sum --check lumio-console-X.Y.Z.tar.gz.sha256
+  tar --no-same-owner -xzf lumio-console-X.Y.Z.tar.gz
+  lumio-console-X.Y.Z/deploy/install lumio-console-X.Y.Z.tar.gz
+  ```
+  The last line says `lumio-console-X.Y.Z is served`. When a step fails, the version from before goes on.
+- To go back to a version that is in `/opt/lumio-console/releases`: `/opt/lumio-console/current/deploy/install lumio-console-X.Y.Z`. `current` is the version that is served, so its script does the work.
 
 ## Claude Code
 
