@@ -20,20 +20,16 @@
 
 /* Leaves the name and the email more room. */
 @media (max-width: 1365px) {
-  .role {
-    width: 136px;
-  }
-
   .access {
-    width: 168px;
+    width: 160px;
   }
 
   .link {
-    width: 192px;
+    width: 176px;
   }
 
   .createdAt {
-    width: 128px;
+    width: 112px;
   }
 }
 
