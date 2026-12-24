@@ -78,19 +78,30 @@ test("a reload starts the sign-in again, because nothing typed is kept", async (
   await expect(passwordField(page)).toHaveValue("");
 });
 
-test("a form that a script submits past the app keeps the password out of the address", async ({
+test("a form that a script submits past the app sends nothing and stays", async ({
   page,
+  api,
 }) => {
   await page.goto("/sign-in");
+  const navigations: string[] = [];
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) navigations.push(request.url());
+  });
+  const submitPastApp = () =>
+    page.locator("form").evaluate((form) => (form as HTMLFormElement).submit());
+
   await emailField(page).fill(session().email);
   await passwordField(page).fill(password);
+  await submitPastApp();
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await appCodeField(page).fill("482913");
+  await submitPastApp();
+  api.answer("createPlatformSession", ok(session()));
+  await page.getByRole("button", { name: "Masuk" }).click();
 
-  const sent = page.waitForRequest((request) => request.isNavigationRequest());
-  await page
-    .locator("form")
-    .evaluate((form) => (form as HTMLFormElement).submit());
-
-  expect(new URL((await sent).url()).search).toBe("");
+  // Both pages still held what was typed, so the sign-in goes through.
+  await expect(page.getByRole("heading", { name: /^Halo, / })).toBeVisible();
+  expect(navigations).toEqual([]);
 });
 
 test("shows every message of both pages on a small screen", async ({

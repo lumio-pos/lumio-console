@@ -111,8 +111,8 @@ export function CredentialsStep({
       <form
         ref={formRef}
         // A script, for example of a password manager, can submit past onSubmit.
-        // With GET the address would then hold what was typed.
-        method="post"
+        // Outside a <dialog> this method sends what was typed nowhere.
+        method="dialog"
         className={formStyles.form}
         noValidate
         onSubmit={(event) => {
