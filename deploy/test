@@ -131,5 +131,8 @@ serves "after all of them, a restarted Caddy serves the version from before" "$p
 
 "$install" "$work/lumio-console-92.0.0.tar.gz"
 serves "a newer version" "$work/lumio-console-92.0.0/dist/index.html"
+newer=$(request -o /dev/null -w '%header{last-modified}' "$host/shops")
 /opt/lumio-console/current/deploy/install "$name"
 serves "a rollback serves the older version" "$page"
+expect "a browser that has the newer page gets the older one" \
+	"$(request -o /dev/null -w '%{http_code}' -H "If-Modified-Since: $newer" "$host/shops")" 200

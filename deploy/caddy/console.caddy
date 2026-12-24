@@ -7,6 +7,9 @@ console.lumiopos.com {
 	}
 	handle {
 		root * /opt/lumio-console/current/dist
+		# The page of an older version has an older date, so after a rollback the date alone would
+		# answer 304 and the browser would keep the newer page. Cloudflare can remove the ETag.
+		request_header -If-Modified-Since
 		header {
 			# The two hashes are the <style> elements of React Aria Components: the one of every
 			# button, and the one of a dialog on an iPhone or iPad. The illustrations are data:
