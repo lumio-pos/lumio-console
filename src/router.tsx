@@ -34,7 +34,7 @@ export function createAppRouter(queryClient: QueryClient) {
     forgetSession(queryClient);
     void router.navigate({
       to: "/sign-in",
-      // A sign-out leaves nothing behind for whoever signs in next.
+      // A sign-out in this tab leaves nothing behind for whoever signs in next.
       state: isSigningOut ? {} : { returnTo: router.state.location.href },
       replace: true,
     });
