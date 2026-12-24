@@ -169,10 +169,9 @@ export function CodeStep({
         // no new digit. Only a refusal can use up a recovery code.
         const isRefusal =
           error instanceof ApiError && error.hasCode("E-700001");
-        if (!isRecoveryCode || isRefusal) {
-          formApi.reset();
-          codeRef.current?.focus();
-        }
+        if (!isRecoveryCode || isRefusal) formApi.reset();
+        // The button had the focus, and a wait disables it.
+        codeRef.current?.focus();
       } finally {
         setIsSending(false);
       }

@@ -301,15 +301,17 @@ test.each([
     response: () => fail(429, "E-100007", { retryAfterSeconds: 480 }),
   },
 ])(
-  "$name keeps the recovery code, which is not used up",
+  "$name keeps the recovery code, which is not used up, and moves the focus there",
   async ({ response }) => {
     const { user } = await openCodePage();
     await user.click(button("Pakai kode pemulihan"));
-    await enter(user, "7hj2k-m4pqr");
+    await user.paste("7hj2k-m4pqr");
+    await user.click(submit());
     await answer(response());
 
     await screen.findByRole("alert");
     expect(recoveryCode()).toHaveValue("7hj2k-m4pqr");
+    expect(recoveryCode()).toHaveFocus();
   },
 );
 
