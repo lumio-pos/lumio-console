@@ -101,9 +101,6 @@ const recoveryCodeMessages = defineMessages({
   },
 });
 
-/** After any other failure the same code can still work, so it stays. */
-const newCodeErrors = ["E-700001", "E-100007"] as const;
-
 type CodeStepProps = {
   credentials: Credentials;
   failure: Error | null;
@@ -155,10 +152,11 @@ export function CodeStep({
         await leaveSignIn(router);
       } catch (error) {
         onFailure(error as Error);
-        if (
-          error instanceof ApiError &&
-          newCodeErrors.some((code) => error.hasCode(code))
-        ) {
+        // A code of the app has run out by the next try, and the full field takes
+        // no new digit. Only a refusal can use up a recovery code.
+        const isRefusal =
+          error instanceof ApiError && error.hasCode("E-700001");
+        if (!isRecoveryCode || isRefusal) {
           formApi.reset();
           codeRef.current?.focus();
         }

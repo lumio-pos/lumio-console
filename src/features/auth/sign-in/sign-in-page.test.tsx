@@ -264,15 +264,39 @@ test.each([
     response: () => fail(403, "E-110007"),
     text: "Halaman ini bermasalah. Muat ulang, lalu coba lagi.",
   },
-])("$name keeps the code for another try", async ({ response, text }) => {
-  const { user } = await openCodePage();
-  await enter(user, "482913");
-  await answer(response());
+])(
+  "$name asks for the code again, which has run out by the next try",
+  async ({ response, text }) => {
+    const { user } = await openCodePage();
+    await user.paste("482913");
+    await user.click(submit());
+    await answer(response());
 
-  expect(await screen.findByRole("alert")).toHaveTextContent(text);
-  expect(appCode()).toHaveValue("482913");
-  expect(submit()).toBeEnabled();
-});
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(appCode()).toHaveValue("");
+    expect(appCode()).toHaveFocus();
+    expect(submit()).toBeEnabled();
+  },
+);
+
+test.each([
+  { name: "a lost connection", response: () => HttpResponse.error() },
+  {
+    name: "too many tries",
+    response: () => fail(429, "E-100007", { retryAfterSeconds: 480 }),
+  },
+])(
+  "$name keeps the recovery code, which is not used up",
+  async ({ response }) => {
+    const { user } = await openCodePage();
+    await user.click(button("Pakai kode pemulihan"));
+    await enter(user, "7hj2k-m4pqr");
+    await answer(response());
+
+    await screen.findByRole("alert");
+    expect(recoveryCode()).toHaveValue("7hj2k-m4pqr");
+  },
+);
 
 test("a session of somebody else does not take the place of a refused sign-in", async () => {
   const { released, release } = hold();
