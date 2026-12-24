@@ -128,3 +128,20 @@ test("shows every message of both pages on a small screen", async ({
   ).toBeFocused();
   await checkPage();
 });
+
+for (const name of ["Pakai kode pemulihan", "Ubah email atau kata sandi"]) {
+  test(`the second click of a double click on "Lanjut" does not press "${name}"`, async ({
+    page,
+  }) => {
+    await page.goto("/sign-in");
+    await openCodePage(page);
+
+    // Where the pointer stands depends on the size of the page before.
+    await page.getByRole("button", { name }).hover();
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await page.keyboard.type("482913");
+
+    await expect(appCodeField(page)).toHaveValue("482913");
+  });
+}

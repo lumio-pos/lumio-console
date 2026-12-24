@@ -143,6 +143,17 @@ test("signs in with a recovery code, also after one was refused", async () => {
   ]);
 });
 
+test("a double click changes the kind of code once, and so does a key", async () => {
+  const { user } = await openCodePage();
+  await user.dblClick(button("Pakai kode pemulihan"));
+  await user.keyboard("7hj2k");
+  expect(recoveryCode()).toHaveValue("7hj2k");
+
+  button("Pakai kode autentikator").focus();
+  await user.keyboard("{Enter}");
+  expect(appCode()).toHaveFocus();
+});
+
 test("says what is missing before it sends anything, and moves the focus there", async () => {
   const { user } = await openPage();
   await user.click(button("Lanjut"));

@@ -2,7 +2,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -101,6 +101,16 @@ const recoveryCodeMessages = defineMessages({
   },
 });
 
+/**
+ * The buttons of this page come up where "Lanjut" was, so the second click of a
+ * double click lands on them. A key and a screen reader count as 0 clicks.
+ */
+function firstClickOnly(action: () => void) {
+  return ({ detail }: { detail: number }) => {
+    if (detail < 2) action();
+  };
+}
+
 type CodeStepProps = {
   credentials: Credentials;
   failure: Error | null;
@@ -169,6 +179,17 @@ export function CodeStep({
     },
   });
 
+  // That second click must not take the focus out of the code field either. It
+  // is the first that the mouse does here, and React Aria hides it from bubbling.
+  useEffect(() => {
+    function keepFocus(event: MouseEvent) {
+      if (event.detail > 1) event.preventDefault();
+    }
+    const options = { capture: true, once: true };
+    window.addEventListener("mousedown", keepFocus, options);
+    return () => window.removeEventListener("mousedown", keepFocus, options);
+  }, [isRecoveryCode]);
+
   // Not a wait, which goes on whatever the person changes.
   function forgetFailure() {
     if (!isWaiting) onFailure(null);
@@ -178,6 +199,11 @@ export function CodeStep({
     forgetFailure();
     setIsRecoveryCode(!isRecoveryCode);
     form.reset();
+  }
+
+  function goBack() {
+    forgetFailure();
+    onBack();
   }
 
   const isRefused = failure instanceof ApiError && failure.hasCode("E-700001");
@@ -264,7 +290,7 @@ export function CodeStep({
           variant="ghost"
           size="small"
           isDisabled={isSending}
-          onPress={swapCode}
+          onClick={firstClickOnly(swapCode)}
         >
           <FormattedMessage {...other.use} />
         </Button>
@@ -275,10 +301,7 @@ export function CodeStep({
           size="small"
           icon={<ArrowLeftIcon />}
           isDisabled={isSending}
-          onPress={() => {
-            forgetFailure();
-            onBack();
-          }}
+          onClick={firstClickOnly(goBack)}
         >
           <FormattedMessage {...messages.back} />
         </Button>

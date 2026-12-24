@@ -1,5 +1,5 @@
 import { CircleNotchIcon } from "@phosphor-icons/react";
-import { type ReactNode, useState } from "react";
+import { type MouseEvent, type ReactNode, useState } from "react";
 import { Button as RacButton, VisuallyHidden } from "react-aria-components";
 import { defineMessages, useIntl } from "react-intl";
 import styles from "./button.module.css";
@@ -19,10 +19,15 @@ type ButtonProps = {
   isDisabled?: boolean;
   children: ReactNode;
 } & (
-  | { type?: "button"; onPress?: () => void }
+  | {
+      type?: "button";
+      onPress?: () => void;
+      /** In place of onPress where the click count matters. A key counts as 0. */
+      onClick?: (event: MouseEvent) => void;
+    }
   // A press runs before the submit. One that turns pending on would cancel the
   // submit, so the form does its work in onSubmit.
-  | { type: "submit"; onPress?: undefined }
+  | { type: "submit"; onPress?: undefined; onClick?: undefined }
 );
 
 export function Button({
@@ -35,6 +40,7 @@ export function Button({
   isDisabled,
   type,
   onPress,
+  onClick,
   children,
 }: ButtonProps) {
   const intl = useIntl();
@@ -47,6 +53,7 @@ export function Button({
         isPending={isPending}
         isDisabled={isDisabled}
         onPress={onPress}
+        onClick={onClick}
         onFocusChange={setIsFocused}
         className={`lumio-text-label ${styles.button} ${styles[variant]} ${styles[size]} ${isFullWidth ? styles.fullWidth : ""} ${isIconOnly ? styles.iconOnly : ""}`}
       >
