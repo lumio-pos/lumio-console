@@ -4,6 +4,9 @@ import {
   QueryObserver,
 } from "@tanstack/react-query";
 import { expect, onTestFinished, test, vi } from "vitest";
+import { hold } from "../testing/hold.ts";
+import { session } from "../testing/session.ts";
+import { getGetPlatformSessionQueryKey } from "./api/generated/endpoints.ts";
 import { ApiError, ApiTimeoutError } from "./api/request.ts";
 import { createQueryClient } from "./query-client.ts";
 
@@ -65,4 +68,43 @@ test("offline, a query fails and runs again when the connection is back", async 
   await vi.waitFor(() =>
     expect(observer.getCurrentResult().data).toBe("answer"),
   );
+});
+
+const roleRefusal = new ApiError(403, [
+  { code: "E-110011", field: "_root", message: "Not for people." },
+]);
+
+test("refusals that come together read the session again once", async () => {
+  const { released, release } = hold();
+  const readSession = vi.fn(() => released.then(() => session()));
+  const client = createQueryClient();
+  const queryKey = getGetPlatformSessionQueryKey();
+  client.setQueryDefaults(queryKey, { queryFn: readSession });
+  client.setQueryData(queryKey, session());
+
+  await Promise.allSettled(
+    ["shop", "invoices", "log"].map((name) =>
+      client.fetchQuery({
+        queryKey: [name],
+        queryFn: () => Promise.reject(roleRefusal),
+      }),
+    ),
+  );
+  expect(readSession).toHaveBeenCalledOnce();
+  release();
+});
+
+test("a refused read of the session does not start the next one", async () => {
+  const readSession = vi
+    .fn(() => Promise.resolve(session()))
+    .mockRejectedValueOnce(roleRefusal);
+
+  await expect(
+    createQueryClient().fetchQuery({
+      queryKey: getGetPlatformSessionQueryKey(),
+      queryFn: readSession,
+    }),
+  ).rejects.toBe(roleRefusal);
+
+  expect(readSession).toHaveBeenCalledOnce();
 });

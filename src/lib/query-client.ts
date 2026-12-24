@@ -39,8 +39,12 @@ export function createQueryClient(): QueryClient {
  */
 function readRightsAgain(client: QueryClient, error: Error): void {
   if (!(error instanceof ApiError)) return;
+  const queryKey = getGetPlatformSessionQueryKey();
+  // The refusal of this read itself would start it again without end.
+  if (client.getQueryState(queryKey)?.error === error) return;
   if (outdatedSessionCodes.some((code) => error.hasCode(code))) {
-    void client.refetchQueries({ queryKey: getGetPlatformSessionQueryKey() });
+    // The refusals of one page come together and share one read.
+    void client.refetchQueries({ queryKey }, { cancelRefetch: false });
   }
 }
 
