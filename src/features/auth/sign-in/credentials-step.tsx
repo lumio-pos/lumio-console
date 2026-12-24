@@ -76,18 +76,17 @@ export function CredentialsStep({
   const introId = useId();
   const noticeId = useId();
   const formRef = useRef<HTMLFormElement>(null);
+  const schema = v.object({
+    email: emailField(intl),
+    password: passwordField(intl),
+  });
   const form = useForm({
     defaultValues: { email, password: "" },
     validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: v.object({
-        email: emailField(intl),
-        password: passwordField(intl),
-      }),
-    },
+    validators: { onDynamic: schema },
     onSubmitInvalid: ({ formApi }) =>
       focusFirstInvalidField(formRef.current, formApi),
-    onSubmit: ({ value }) => onNext(value),
+    onSubmit: ({ value }) => onNext(v.parse(schema, value)),
   });
 
   const isEmailKnown = email !== "";

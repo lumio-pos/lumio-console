@@ -35,6 +35,7 @@ export function emailField(intl: IntlShape) {
   const malformed = intl.formatMessage(messages.emailMalformed);
   return v.pipe(
     v.string(),
+    v.trim(),
     v.nonEmpty(intl.formatMessage(messages.emailEmpty)),
     // One check, because Valibot goes on after a failed one, and the expression
     // takes minutes for a very long text.

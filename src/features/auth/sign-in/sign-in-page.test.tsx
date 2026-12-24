@@ -76,7 +76,8 @@ async function enter(user: User, text: string) {
 
 test("sends nothing before the last Enter, and then all three once", async () => {
   const { user, router } = await openPage();
-  await fillIn(user, email(), credentials.email);
+  // A pasted address can end with a space that the browser does not remove.
+  await fillIn(user, email(), `${credentials.email}\u00a0`);
   await fillIn(user, password(), " teh manis ");
   await user.keyboard("{Enter}");
   expect(appCode()).toHaveFocus();
