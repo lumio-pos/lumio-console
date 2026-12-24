@@ -17,6 +17,10 @@ const messages = defineMessages({
     id: "app.failure.outage",
     defaultMessage: "Lumio sedang ada gangguan. Coba lagi beberapa menit lagi.",
   },
+  roleChanged: {
+    id: "app.failure.roleChanged",
+    defaultMessage: "Peranmu baru saja berubah. Muat ulang halaman ini.",
+  },
   brokenPage: {
     id: "app.failure.brokenPage",
     defaultMessage: "Halaman ini bermasalah. Muat ulang, lalu coba lagi.",
@@ -69,6 +73,10 @@ function describeFailure(error: Error) {
   // While the console is switched off, the API knows none of its paths.
   if (error.isWithoutClearAnswer || error.hasCode("E-100002")) {
     return { tone: "warning", message: messages.outage } as const;
+  }
+  // The page offers only what the role could do when it opened.
+  if (error.hasCode("E-110011")) {
+    return { tone: "error", message: messages.roleChanged } as const;
   }
   return { tone: "error", message: messages.brokenPage } as const;
 }

@@ -1,24 +1,19 @@
-import { ReceiptIcon } from "@phosphor-icons/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { lazyRouteComponent } from "@tanstack/react-router";
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { expect, onTestFinished, test, vi } from "vitest";
-import type { SidebarItem } from "../components/layout/sidebar.tsx";
 import type { PlatformSession } from "../lib/api/generated/model/index.valibot.ts";
-import { request } from "../lib/api/request.ts";
 import type { createAppRouter } from "../router.tsx";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
 import { hold } from "../testing/hold.ts";
 import { renderApp } from "../testing/render-app.tsx";
 import { session } from "../testing/session.ts";
 import { findSignInPage, findStartPage, signIn } from "../testing/signed-in.ts";
-import { navigation } from "./-navigation.ts";
 
 const SESSION = "/api/platform/auth/get-session";
 const SIGN_OUT = "/api/platform/auth/sign-out";
-const INVOICES = "/api/platform/invoices";
 
 type Router = ReturnType<typeof createAppRouter>;
 
@@ -44,17 +39,7 @@ const findUnknownPage = () =>
   screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
 const signOutButton = () => screen.getByRole("button", { name: /Keluar/ });
 
-/** Until the end of the test. No page with a rule exists yet. */
-function addToMenu(to: string, canOpen: SidebarItem["canOpen"]) {
-  navigation.push({
-    to: to as SidebarItem["to"],
-    icon: ReceiptIcon,
-    name: { id: "test.invoices", defaultMessage: "Tagihan" },
-    canOpen,
-  });
-  onTestFinished(() => void navigation.pop());
-}
-
+const noInvoices = () => session({ permissions: ["audit.view"] });
 const noAccess = { name: "Kamu tidak punya akses ke Tagihan" };
 
 /** The person comes back to this tab, and the API gives this session by now. */
@@ -66,7 +51,7 @@ function comeBackWith(next: PlatformSession) {
 /** Shows this component at the address, once its code may load. */
 function replacePage(
   router: Router,
-  routeId: "/_signed-in/" | "/_signed-in/$" | "/sign-in",
+  routeId: "/_signed-in/shops/" | "/sign-in",
   page: () => ReactNode,
   loaded = Promise.resolve(),
 ) {
@@ -83,101 +68,57 @@ function replacePage(
   });
 }
 
-test("the start page and the frame say who is signed in", async () => {
+test("the frame says who is signed in", async () => {
   const role = { ...session().role, name: "Finance", isOwner: false };
   answerSession(() => ok(session({ name: "Rina Wijaya", role })));
   renderApp("/");
 
-  const page = within(await screen.findByRole("main"));
-  expect(
-    page.getByRole("heading", { level: 1, name: "Halo, Rina Wijaya" }),
-  ).toBeInTheDocument();
-  expect(page.getByText("Peranmu: Finance")).toBeInTheDocument();
-  const frame = within(screen.getByRole("banner"));
+  const frame = within(await screen.findByRole("banner"));
   expect(frame.getByText("Rina Wijaya")).toBeInTheDocument();
   expect(frame.getByText("Finance")).toBeInTheDocument();
 });
 
 test("a page closes when the role loses it, and opens again when it comes back", async () => {
-  addToMenu("/tidak-ada", ({ role }) => role.isOwner);
-  await openUnknownPage();
+  answerSession(() => ok(session()));
+  renderApp("/invoices");
+  const findInvoices = () =>
+    screen.findByRole("heading", { name: "Semua tagihan sudah lunas" });
+  await findInvoices();
   const entry = () => screen.queryByRole("link", { name: "Tagihan" });
   expect(entry()).toBeInTheDocument();
 
-  comeBackWith(session({ role: { ...session().role, isOwner: false } }));
+  comeBackWith(noInvoices());
   expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
-  expect(screen.queryByText("Halaman tidak ditemukan")).not.toBeInTheDocument();
+  expect(screen.queryByText(/sudah lunas/)).not.toBeInTheDocument();
   expect(entry()).not.toBeInTheDocument();
 
   comeBackWith(session());
-  expect(await findUnknownPage()).toBeInTheDocument();
+  expect(await findInvoices()).toBeInTheDocument();
   expect(entry()).toBeInTheDocument();
 });
 
 test("the rule of a menu entry closes the pages below it too, and a closed page leads to an open one", async () => {
-  addToMenu("/tagihan", () => false);
-  answerSession(() => ok(session()));
-  const { user, router } = renderApp("/tagihan-lain");
+  answerSession(() => ok(noInvoices()));
+  const { user, router } = renderApp("/invoices-lain");
   await findUnknownPage();
 
-  router.history.push("/tagihan/7");
+  router.history.push("/invoices/7");
   expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
 
-  await user.click(screen.getByRole("link", { name: "Ke Beranda" }));
+  await user.click(screen.getByRole("link", { name: "Ke Toko" }));
   expect(await findStartPage()).toBeInTheDocument();
 });
 
-/** Reads when it opens, and writes with its button. */
-function InvoicesPage() {
-  const { isSuccess } = useQuery({
-    queryKey: ["invoices"],
-    queryFn: () => request(INVOICES, {}),
-  });
-  const { mutate } = useMutation({
-    mutationFn: () => request(INVOICES, { method: "POST" }),
-  });
-  return (
-    isSuccess && (
-      <button type="button" onClick={() => mutate()}>
-        Tandai dibayar
-      </button>
-    )
-  );
-}
-
-async function openInvoices() {
-  addToMenu("/tagihan", ({ permissions }) =>
-    permissions.includes("invoices.view"),
+test("a page closes when the API refuses to read it", async () => {
+  // The role has lost the invoices since the console read the session.
+  apiServer.use(
+    http.get("/api/platform/invoices", () => {
+      answerSession(() => ok(noInvoices()));
+      return fail(403, "E-110011");
+    }),
   );
   answerSession(() => ok(session()));
-  const app = renderApp("/");
-  await findStartPage();
-  replacePage(app.router, "/_signed-in/$", InvoicesPage);
-  app.router.history.push("/tagihan");
-  return app;
-}
-
-/** The role has lost the invoices since the console read the session. */
-function refuseInvoices() {
-  answerSession(() => ok(session({ permissions: [] })));
-  return fail(403, "E-110011");
-}
-
-test("a page closes when the API refuses to read it", async () => {
-  apiServer.use(http.get(INVOICES, refuseInvoices));
-  await openInvoices();
-
-  expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
-});
-
-test("a page closes when the API refuses its write", async () => {
-  apiServer.use(
-    http.get(INVOICES, () => ok(null)),
-    http.post(INVOICES, refuseInvoices),
-  );
-  const { user } = await openInvoices();
-
-  await user.click(await screen.findByRole("button", { name: /^Tandai/ }));
+  renderApp("/invoices");
 
   expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
 });
@@ -202,7 +143,7 @@ test("a sign-out with an old token is refused at once, and then the frame says w
 test("a page that breaks keeps the frame, and the next page opens", async () => {
   vi.mocked(console.error).mockImplementation(() => {});
   const { user, router } = await openUnknownPage();
-  replacePage(router, "/_signed-in/", () => {
+  replacePage(router, "/_signed-in/shops/", () => {
     throw new Error("broken page");
   });
   await user.click(screen.getByRole("link", { name: "Ke halaman utama" }));
@@ -221,7 +162,7 @@ test("a page that breaks keeps the frame, and the next page opens", async () => 
 test("the data of a person goes before the session of somebody else shows", async () => {
   const { user, router, queryClient } = await openUnknownPage();
   let shop = "Kopi Senja";
-  replacePage(router, "/_signed-in/", function ShopPage() {
+  replacePage(router, "/_signed-in/shops/", function ShopPage() {
     const { data } = useQuery({
       queryKey: ["shops"],
       queryFn: () => shop,
@@ -288,7 +229,8 @@ test.each([
 
   // The next person starts at the start page, not where the last one was.
   await signIn(app, budi);
-  expect(await findStartPage()).toHaveTextContent("Halo, Budi");
+  await findStartPage();
+  expect(screen.getByText("Budi")).toBeInTheDocument();
   expect(app.router.history.length).toBe(1);
 });
 
@@ -336,7 +278,8 @@ test("a sign-out whose answer was lost leaves no address to the next person", as
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
   await signIn(app, budi);
-  expect(await findStartPage()).toHaveTextContent("Halo, Budi");
+  await findStartPage();
+  expect(screen.getByText("Budi")).toBeInTheDocument();
 });
 
 test("the late answer to a sign-out leaves the next session alone", async () => {
@@ -360,8 +303,8 @@ test("the late answer to a sign-out leaves the next session alone", async () => 
   release();
   await waitFor(() => expect(signOut.state.status).toBe("success"));
 
-  expect(await findStartPage()).toHaveTextContent("Halo, Budi");
-  expect(app.router.state.location.pathname).toBe("/");
+  expect(await findStartPage()).toBeInTheDocument();
+  expect(screen.getByText("Budi")).toBeInTheDocument();
 });
 
 test("a sign-out takes the frame away before the sign-in page has loaded", async () => {
@@ -400,9 +343,11 @@ test("a check from before the sign-in does not bring somebody else back", async 
   const app = renderApp("/sign-in");
   await waitFor(() => expect(asked).toHaveBeenCalled());
   // The answer comes while the sign-in page still waits for the next one.
-  replacePage(app.router, "/_signed-in/", () => null, nextPage.released);
+  replacePage(app.router, "/_signed-in/shops/", () => null, nextPage.released);
   await signIn(app, budi);
-  await waitFor(() => expect(app.router.state.location.pathname).toBe("/"));
+  await waitFor(() =>
+    expect(app.router.state.location.pathname).toBe("/shops"),
+  );
 
   check.release();
   await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));

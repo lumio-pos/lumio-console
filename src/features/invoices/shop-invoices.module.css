@@ -1,0 +1,35 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+}
+
+.title {
+  margin: 0;
+}
+
+.period {
+  width: 192px;
+}
+
+.dueAt {
+  width: 136px;
+}
+
+.total {
+  width: 120px;
+  text-align: end;
+}
+
+.state {
+  width: 168px;
+}
+
+.state:has(button) {
+  text-align: end;
+}
+
+.none {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
+}

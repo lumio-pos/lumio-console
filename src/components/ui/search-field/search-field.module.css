@@ -1,0 +1,51 @@
+/* The box comes from TextField. */
+.field .box {
+  align-items: center;
+  height: var(--lumio-control-40);
+}
+
+@media (pointer: coarse) {
+  .field .box {
+    height: var(--lumio-control-48);
+  }
+}
+
+.searchIcon {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+  margin-left: var(--lumio-space-12);
+}
+
+.box .input {
+  align-self: stretch;
+  padding-left: var(--lumio-space-8);
+  /* Safari rounds a search field and gives it a smaller font. */
+  appearance: none;
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  flex: none;
+  align-self: stretch;
+  margin: 0;
+  padding: 0 var(--lumio-space-12) 0 var(--lumio-space-8);
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.field[data-empty] .clear {
+  display: none;
+}
+
+.clearIcon {
+  display: block;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}

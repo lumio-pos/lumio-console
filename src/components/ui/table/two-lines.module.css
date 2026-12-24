@@ -1,0 +1,9 @@
+/* The dots of the cell cut off its own text only. */
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail {
+  color: var(--lumio-color-text-secondary);
+}

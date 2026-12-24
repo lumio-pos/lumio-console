@@ -105,7 +105,7 @@
   border: 1px solid var(--lumio-color-border-default);
 }
 
-.field[data-readonly] :is(.input, .helper, .error),
+.field[data-readonly] .input,
 .field[data-readonly] .input::placeholder {
   color: var(--lumio-color-text-disabled);
 }

@@ -1,0 +1,27 @@
+.state {
+  width: 168px;
+}
+
+.stateEndsAt {
+  width: 200px;
+}
+
+.createdAt {
+  width: 152px;
+}
+
+.outlets {
+  width: 112px;
+  text-align: end;
+}
+
+.arrow {
+  width: 72px;
+}
+
+.arrowIcon {
+  display: block;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+  margin-inline: auto;
+}

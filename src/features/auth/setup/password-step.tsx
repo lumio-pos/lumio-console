@@ -12,8 +12,8 @@ import { PasswordField } from "../../../components/ui/password-field/password-fi
 import formStyles from "../components/auth-form.module.css";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
-import { fieldProps } from "../field-props.ts";
-import { focusFirstInvalidField } from "../focus-field.ts";
+import { fieldProps } from "../../../components/form/field-props.ts";
+import { focusFirstInvalidField } from "../../../components/form/focus-field.ts";
 import { newPasswordField } from "../validation.ts";
 import styles from "./setup.module.css";
 

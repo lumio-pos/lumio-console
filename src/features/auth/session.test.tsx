@@ -22,7 +22,7 @@ function focusWindow() {
 }
 
 test.each([
-  { wanted: "/", opened: "/" },
+  { wanted: "/", opened: "/shops" },
   {
     wanted: "/toko/7?halaman=2&cari=kopi#tagihan",
     opened: "/toko/7?halaman=2&cari=kopi#tagihan",

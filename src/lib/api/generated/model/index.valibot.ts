@@ -113,6 +113,11 @@ export const ErrorDetail = v.pipe(
         "E-700001",
         "E-700002",
         "E-700003",
+        "E-700007",
+        "E-700008",
+        "E-700009",
+        "E-700010",
+        "E-700011",
         "E-700012",
         "E-700013",
         "E-700014",
@@ -630,101 +635,6 @@ export type PlatformSessionBodyOutput = v.InferOutput<
   typeof PlatformSessionBody
 >;
 
-export const EmptySuccessBody = v.pipe(
-  v.object({
-    errors: v.pipe(
-      v.array(ErrorDetail),
-      v.maxLength(0),
-      v.description("Always empty on a success response."),
-    ),
-    message: v.pipe(
-      v.string(),
-      v.minLength(1),
-      v.description(
-        "Explanation in English for developers. Not meant to be shown to end users.",
-      ),
-    ),
-    meta: v.pipe(
-      v.object({
-        hasMore: v.optional(
-          v.pipe(
-            v.boolean(),
-            v.description(
-              "Only on a list that pages by cursor. True when rows follow the page.",
-            ),
-          ),
-        ),
-        nextCursor: v.optional(
-          v.pipe(
-            v.string(),
-            v.minLength(1),
-            v.description(
-              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
-            ),
-          ),
-        ),
-        page: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.description(
-              "Only on a list that pages by offset. The page returned, counted from 1.",
-            ),
-          ),
-        ),
-        pageSize: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.maxValue(200),
-            v.description(
-              "Only on a list that pages by offset. The most rows a page holds.",
-            ),
-          ),
-        ),
-        retryAfterSeconds: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(1),
-            v.description(
-              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
-            ),
-          ),
-        ),
-        total: v.optional(
-          v.pipe(
-            v.number(),
-            v.integer(),
-            v.minValue(0),
-            v.description(
-              "Only on a list that pages by offset. How many rows match, over all pages.",
-            ),
-          ),
-        ),
-      }),
-      v.description(
-        "Metadata about the response. An empty object unless a field below says otherwise.",
-      ),
-    ),
-    result: v.nullable(
-      v.pipe(
-        v.record(v.string(), v.unknown()),
-        v.description("Always `null`: this response returns no data."),
-      ),
-    ),
-    success: v.pipe(
-      v.literal(true),
-      v.description("Always `true` on a success response."),
-    ),
-  }),
-  v.description("Body of a successful response that returns no data."),
-);
-export type EmptySuccessBody = v.InferInput<typeof EmptySuccessBody>;
-export type EmptySuccessBodyOutput = v.InferOutput<typeof EmptySuccessBody>;
-
 export const PlatformSetupComplete = v.pipe(
   v.object({
     code: v.pipe(
@@ -761,6 +671,7 @@ export const PlatformSetupResult = v.pipe(
         v.pipe(
           v.string(),
           v.regex(new RegExp("^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$")),
+          v.description("One recovery code."),
         ),
       ),
       v.minLength(10),
@@ -1046,23 +957,396 @@ export type PlatformSessionCreateOutput = v.InferOutput<
   typeof PlatformSessionCreate
 >;
 
-export const InvoiceStatus = v.pipe(
-  v.picklist(["open", "paid"]),
-  v.description(
-    "Whether an invoice still waits for the transfer.\n\n- `open`: issued and not paid. It carries the bank details to pay it, and it changes when outlets are added or archived before the later of the start of its period and its issue, or when the interval changes.\n- `paid`: paid in full. A paid invoice never changes.",
-  ),
+export const EmptySuccessBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.nullable(
+      v.pipe(
+        v.record(v.string(), v.unknown()),
+        v.description("Always `null`: this response returns no data."),
+      ),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns no data."),
 );
-export type InvoiceStatus = v.InferInput<typeof InvoiceStatus>;
-export type InvoiceStatusOutput = v.InferOutput<typeof InvoiceStatus>;
+export type EmptySuccessBody = v.InferInput<typeof EmptySuccessBody>;
+export type EmptySuccessBodyOutput = v.InferOutput<typeof EmptySuccessBody>;
 
-export const BillingInterval = v.pipe(
-  v.picklist(["monthly", "yearly"]),
+export const PlatformRole = v.pipe(
+  v.object({
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the role was created."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Role id."),
+    ),
+    isOwner: v.pipe(
+      v.boolean(),
+      v.description(
+        "True for the built-in Owner role, which cannot be changed or deleted.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(60),
+      v.description(
+        "The name of the role. No other role has it, ignoring letter case.",
+      ),
+    ),
+    permissions: v.pipe(
+      v.array(PlatformPermission),
+      v.description(
+        "Every permission of the role, in the order of `PlatformPermission`. Empty for a role that sees the shops and nothing else. The Owner role lists all of them.",
+      ),
+    ),
+  }),
   v.description(
-    "How often the tenant is billed.\n\n- `monthly`: one invoice for each month.\n- `yearly`: one invoice for each year.",
+    "A role of the Lumio staff: a name and the permissions that a person has through it.",
   ),
 );
-export type BillingInterval = v.InferInput<typeof BillingInterval>;
-export type BillingIntervalOutput = v.InferOutput<typeof BillingInterval>;
+export type PlatformRole = v.InferInput<typeof PlatformRole>;
+export type PlatformRoleOutput = v.InferOutput<typeof PlatformRole>;
+
+export const PlatformRoleListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(PlatformRole),
+      v.description("The roles of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of the roles of the Lumio staff.",
+  ),
+);
+export type PlatformRoleListBody = v.InferInput<typeof PlatformRoleListBody>;
+export type PlatformRoleListBodyOutput = v.InferOutput<
+  typeof PlatformRoleListBody
+>;
+
+export const PlatformRoleCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new role, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(60),
+      v.description(
+        "The name of the new role. 1 to 60 characters, no blank at either end and no control character.",
+      ),
+    ),
+    permissions: v.pipe(
+      v.array(PlatformPermission),
+      v.description(
+        "The permissions of the new role, none twice. Empty for a role that sees the shops and nothing else.",
+      ),
+    ),
+  }),
+  v.description("Request body of `createPlatformRole`."),
+);
+export type PlatformRoleCreate = v.InferInput<typeof PlatformRoleCreate>;
+export type PlatformRoleCreateOutput = v.InferOutput<typeof PlatformRoleCreate>;
+
+export const PlatformRoleBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(PlatformRole, v.description("The role.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns one role of the Lumio staff.",
+  ),
+);
+export type PlatformRoleBody = v.InferInput<typeof PlatformRoleBody>;
+export type PlatformRoleBodyOutput = v.InferOutput<typeof PlatformRoleBody>;
+
+export const PlatformRoleUpdate = v.pipe(
+  v.object({
+    name: v.nullish(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(60),
+        v.description(
+          "The new name, with the rules of `name` in `createPlatformRole`.",
+        ),
+      ),
+    ),
+    permissions: v.nullish(
+      v.pipe(
+        v.array(PlatformPermission),
+        v.description(
+          "The whole new list, none twice. It replaces the old one.",
+        ),
+      ),
+    ),
+  }),
+  v.description(
+    "Request body of `updatePlatformRole`. A field that is absent or null stays as it is.",
+  ),
+);
+export type PlatformRoleUpdate = v.InferInput<typeof PlatformRoleUpdate>;
+export type PlatformRoleUpdateOutput = v.InferOutput<typeof PlatformRoleUpdate>;
 
 export const SubscriptionStatus = v.pipe(
   v.object({
@@ -1099,6 +1383,423 @@ export const SubscriptionStatus = v.pipe(
 );
 export type SubscriptionStatus = v.InferInput<typeof SubscriptionStatus>;
 export type SubscriptionStatusOutput = v.InferOutput<typeof SubscriptionStatus>;
+
+export const PlatformTenant = v.pipe(
+  v.object({
+    activeOutletCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("How many outlets of the shop are not archived."),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the shop signed up."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Tenant id."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the shop."),
+    ),
+    subscriptionStatus: v.pipe(
+      SubscriptionStatus,
+      v.description(
+        "The subscription state of the shop now, as `getSubscriptionStatus` returns it to the shop.",
+      ),
+    ),
+  }),
+  v.description("A shop as the list of the console shows it."),
+);
+export type PlatformTenant = v.InferInput<typeof PlatformTenant>;
+export type PlatformTenantOutput = v.InferOutput<typeof PlatformTenant>;
+
+export const PlatformTenantListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(PlatformTenant), v.description("The shops.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns shops."),
+);
+export type PlatformTenantListBody = v.InferInput<
+  typeof PlatformTenantListBody
+>;
+export type PlatformTenantListBodyOutput = v.InferOutput<
+  typeof PlatformTenantListBody
+>;
+
+export const PlatformTenantOutlet = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Outlet id."),
+    ),
+    isActive: v.pipe(
+      v.boolean(),
+      v.description("False when the outlet is archived."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the outlet."),
+    ),
+  }),
+  v.description("An outlet of a shop, as Lumio staff see it."),
+);
+export type PlatformTenantOutlet = v.InferInput<typeof PlatformTenantOutlet>;
+export type PlatformTenantOutletOutput = v.InferOutput<
+  typeof PlatformTenantOutlet
+>;
+
+export const PlatformTenantOwner = v.pipe(
+  v.object({
+    email: v.pipe(
+      v.string(),
+      v.description(
+        "The email the owner signs in to the back office with, lowercase.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name on the staff profile of the owner."),
+    ),
+  }),
+  v.description("An owner of a shop, whom Lumio staff contact."),
+);
+export type PlatformTenantOwner = v.InferInput<typeof PlatformTenantOwner>;
+export type PlatformTenantOwnerOutput = v.InferOutput<
+  typeof PlatformTenantOwner
+>;
+
+export const BillingInterval = v.pipe(
+  v.picklist(["monthly", "yearly"]),
+  v.description(
+    "How often the tenant is billed.\n\n- `monthly`: one invoice for each month.\n- `yearly`: one invoice for each year.",
+  ),
+);
+export type BillingInterval = v.InferInput<typeof BillingInterval>;
+export type BillingIntervalOutput = v.InferOutput<typeof BillingInterval>;
+
+export const Subscription = v.pipe(
+  v.object({
+    billableOutlets: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "How many outlets are not archived now. An invoice counts the outlets of the period it covers, so after a period has started its count can differ from this one: an outlet archived later stays on that invoice, with no refund and no credit.",
+      ),
+    ),
+    billingInterval: v.pipe(
+      v.union([v.null(), BillingInterval]),
+      v.description(
+        "The interval the tenant chose. Null while it has not chosen, which bills monthly.",
+      ),
+    ),
+    currentPeriodEnd: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description("End of the paid period. Null before the first payment."),
+      ),
+    ),
+    currentPeriodStart: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "Start of the paid run. A payment made while the state is `active` moves only `currentPeriodEnd`, so the two can be several intervals apart. The dates of one period are on its invoice. Null before the first payment.",
+        ),
+      ),
+    ),
+    deletionScheduledAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the data of the tenant is deleted: 12 months after `read_only` started. Null unless the state is `read_only`. A payment before it moves the tenant out of `read_only` and removes it.",
+        ),
+      ),
+    ),
+    graceEndsAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "End of the grace period. Null unless the state is `grace`.",
+        ),
+      ),
+    ),
+    status: v.pipe(
+      SubscriptionStatus,
+      v.description(
+        "The subscription state of the tenant, as `getSubscriptionStatus` returns it.",
+      ),
+    ),
+    trialEndsAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("End of the 30-day trial."),
+    ),
+  }),
+  v.description(
+    "The subscription of the tenant as the web back office shows it.",
+  ),
+);
+export type Subscription = v.InferInput<typeof Subscription>;
+export type SubscriptionOutput = v.InferOutput<typeof Subscription>;
+
+export const PlatformTenantDetail = v.pipe(
+  v.object({
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the shop signed up."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Tenant id."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the shop."),
+    ),
+    outlets: v.pipe(
+      v.array(PlatformTenantOutlet),
+      v.description(
+        "The outlets of the shop: the active ones first, then the archived ones, each by name.",
+      ),
+    ),
+    owners: v.pipe(
+      v.array(PlatformTenantOwner),
+      v.description(
+        "Whom to contact: the active staff profiles with the Owner role of the shop and a back-office account, by name.",
+      ),
+    ),
+    subscription: v.pipe(
+      Subscription,
+      v.description(
+        "The subscription of the shop now, as `getSubscription` returns it to the shop. It holds no amount.",
+      ),
+    ),
+  }),
+  v.description("A shop with what Lumio staff need to answer it."),
+);
+export type PlatformTenantDetail = v.InferInput<typeof PlatformTenantDetail>;
+export type PlatformTenantDetailOutput = v.InferOutput<
+  typeof PlatformTenantDetail
+>;
+
+export const PlatformTenantDetailBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(PlatformTenantDetail, v.description("The shop.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one shop."),
+);
+export type PlatformTenantDetailBody = v.InferInput<
+  typeof PlatformTenantDetailBody
+>;
+export type PlatformTenantDetailBodyOutput = v.InferOutput<
+  typeof PlatformTenantDetailBody
+>;
+
+export const InvoiceStatus = v.pipe(
+  v.picklist(["open", "paid"]),
+  v.description(
+    "Whether an invoice still waits for the transfer.\n\n- `open`: issued and not paid. It carries the bank details to pay it, and it changes when outlets are added or archived before the later of the start of its period and its issue, or when the interval changes.\n- `paid`: paid in full. A paid invoice never changes.",
+  ),
+);
+export type InvoiceStatus = v.InferInput<typeof InvoiceStatus>;
+export type InvoiceStatusOutput = v.InferOutput<typeof InvoiceStatus>;
 
 export const PlatformInvoiceTenant = v.pipe(
   v.object({
@@ -1206,7 +1907,7 @@ export const PlatformInvoice = v.pipe(
     status: v.pipe(
       v.picklist(["open", "paid"]),
       v.description(
-        "Whether an invoice still waits for the transfer.\n\n- `open`: issued and not paid. It carries the bank details to pay it, and it changes when outlets are added or archived before the later of the start of its period and its issue, or when the interval changes.\n- `paid`: paid in full. A paid invoice never changes.",
+        "Whether an invoice still waits for the transfer.\n\n- `open`: issued and not paid. It changes when outlets are added or archived before the later of the start of its period and its issue, or when the interval changes.\n- `paid`: paid in full. A paid invoice never changes.",
       ),
     ),
     tenant: v.pipe(
@@ -1541,26 +2242,6 @@ export type GetPlatformSessionHeadersOutput = v.InferOutput<
   typeof GetPlatformSessionHeaders
 >;
 
-export const DeletePlatformSessionHeaders = v.object({
-  "x-request-id": v.optional(
-    v.pipe(
-      v.string(),
-      v.minLength(1),
-      v.maxCodePoints(64),
-      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
-      v.description(
-        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
-      ),
-    ),
-  ),
-});
-export type DeletePlatformSessionHeaders = v.InferInput<
-  typeof DeletePlatformSessionHeaders
->;
-export type DeletePlatformSessionHeadersOutput = v.InferOutput<
-  typeof DeletePlatformSessionHeaders
->;
-
 export const CompletePlatformSetupHeaders = v.object({
   "x-request-id": v.optional(
     v.pipe(
@@ -1619,6 +2300,214 @@ export type CreatePlatformSessionHeaders = v.InferInput<
 >;
 export type CreatePlatformSessionHeadersOutput = v.InferOutput<
   typeof CreatePlatformSessionHeaders
+>;
+
+export const DeletePlatformSessionHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type DeletePlatformSessionHeaders = v.InferInput<
+  typeof DeletePlatformSessionHeaders
+>;
+export type DeletePlatformSessionHeadersOutput = v.InferOutput<
+  typeof DeletePlatformSessionHeaders
+>;
+
+export const ListPlatformRolesParams = v.object({
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many roles a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+});
+export type ListPlatformRolesParams = v.InferInput<
+  typeof ListPlatformRolesParams
+>;
+export type ListPlatformRolesParamsOutput = v.InferOutput<
+  typeof ListPlatformRolesParams
+>;
+
+export const ListPlatformRolesHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListPlatformRolesHeaders = v.InferInput<
+  typeof ListPlatformRolesHeaders
+>;
+export type ListPlatformRolesHeadersOutput = v.InferOutput<
+  typeof ListPlatformRolesHeaders
+>;
+
+export const CreatePlatformRoleHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreatePlatformRoleHeaders = v.InferInput<
+  typeof CreatePlatformRoleHeaders
+>;
+export type CreatePlatformRoleHeadersOutput = v.InferOutput<
+  typeof CreatePlatformRoleHeaders
+>;
+
+export const DeletePlatformRoleHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type DeletePlatformRoleHeaders = v.InferInput<
+  typeof DeletePlatformRoleHeaders
+>;
+export type DeletePlatformRoleHeadersOutput = v.InferOutput<
+  typeof DeletePlatformRoleHeaders
+>;
+
+export const UpdatePlatformRoleHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type UpdatePlatformRoleHeaders = v.InferInput<
+  typeof UpdatePlatformRoleHeaders
+>;
+export type UpdatePlatformRoleHeadersOutput = v.InferOutput<
+  typeof UpdatePlatformRoleHeaders
+>;
+
+export const ListPlatformTenantsParams = v.object({
+  search: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Only the shops with this text in their name or in the number of one of their invoices, in any letter case. `%` and `_` mean themselves. An empty text is no filter.",
+      ),
+    ),
+  ),
+  page: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.description("The page, counted from 1. Default 1."),
+    ),
+  ),
+  pageSize: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many shops a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  sort: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "`name` or `createdAt`, with `-` in front for descending order. Default `name`. Shops with the same value come in the order of `id`.",
+      ),
+    ),
+  ),
+});
+export type ListPlatformTenantsParams = v.InferInput<
+  typeof ListPlatformTenantsParams
+>;
+export type ListPlatformTenantsParamsOutput = v.InferOutput<
+  typeof ListPlatformTenantsParams
+>;
+
+export const ListPlatformTenantsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListPlatformTenantsHeaders = v.InferInput<
+  typeof ListPlatformTenantsHeaders
+>;
+export type ListPlatformTenantsHeadersOutput = v.InferOutput<
+  typeof ListPlatformTenantsHeaders
+>;
+
+export const GetPlatformTenantHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetPlatformTenantHeaders = v.InferInput<
+  typeof GetPlatformTenantHeaders
+>;
+export type GetPlatformTenantHeadersOutput = v.InferOutput<
+  typeof GetPlatformTenantHeaders
 >;
 
 export const ListPlatformInvoicesParams = v.object({

@@ -39,5 +39,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["src/testing/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // Far from WIB, so that a date in the time zone of the computer fails.
+    env: { TZ: "America/New_York" },
   },
 });

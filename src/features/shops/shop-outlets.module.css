@@ -1,0 +1,21 @@
+.outlet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-12);
+  min-height: var(--lumio-space-20);
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.archived {
+  color: var(--lumio-color-text-secondary);
+}
+
+/* It is higher than the line of text, which sets the height of the row. */
+.outlet > :nth-child(2) {
+  margin-block: calc(-1 * var(--lumio-space-2));
+}

@@ -1,0 +1,17 @@
+/* The gaps of the page that it stands in. */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-24);
+  outline: none;
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+}
+
+.failure > button {
+  align-self: flex-start;
+}

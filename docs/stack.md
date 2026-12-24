@@ -41,6 +41,8 @@ The code was copied from that commit too, except for four parts that come from [
 | `qrcode.react` draws the QR code for the authenticator app | `lumio-web` has no QR code. This one holds a secret, so no outside service may draw it. |
 | The token of the set-up link leaves the address bar | In `lumio-web` the token of a link stays there. Here the link leads on to a page with an address of its own, and the token is only in memory, so after a reload the person opens the link again. |
 | `FailureBanner` is in `src/components`, not in the feature `auth` | The frame and the pages of every feature show it, and one feature cannot import another. |
+| Every date is in WIB, whatever the time zone of the computer | The API counts the days of a subscription and of a transfer in WIB. The unit tests run in the time zone of New York, so a date of the computer fails them. |
+| The date field has no date package | Its calendar takes only the objects of `@internationalized/date`, which React Aria Components brings along. So the form keeps the picked object, and turns it into the text for the API, such as `2026-12-24`, when it sends. |
 | `index.html` has a title, and the root route sets none | Each page puts its own title before it, and the browser takes the first one. |
 | The build writes no font into the stylesheet | In `lumio-web` every browser loads 10.7 kB of unused Cyrillic fonts with it. |
 | No automatic reload when the file of a page does not load | When the server cannot be reached, a reload ends on the error page of the browser, and a file that fails slowly makes it repeat. Our own error page has a button for it. |

@@ -1,0 +1,53 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--lumio-control-48);
+  /* Figma draws the border inside the padding. */
+  padding-inline: calc(var(--lumio-space-20) - var(--border-width));
+  border: var(--border-width) solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-surface);
+  color: var(--lumio-color-text-primary);
+  text-decoration: none;
+
+  --border-width: 1px;
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    background-color: var(--lumio-color-action-neutral-hover);
+  }
+}
+
+.tab:active {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
+}
+
+.tab[aria-current="page"] {
+  border-color: var(--lumio-color-border-selected);
+  background-color: var(--lumio-color-bg-selected);
+  color: var(--lumio-color-text-brand);
+
+  --border-width: 2px;
+}
+
+/* Windows replaces the colours above, and the selected tab would look almost
+   like the others. */
+@media (forced-colors: active) {
+  .tab[aria-current="page"] {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    forced-color-adjust: none;
+  }
+}

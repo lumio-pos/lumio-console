@@ -1,0 +1,20 @@
+.columns {
+  display: grid;
+  gap: var(--lumio-space-24);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-24);
+  /* A table in it scrolls instead of making it wider. */
+  min-width: 0;
+}
+
+/* From here on the table of the invoices fits beside the second column. */
+@media (min-width: 1440px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+}

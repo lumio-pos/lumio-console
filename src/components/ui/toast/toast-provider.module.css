@@ -1,0 +1,41 @@
+/* Without a height it takes no room above the page. Sticky, so that a toast
+   stands over the middle of the page and not of the window. */
+.region {
+  position: sticky;
+  z-index: 1;
+  top: calc(100dvh - var(--lumio-space-32));
+  height: 0;
+}
+
+.toast {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-12);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--lumio-space-16));
+  min-height: var(--lumio-control-48);
+  padding: var(--lumio-space-12) var(--lumio-space-16);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-inverse);
+  box-shadow: var(--lumio-elevation-raised);
+  color: var(--lumio-color-text-on-inverse);
+  translate: -50%;
+  /* A name can have no place to break. */
+  overflow-wrap: anywhere;
+}
+
+.icon {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+/* Windows takes the background away. */
+@media (forced-colors: active) {
+  .toast {
+    border: 1px solid;
+  }
+}

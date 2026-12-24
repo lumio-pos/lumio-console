@@ -1,0 +1,35 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-16);
+  height: 64px;
+  padding: 0 var(--lumio-space-16);
+}
+
+.row + .row {
+  border-top: 1px solid var(--lumio-color-border-default);
+}
+
+.bar {
+  height: 12px;
+  border-radius: var(--lumio-radius-8);
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.name {
+  width: 220px;
+  margin-right: auto;
+}
+
+.badge {
+  width: 96px;
+  height: 24px;
+}
+
+.date {
+  width: 140px;
+}
+
+.number {
+  width: 100px;
+}

@@ -10,7 +10,9 @@ test("works with the keyboard, from the skip link to the sign-out", async ({
 }) => {
   api.answer("getPlatformSession", ok(session()));
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Halo, Rina" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Belum ada toko" }),
+  ).toBeVisible();
   const entries = await page.evaluate(() => history.length);
 
   await page.keyboard.press(tab);
@@ -56,9 +58,7 @@ for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 700 });
     await page.goto("/");
 
-    await expect(
-      page.getByRole("heading", { name: `Halo, ${longNames.person}` }),
-    ).toBeVisible();
+    await expect(page.getByTitle(longNames.person)).toBeVisible();
     await expect(page.getByRole("button", { name: "Keluar" })).toBeInViewport({
       ratio: 1,
     });

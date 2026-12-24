@@ -1,8 +1,11 @@
 import type {
   ErrorBody,
+  PlatformInvoice,
   PlatformSession,
   PlatformSetup,
   PlatformSetupResult,
+  PlatformTenant,
+  PlatformTenantDetail,
 } from "../src/lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../src/lib/api/request.ts";
 
@@ -12,15 +15,24 @@ export type Answer<Body> = {
   released?: Promise<void>;
 };
 
-export function ok<
-  Result extends PlatformSession | PlatformSetup | PlatformSetupResult | null,
->(result: Result) {
+type Result =
+  | PlatformSession
+  | PlatformSetup
+  | PlatformSetupResult
+  | PlatformTenant[]
+  | PlatformTenantDetail
+  | PlatformInvoice[]
+  | PlatformInvoice
+  | null;
+
+export function ok<R extends Result>(result: R) {
   return {
     status: 200,
     body: {
       success: true as const,
       message: "OK.",
-      meta: {},
+      // A list fits on one page.
+      meta: Array.isArray(result) ? { total: result.length } : {},
       errors: [],
       result,
     },

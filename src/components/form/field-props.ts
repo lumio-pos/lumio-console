@@ -1,14 +1,14 @@
-type FormField = {
+type FormField<Value> = {
   name: string;
   state: {
-    value: string;
+    value: Value;
     meta: { errors: ({ message: string } | undefined)[] };
   };
-  handleChange: (value: string) => void;
+  handleChange: (value: Value) => void;
 };
 
-/** Connects a TextField or PasswordField to its field of TanStack Form. */
-export function fieldProps(field: FormField) {
+/** Connects a TextField, PasswordField or DateField to its field of TanStack Form. */
+export function fieldProps<Value>(field: FormField<Value>) {
   return {
     name: field.name,
     value: field.state.value,

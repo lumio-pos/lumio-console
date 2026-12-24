@@ -15,6 +15,14 @@ The team means the owner and whoever builds the console.
 - **Recommendation:** Assessment: the first option, which keeps no server credential in a public repository. `lumio-web` recommends the same in its T9.
 - **Waits on it:** The release job, the `/release` steps, the web server block of the host and the "Releases" section of [CLAUDE.md](../CLAUDE.md).
 
+### O2. Can the list of shops be filtered by state and sorted by the end of it?
+
+- **Options:**
+  - Both, as the design draws them: "Semua status" beside the search, and the order "Paling cepat berakhir".
+  - Neither. The list has the search and the orders by name and by sign-up.
+- **Recommendation:** Assessment: the first option, because it shows at once which shops stop selling next. The API has neither yet.
+- **Waits on it:** The parameters of `listPlatformTenants` and the toolbar of the list. Until then the console has the second option.
+
 ## The team decides
 
 ### T1. Which Content Security Policy does the console send?

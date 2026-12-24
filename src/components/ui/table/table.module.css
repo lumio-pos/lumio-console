@@ -1,0 +1,104 @@
+.card {
+  position: relative;
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.scroller {
+  overflow-x: auto;
+  /* Inside the border of the card. */
+  border-radius: calc(var(--lumio-radius-12) - 1px);
+}
+
+/* Inside the card, because the next element would cover a part of it. */
+.scroller:focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: calc(-1 * var(--lumio-space-2));
+}
+
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+}
+
+/* Without weight, so that one class of a page can change a cell. */
+:where(.table) :where(th, td) {
+  overflow: hidden;
+  height: 64px;
+  padding: 0 0 0 var(--lumio-space-16);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.table) :where(th, td):last-child {
+  padding-right: var(--lumio-space-16);
+}
+
+.table thead :is(th, td) {
+  height: var(--lumio-control-40);
+  background-color: var(--lumio-color-bg-subtle);
+  color: var(--lumio-color-text-secondary);
+  font: var(--lumio-font-caption);
+}
+
+.table tbody th {
+  font-weight: inherit;
+}
+
+.table tbody tr:not(:last-child) > * {
+  border-bottom: 1px solid var(--lumio-color-border-default);
+}
+
+.table[aria-busy="true"] tbody {
+  color: var(--lumio-color-text-secondary);
+}
+
+/* What a RowLink covers. In Safari a row holds its positioned content only with
+   a transform. */
+.table tbody tr {
+  transform: translate(0);
+}
+
+.rowLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rowLink:hover {
+  text-decoration: underline;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+.rowLink:focus-visible::after {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: calc(-1 * var(--lumio-space-2));
+}
+
+/* Above what a RowLink covers. */
+.table button {
+  position: relative;
+}
+
+.pending {
+  position: absolute;
+  top: var(--lumio-space-48);
+  left: 50%;
+  translate: -50%;
+  padding: var(--lumio-space-8);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-surface);
+  box-shadow: var(--lumio-elevation-raised);
+}

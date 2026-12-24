@@ -10,6 +10,7 @@ import { NoAccessPage } from "../components/layout/no-access-page.tsx";
 import { PageCrashed } from "../components/layout/page-crashed.tsx";
 import { Sidebar } from "../components/layout/sidebar.tsx";
 import { PagePending } from "../components/page-pending.tsx";
+import { ToastProvider } from "../components/ui/toast/toast-provider.tsx";
 import { SessionCheckFailed } from "../features/auth/session-check.tsx";
 import { requireSession, useSession } from "../features/auth/session.ts";
 import { useSignOut } from "../features/auth/use-sign-out.ts";
@@ -59,18 +60,20 @@ function Shell({ session }: { session: PlatformSession }) {
       }
       banner={<FailureBanner error={error} />}
     >
-      {page && !page.canOpen(session) ? (
-        <NoAccessPage name={page.name} home={navigation[0]} />
-      ) : (
-        <CatchBoundary
-          // New at each navigation, also at one to the same page, which loads
-          // code that is missing once more.
-          getResetKey={() => match}
-          errorComponent={PageCrashed}
-        >
-          <Outlet />
-        </CatchBoundary>
-      )}
+      <ToastProvider>
+        {page && !page.canOpen(session) ? (
+          <NoAccessPage name={page.name} home={navigation[0]} />
+        ) : (
+          <CatchBoundary
+            // New at each navigation, also at one to the same page, which loads
+            // code that is missing once more.
+            getResetKey={() => match}
+            errorComponent={PageCrashed}
+          >
+            <Outlet />
+          </CatchBoundary>
+        )}
+      </ToastProvider>
     </AppShell>
   );
 }

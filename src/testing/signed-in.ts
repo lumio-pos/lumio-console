@@ -4,9 +4,9 @@ import { apiServer, ok } from "./api-server.ts";
 import type { renderApp } from "./render-app.tsx";
 import { session } from "./session.ts";
 
-/** The heading of the start page, which only a signed-in person sees. */
+/** The start page as a signed-in person sees it. No test needs a shop on it. */
 export function findStartPage() {
-  return screen.findByRole("heading", { name: /^Halo, / });
+  return screen.findByRole("heading", { name: "Belum ada toko" });
 }
 
 export function findSignInPage() {

@@ -1,37 +1,53 @@
-import { HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import type {
   EmptySuccessBody,
   ErrorBody,
+  PlatformInvoiceBody,
+  PlatformInvoiceListBody,
   PlatformSessionBody,
   PlatformSetupBody,
   PlatformSetupResultBody,
+  PlatformTenantDetailBody,
+  PlatformTenantListBody,
 } from "../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../lib/api/request.ts";
 
 type SuccessBody =
+  | PlatformInvoiceBody
+  | PlatformInvoiceListBody
   | PlatformSessionBody
   | PlatformSetupBody
   | PlatformSetupResultBody
+  | PlatformTenantDetailBody
+  | PlatformTenantListBody
   | EmptySuccessBody;
 
 /** Importing this file starts the server for the tests of the importing file. */
-export const apiServer = setupServer();
+export const apiServer = setupServer(
+  // Every test that opens the start page asks for the shops.
+  http.get("/api/platform/tenants", () => ok([], { total: 0 })),
+  // The page of a shop asks for them too.
+  http.get("/api/platform/invoices", () => ok([], { total: 0 })),
+);
 
 beforeAll(() => apiServer.listen({ onUnhandledFrame: "error" }));
 afterEach(() => apiServer.resetHandlers());
 afterAll(() => apiServer.close());
 
-export function ok(result: SuccessBody["result"]) {
-  const body = {
+/** `meta` is for a list with pages. */
+export function ok(
+  result: SuccessBody["result"],
+  meta: PlatformTenantListBody["meta"] = {},
+) {
+  const envelope = {
     success: true,
     message: "OK.",
-    meta: {},
+    meta,
     errors: [],
-    result,
-  } satisfies SuccessBody;
-  return HttpResponse.json(body);
+  } satisfies Omit<SuccessBody, "result">;
+  return HttpResponse.json({ ...envelope, result });
 }
 
 export function fail(
