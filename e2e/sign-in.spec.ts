@@ -88,7 +88,13 @@ test("a form that a script submits past the app sends nothing and stays", async 
     if (request.isNavigationRequest()) navigations.push(request.url());
   });
   const submitPastApp = () =>
-    page.locator("form").evaluate((form) => (form as HTMLFormElement).submit());
+    page.locator("form").evaluate((form) => {
+      try {
+        (form as HTMLFormElement).submit();
+      } catch {
+        // Firefox throws where the others do nothing. Neither sends the form.
+      }
+    });
 
   await emailField(page).fill(session().email);
   await passwordField(page).fill(password);
