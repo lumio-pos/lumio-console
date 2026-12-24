@@ -16,6 +16,7 @@
 | API client | Orval, which writes fetch functions, TanStack Query hooks and Valibot schemas from `openapi.json` | orval 8.52.0 |
 | Forms and validation | TanStack Form with Valibot schemas | `@tanstack/react-form` 1.33.6, valibot 1.6.0 |
 | Localisation | react-intl | 12.2.3 |
+| QR code | qrcode.react, drawn in the browser | 4.2.0 |
 | Unit and component tests | Vitest, jsdom, Testing Library, MSW for the answers of the API | Vitest 5.1.2, jsdom 31.1.0, `@testing-library/react` 16.3.3, `user-event` 14.6.15, `jest-dom` 8.0.0, msw 3.0.10 |
 | Browser tests | Playwright with axe checks | `@playwright/test` 1.66.0, `@axe-core/playwright` 4.14.1 |
 | Lint, format and type check | `bun lint`, `bun fmt`, `bun check` | bun 1.5.0 |
@@ -25,7 +26,7 @@
 
 The reasons, risks and sources of each layer are in [docs/stack.md of lumio-web at b908448](https://github.com/lumio-pos/lumio-web/blob/b908448/docs/stack.md), except for the differences below. Some of these notes describe parts that the console does not have.
 
-The code was copied from that commit too, except for three parts that come from [b867d33](https://github.com/lumio-pos/lumio-web/tree/b867d33): the title and the neutral tone of `StatusBanner`, the border of a read-only field, and the session that is read again after a refusal.
+The code was copied from that commit too, except for four parts that come from [b867d33](https://github.com/lumio-pos/lumio-web/tree/b867d33): the title and the neutral tone of `StatusBanner`, the border of a read-only field, the session that is read again after a refusal, and `Checkbox`.
 
 ## Differences from lumio-web
 
@@ -37,6 +38,8 @@ The code was copied from that commit too, except for three parts that come from 
 | A page that Back brings out of the memory of the browser always loads again | In `lumio-web` a page without a session stays as it was. Here that page can hold the password for the second page of the sign-in. |
 | A refused read reads the session again too, not only a refused write | A page asks only for what the session allows, so a refusal means that the role has changed, and the page has to close. |
 | The router sets no `defaultPreloadStaleTime` | No page is loaded before somebody opens it, so the setting would do nothing. |
+| `qrcode.react` draws the QR code for the authenticator app | `lumio-web` has no QR code. This one holds a secret, so no outside service may draw it. |
+| The token of the set-up link leaves the address bar | In `lumio-web` the token of a link stays there. Here the link leads on to a page with an address of its own, and the token is only in memory, so after a reload the person opens the link again. |
 | `FailureBanner` is in `src/components`, not in the feature `auth` | The frame and the pages of every feature show it, and one feature cannot import another. |
 | `index.html` has a title, and the root route sets none | Each page puts its own title before it, and the browser takes the first one. |
 | The build writes no font into the stylesheet | In `lumio-web` every browser loads 10.7 kB of unused Cyrillic fonts with it. |

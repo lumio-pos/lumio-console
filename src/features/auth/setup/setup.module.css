@@ -1,0 +1,17 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+}
+
+/* Title/S of the design, which the tokens do not have. */
+.title {
+  margin: 0;
+  font: 600 14px/20px var(--lumio-font-family);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The design draws the label of the only field as a title. */
+.titledField label {
+  font-weight: 600;
+}

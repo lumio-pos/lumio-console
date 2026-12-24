@@ -5,10 +5,16 @@ import type {
   EmptySuccessBody,
   ErrorBody,
   PlatformSessionBody,
+  PlatformSetupBody,
+  PlatformSetupResultBody,
 } from "../lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../lib/api/request.ts";
 
-type SuccessBody = PlatformSessionBody | EmptySuccessBody;
+type SuccessBody =
+  | PlatformSessionBody
+  | PlatformSetupBody
+  | PlatformSetupResultBody
+  | EmptySuccessBody;
 
 /** Importing this file starts the server for the tests of the importing file. */
 export const apiServer = setupServer();

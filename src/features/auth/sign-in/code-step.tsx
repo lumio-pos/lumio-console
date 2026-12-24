@@ -16,7 +16,7 @@ import { CodeField } from "../../../components/ui/code-field/code-field.tsx";
 import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
 import { TextField } from "../../../components/ui/text-field/text-field.tsx";
 import { createPlatformSession } from "../../../lib/api/generated/endpoints.ts";
-import { ApiError } from "../../../lib/api/request.ts";
+import { isError } from "../../../lib/api/request.ts";
 import { useWaitMinutes } from "../../../lib/use-wait-minutes.ts";
 import formStyles from "../components/auth-form.module.css";
 import { AuthHeading } from "../components/auth-heading.tsx";
@@ -167,8 +167,7 @@ export function CodeStep({
         onFailure(error as Error);
         // A code of the app has run out by the next try, and the full field takes
         // no new digit. Only a refusal can use up a recovery code.
-        const isRefusal =
-          error instanceof ApiError && error.hasCode("E-700001");
+        const isRefusal = isError(error, "E-700001");
         if (!isRecoveryCode || isRefusal) formApi.reset();
         // The button had the focus, and a wait disables it.
         codeRef.current?.focus();
@@ -205,7 +204,7 @@ export function CodeStep({
     onBack();
   }
 
-  const isRefused = failure instanceof ApiError && failure.hasCode("E-700001");
+  const isRefused = isError(failure, "E-700001");
   const [shown, other] = isRecoveryCode
     ? [recoveryCodeMessages, appCodeMessages]
     : [appCodeMessages, recoveryCodeMessages];

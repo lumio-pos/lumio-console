@@ -13,6 +13,8 @@ const operations = {
   getPlatformSession: "GET /api/platform/auth/get-session",
   createPlatformSession: "POST /api/platform/auth/sign-in",
   deletePlatformSession: "POST /api/platform/auth/sign-out",
+  startPlatformSetup: "POST /api/platform/auth/setup/start",
+  completePlatformSetup: "POST /api/platform/auth/setup",
 } as const;
 
 type Operation = keyof typeof operations;
