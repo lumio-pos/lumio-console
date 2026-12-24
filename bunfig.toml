@@ -24,6 +24,9 @@ denyWarnings = true
     { target = "./src/features/invoices", from = "./src/features", except = [
       "./invoices",
     ] },
+    { target = "./src/features/log", from = "./src/features", except = [
+      "./log",
+    ] },
     { target = "./src/features/shops", from = "./src/features", except = [
       "./shops",
     ] },

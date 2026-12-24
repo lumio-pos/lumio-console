@@ -1,5 +1,7 @@
 import type {
   ErrorBody,
+  PlatformAuditActor,
+  PlatformAuditEntry,
   PlatformInvoice,
   PlatformSession,
   PlatformSetup,
@@ -23,16 +25,25 @@ type Result =
   | PlatformTenantDetail
   | PlatformInvoice[]
   | PlatformInvoice
+  | PlatformAuditEntry[]
+  | PlatformAuditActor[]
   | null;
 
-export function ok<R extends Result>(result: R) {
+/** A list fits on one page unless `meta` says something else. */
+export function ok<R extends Result>(
+  result: R,
+  meta: {
+    total?: number;
+    hasMore?: boolean;
+    nextCursor?: string;
+  } = Array.isArray(result) ? { total: result.length } : {},
+) {
   return {
     status: 200,
     body: {
       success: true as const,
       message: "OK.",
-      // A list fits on one page.
-      meta: Array.isArray(result) ? { total: result.length } : {},
+      meta,
       errors: [],
       result,
     },

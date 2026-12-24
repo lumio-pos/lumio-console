@@ -4,6 +4,8 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 import type {
   EmptySuccessBody,
   ErrorBody,
+  PlatformAuditActorListBody,
+  PlatformAuditEntryListBody,
   PlatformInvoiceBody,
   PlatformInvoiceListBody,
   PlatformSessionBody,
@@ -15,6 +17,8 @@ import type {
 import type { ErrorCode } from "../lib/api/request.ts";
 
 type SuccessBody =
+  | PlatformAuditActorListBody
+  | PlatformAuditEntryListBody
   | PlatformInvoiceBody
   | PlatformInvoiceListBody
   | PlatformSessionBody

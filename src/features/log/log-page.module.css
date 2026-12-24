@@ -1,0 +1,6 @@
+.failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lumio-space-12);
+}

@@ -100,7 +100,7 @@ export function Sidebar({
 }
 
 /** Of the first and the last word. */
-function initials(name: string): string {
+export function initials(name: string): string {
   const words = name.split(" ");
   const ends = words.length > 1 ? [words[0], words[words.length - 1]] : words;
   return ends

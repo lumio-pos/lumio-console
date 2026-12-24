@@ -9,7 +9,7 @@ import emptyCustomers from "../../assets/empty-customers.svg";
 import emptySearch from "../../assets/empty-search.svg";
 import { LastPageRedirect } from "../../components/last-page-redirect.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
-import { Page } from "../../components/layout/page.tsx";
+import { focusContent, Page } from "../../components/layout/page.tsx";
 import { StateCard } from "../../components/layout/state-card.tsx";
 import { RowCount, Toolbar } from "../../components/layout/toolbar.tsx";
 import { LoadedContent } from "../../components/loaded-content.tsx";
@@ -193,7 +193,7 @@ function NoShopFound({ search, onClear }: NoShopFoundProps) {
           size="small"
           onPress={() => {
             // The pressed button goes away with this card.
-            document.getElementById("content")?.focus({ preventScroll: true });
+            focusContent();
             onClear();
           }}
         >

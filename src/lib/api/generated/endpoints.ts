@@ -23,12 +23,15 @@ import type {
   EmptySuccessBody,
   ErrorBody,
   InternalResponse,
+  ListPlatformAuditActorsParams,
   ListPlatformAuditEntriesParams,
   ListPlatformInvoicesParams,
   ListPlatformRolesParams,
+  ListPlatformStaffParams,
   ListPlatformTenantsParams,
   NotSignedInResponse,
   PayloadTooLargeResponse,
+  PlatformAuditActorListBody,
   PlatformAuditEntryListBody,
   PlatformInvoiceBody,
   PlatformInvoiceListBody,
@@ -43,6 +46,10 @@ import type {
   PlatformSetupComplete,
   PlatformSetupResultBody,
   PlatformSetupStart,
+  PlatformStaffBody,
+  PlatformStaffCreate,
+  PlatformStaffListBody,
+  PlatformStaffUpdate,
   PlatformTenantDetailBody,
   PlatformTenantListBody,
   RateLimitedOrBusyResponse,
@@ -109,6 +116,233 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getListPlatformAuditActorsUrl = (
+  params?: ListPlatformAuditActorsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/platform/audit-actors?${stringifiedParams}`
+    : `/api/platform/audit-actors`;
+};
+
+/**
+ * Returns one page of the accounts that have an entry in the log, by name ignoring letter case and then by `staffId`. It gives the values for the filter by person of `listPlatformAuditEntries` and needs the same permissions, `audit.view` and `invoices.view` together. A removed account is listed for as long as the log holds an entry of it. An entry without an account, such as the one of a server command, adds nobody.
+ * @summary List who is in the log of Lumio staff
+ */
+export const listPlatformAuditActors = async (
+  params?: ListPlatformAuditActorsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformAuditActorListBody> => {
+  return request<PlatformAuditActorListBody>(
+    getListPlatformAuditActorsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListPlatformAuditActorsQueryKey = (
+  params?: ListPlatformAuditActorsParams,
+) => {
+  return [`/api/platform/audit-actors`, ...(params ? [params] : [])] as const;
+};
+
+export const getListPlatformAuditActorsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlatformAuditActors>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformAuditActorsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformAuditActors>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPlatformAuditActorsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPlatformAuditActors>>
+  > = ({ signal }) =>
+    listPlatformAuditActors(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlatformAuditActors>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListPlatformAuditActorsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlatformAuditActors>>
+>;
+export type ListPlatformAuditActorsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the accounts that have an entry in the log, by name ignoring letter case and then by `staffId`. It gives the values for the filter by person of `listPlatformAuditEntries` and needs the same permissions, `audit.view` and `invoices.view` together. A removed account is listed for as long as the log holds an entry of it. An entry without an account, such as the one of a server command, adds nobody.
+ * @summary List who is in the log of Lumio staff
+ */
+export function useListPlatformAuditActors<
+  TData = Awaited<ReturnType<typeof listPlatformAuditActors>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListPlatformAuditActorsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformAuditActors>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformAuditActors>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformAuditActors>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the accounts that have an entry in the log, by name ignoring letter case and then by `staffId`. It gives the values for the filter by person of `listPlatformAuditEntries` and needs the same permissions, `audit.view` and `invoices.view` together. A removed account is listed for as long as the log holds an entry of it. An entry without an account, such as the one of a server command, adds nobody.
+ * @summary List who is in the log of Lumio staff
+ */
+export function useListPlatformAuditActors<
+  TData = Awaited<ReturnType<typeof listPlatformAuditActors>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformAuditActorsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformAuditActors>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformAuditActors>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformAuditActors>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the accounts that have an entry in the log, by name ignoring letter case and then by `staffId`. It gives the values for the filter by person of `listPlatformAuditEntries` and needs the same permissions, `audit.view` and `invoices.view` together. A removed account is listed for as long as the log holds an entry of it. An entry without an account, such as the one of a server command, adds nobody.
+ * @summary List who is in the log of Lumio staff
+ */
+export function useListPlatformAuditActors<
+  TData = Awaited<ReturnType<typeof listPlatformAuditActors>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformAuditActorsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformAuditActors>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the accounts that have an entry in the log, by name ignoring letter case and then by `staffId`. It gives the values for the filter by person of `listPlatformAuditEntries` and needs the same permissions, `audit.view` and `invoices.view` together. A removed account is listed for as long as the log holds an entry of it. An entry without an account, such as the one of a server command, adds nobody.
+ * @summary List who is in the log of Lumio staff
+ */
+export function useListPlatformAuditActors<
+  TData = Awaited<ReturnType<typeof listPlatformAuditActors>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformAuditActorsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformAuditActors>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListPlatformAuditActorsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getListPlatformAuditEntriesUrl = (
   params?: ListPlatformAuditEntriesParams,
 ) => {
@@ -128,7 +362,7 @@ export const getListPlatformAuditEntriesUrl = (
 };
 
 /**
- * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the log of Lumio staff
  */
 export const listPlatformAuditEntries = async (
@@ -199,7 +433,7 @@ export type ListPlatformAuditEntriesQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the log of Lumio staff
  */
 export function useListPlatformAuditEntries<
@@ -235,7 +469,7 @@ export function useListPlatformAuditEntries<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the log of Lumio staff
  */
 export function useListPlatformAuditEntries<
@@ -271,7 +505,7 @@ export function useListPlatformAuditEntries<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the log of Lumio staff
  */
 export function useListPlatformAuditEntries<
@@ -299,7 +533,7 @@ export function useListPlatformAuditEntries<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the log of Lumio staff
  */
 export function useListPlatformAuditEntries<
@@ -515,6 +749,113 @@ export function useGetPlatformSession<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getDeletePlatformSessionUrl = () => {
+  return `/api/platform/auth/sign-out`;
+};
+
+/**
+ * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
+ * @summary Sign out of the console
+ */
+export const deletePlatformSession = async (
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getDeletePlatformSessionUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getDeletePlatformSessionMutationKey = () =>
+  ["deletePlatformSession"] as const;
+
+export const getDeletePlatformSessionMutationOptions = <
+  TError = ErrorType<
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePlatformSession>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePlatformSession>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getDeletePlatformSessionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePlatformSession>>,
+    void
+  > = () => {
+    return deletePlatformSession(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePlatformSessionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePlatformSession>>
+>;
+
+export type DeletePlatformSessionMutationError = ErrorType<
+  | NotSignedInResponse
+  | CrossSiteRequestResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
+ * @summary Sign out of the console
+ */
+export const useDeletePlatformSession = <
+  TError = ErrorType<
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deletePlatformSession>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deletePlatformSession>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getDeletePlatformSessionMutationOptions(options),
+    queryClient,
+  );
+};
 
 export const getCompletePlatformSetupUrl = () => {
   return `/api/platform/auth/setup`;
@@ -882,113 +1223,6 @@ export const useCreatePlatformSession = <
 > => {
   return useMutation(
     getCreatePlatformSessionMutationOptions(options),
-    queryClient,
-  );
-};
-
-export const getDeletePlatformSessionUrl = () => {
-  return `/api/platform/auth/sign-out`;
-};
-
-/**
- * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
- * @summary Sign out of the console
- */
-export const deletePlatformSession = async (
-  options?: Parameters<typeof request>[1],
-): Promise<EmptySuccessBody> => {
-  return request<EmptySuccessBody>(getDeletePlatformSessionUrl(), {
-    ...options,
-    method: "POST",
-  });
-};
-
-export const getDeletePlatformSessionMutationKey = () =>
-  ["deletePlatformSession"] as const;
-
-export const getDeletePlatformSessionMutationOptions = <
-  TError = ErrorType<
-    | NotSignedInResponse
-    | CrossSiteRequestResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deletePlatformSession>>,
-    TError,
-    void,
-    TContext
-  >;
-  request?: SecondParameter<typeof request>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deletePlatformSession>>,
-  TError,
-  void,
-  TContext
-> => {
-  const mutationKey = getDeletePlatformSessionMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deletePlatformSession>>,
-    void
-  > = () => {
-    return deletePlatformSession(requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeletePlatformSessionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deletePlatformSession>>
->;
-
-export type DeletePlatformSessionMutationError = ErrorType<
-  | NotSignedInResponse
-  | CrossSiteRequestResponse
-  | InternalResponse
-  | DatabaseUnavailableResponse
->;
-
-/**
- * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
- * @summary Sign out of the console
- */
-export const useDeletePlatformSession = <
-  TError = ErrorType<
-    | NotSignedInResponse
-    | CrossSiteRequestResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deletePlatformSession>>,
-      TError,
-      void,
-      TContext
-    >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deletePlatformSession>>,
-  TError,
-  void,
-  TContext
-> => {
-  return useMutation(
-    getDeletePlatformSessionMutationOptions(options),
     queryClient,
   );
 };
@@ -1563,6 +1797,693 @@ export const useUpdatePlatformRole = <
 > => {
   return useMutation(
     getUpdatePlatformRoleMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListPlatformStaffUrl = (params?: ListPlatformStaffParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/platform/staff?${stringifiedParams}`
+    : `/api/platform/staff`;
+};
+
+/**
+ * Returns one page of the staff members by name, ignoring letter case, and then by `id`. It needs the Owner role. `roleId` keeps those with one role, which shows who holds a role that cannot be deleted.
+ * @summary List the Lumio staff
+ */
+export const listPlatformStaff = async (
+  params?: ListPlatformStaffParams,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformStaffListBody> => {
+  return request<PlatformStaffListBody>(getListPlatformStaffUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPlatformStaffQueryKey = (
+  params?: ListPlatformStaffParams,
+) => {
+  return [`/api/platform/staff`, ...(params ? [params] : [])] as const;
+};
+
+export const getListPlatformStaffQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlatformStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformStaffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformStaff>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPlatformStaffQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPlatformStaff>>
+  > = ({ signal }) => listPlatformStaff(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlatformStaff>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListPlatformStaffQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlatformStaff>>
+>;
+export type ListPlatformStaffQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the staff members by name, ignoring letter case, and then by `id`. It needs the Owner role. `roleId` keeps those with one role, which shows who holds a role that cannot be deleted.
+ * @summary List the Lumio staff
+ */
+export function useListPlatformStaff<
+  TData = Awaited<ReturnType<typeof listPlatformStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListPlatformStaffParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformStaff>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformStaff>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformStaff>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the staff members by name, ignoring letter case, and then by `id`. It needs the Owner role. `roleId` keeps those with one role, which shows who holds a role that cannot be deleted.
+ * @summary List the Lumio staff
+ */
+export function useListPlatformStaff<
+  TData = Awaited<ReturnType<typeof listPlatformStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformStaffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformStaff>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformStaff>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformStaff>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the staff members by name, ignoring letter case, and then by `id`. It needs the Owner role. `roleId` keeps those with one role, which shows who holds a role that cannot be deleted.
+ * @summary List the Lumio staff
+ */
+export function useListPlatformStaff<
+  TData = Awaited<ReturnType<typeof listPlatformStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformStaffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformStaff>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the staff members by name, ignoring letter case, and then by `id`. It needs the Owner role. `roleId` keeps those with one role, which shows who holds a role that cannot be deleted.
+ * @summary List the Lumio staff
+ */
+export function useListPlatformStaff<
+  TData = Awaited<ReturnType<typeof listPlatformStaff>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformStaffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformStaff>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListPlatformStaffQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreatePlatformStaffUrl = () => {
+  return `/api/platform/staff`;
+};
+
+/**
+ * Creates a staff member with the `id` the client made and emails them a set-up link, which works once and for 24 hours. It needs the Owner role. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: `createPlatformSetupLink` sends another. A `roleId` that is no role answers 400 `E-100005` on `roleId`. An `email` that another staff member has answers 409 `E-700006`. A tenant account with the same email does not matter. A repeat of the same `id` with the same values answers 200 with the stored staff member and sends no email, and the same `id` with other values answers 409 `E-100009`. The write is recorded in the log as `staff.create`.
+ * @summary Invite a person to the Lumio staff
+ */
+export const createPlatformStaff = async (
+  platformStaffCreate: PlatformStaffCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformStaffBody> => {
+  return request<PlatformStaffBody>(getCreatePlatformStaffUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(platformStaffCreate),
+  });
+};
+
+export const getCreatePlatformStaffMutationKey = () =>
+  ["createPlatformStaff"] as const;
+
+export const getCreatePlatformStaffMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPlatformStaff>>,
+    TError,
+    CreatePlatformStaffMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPlatformStaff>>,
+  TError,
+  CreatePlatformStaffMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreatePlatformStaffMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPlatformStaff>>,
+    CreatePlatformStaffMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createPlatformStaff(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePlatformStaffMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPlatformStaff>>
+>;
+export type CreatePlatformStaffMutationBody = PlatformStaffCreate;
+export type CreatePlatformStaffMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreatePlatformStaffMutationVariables = {
+  data: PlatformStaffCreate;
+};
+
+/**
+ * Creates a staff member with the `id` the client made and emails them a set-up link, which works once and for 24 hours. It needs the Owner role. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: `createPlatformSetupLink` sends another. A `roleId` that is no role answers 400 `E-100005` on `roleId`. An `email` that another staff member has answers 409 `E-700006`. A tenant account with the same email does not matter. A repeat of the same `id` with the same values answers 200 with the stored staff member and sends no email, and the same `id` with other values answers 409 `E-100009`. The write is recorded in the log as `staff.create`.
+ * @summary Invite a person to the Lumio staff
+ */
+export const useCreatePlatformStaff = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createPlatformStaff>>,
+      TError,
+      CreatePlatformStaffMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createPlatformStaff>>,
+  TError,
+  CreatePlatformStaffMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreatePlatformStaffMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getDeletePlatformStaffUrl = (staffId: string) => {
+  return `/api/platform/staff/${staffId}`;
+};
+
+/**
+ * Deletes the account with its password, second factor, recovery codes, set-up link and sessions, so the next request of the person answers 401 `E-110006`. It needs the Owner role. The last Owner who has finished the set-up answers 409 `E-700005`, and any other Owner can remove themself. The log keeps the name and the id. The same email can be invited again and is then a new account. The write is recorded in the log as `staff.delete`.
+ * @summary Remove a person from the Lumio staff
+ */
+export const deletePlatformStaff = async (
+  staffId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getDeletePlatformStaffUrl(staffId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeletePlatformStaffMutationKey = () =>
+  ["deletePlatformStaff"] as const;
+
+export const getDeletePlatformStaffMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePlatformStaff>>,
+    TError,
+    DeletePlatformStaffMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePlatformStaff>>,
+  TError,
+  DeletePlatformStaffMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeletePlatformStaffMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePlatformStaff>>,
+    DeletePlatformStaffMutationVariables
+  > = (props) => {
+    const { staffId } = props ?? {};
+
+    return deletePlatformStaff(staffId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePlatformStaffMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePlatformStaff>>
+>;
+
+export type DeletePlatformStaffMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type DeletePlatformStaffMutationVariables = { staffId: string };
+
+/**
+ * Deletes the account with its password, second factor, recovery codes, set-up link and sessions, so the next request of the person answers 401 `E-110006`. It needs the Owner role. The last Owner who has finished the set-up answers 409 `E-700005`, and any other Owner can remove themself. The log keeps the name and the id. The same email can be invited again and is then a new account. The write is recorded in the log as `staff.delete`.
+ * @summary Remove a person from the Lumio staff
+ */
+export const useDeletePlatformStaff = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deletePlatformStaff>>,
+      TError,
+      DeletePlatformStaffMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deletePlatformStaff>>,
+  TError,
+  DeletePlatformStaffMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeletePlatformStaffMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getUpdatePlatformStaffUrl = (staffId: string) => {
+  return `/api/platform/staff/${staffId}`;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs the Owner role. A new role applies at the next request of the person, who stays signed in. A `roleId` that is no role answers 400 `E-100005` on `roleId`. Taking the Owner role from the last Owner who has finished the set-up answers 409 `E-700005`. The email never changes: another address is another staff member. A body that changes nothing writes nothing and records nothing. The write is recorded in the log as `staff.update`, with the changed fields only.
+ * @summary Change the name or the role of a member of the Lumio staff
+ */
+export const updatePlatformStaff = async (
+  staffId: string,
+  platformStaffUpdate: PlatformStaffUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformStaffBody> => {
+  return request<PlatformStaffBody>(getUpdatePlatformStaffUrl(staffId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(platformStaffUpdate),
+  });
+};
+
+export const getUpdatePlatformStaffMutationKey = () =>
+  ["updatePlatformStaff"] as const;
+
+export const getUpdatePlatformStaffMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updatePlatformStaff>>,
+    TError,
+    UpdatePlatformStaffMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updatePlatformStaff>>,
+  TError,
+  UpdatePlatformStaffMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdatePlatformStaffMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updatePlatformStaff>>,
+    UpdatePlatformStaffMutationVariables
+  > = (props) => {
+    const { staffId, data } = props ?? {};
+
+    return updatePlatformStaff(staffId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdatePlatformStaffMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updatePlatformStaff>>
+>;
+export type UpdatePlatformStaffMutationBody = PlatformStaffUpdate;
+export type UpdatePlatformStaffMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdatePlatformStaffMutationVariables = {
+  staffId: string;
+  data: PlatformStaffUpdate;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs the Owner role. A new role applies at the next request of the person, who stays signed in. A `roleId` that is no role answers 400 `E-100005` on `roleId`. Taking the Owner role from the last Owner who has finished the set-up answers 409 `E-700005`. The email never changes: another address is another staff member. A body that changes nothing writes nothing and records nothing. The write is recorded in the log as `staff.update`, with the changed fields only.
+ * @summary Change the name or the role of a member of the Lumio staff
+ */
+export const useUpdatePlatformStaff = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updatePlatformStaff>>,
+      TError,
+      UpdatePlatformStaffMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updatePlatformStaff>>,
+  TError,
+  UpdatePlatformStaffMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdatePlatformStaffMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getCreatePlatformSetupLinkUrl = (staffId: string) => {
+  return `/api/platform/staff/${staffId}/setup-link`;
+};
+
+/**
+ * Emails the person a new set-up link, which works once and for 24 hours. It is for an invitation that ended, a lost password and a lost phone. It needs the Owner role. The access of the person ends at once, and not when the link is used: the sessions, the password, the second factor, the recovery codes, a lock and the link before this one. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: call this again. At most 30 set-up links an hour go out for the whole service, those of `createPlatformStaff` included. Over that the access ends and the answer is 200 all the same, but no email goes out, so call this again when the hour is over. The last Owner who has finished the set-up answers 409 `E-700005`, because nobody would be left to send another link. The write is recorded in the log as `staff.send_setup_link`.
+ * @summary Send a member of the Lumio staff a new set-up link
+ */
+export const createPlatformSetupLink = async (
+  staffId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformStaffBody> => {
+  return request<PlatformStaffBody>(getCreatePlatformSetupLinkUrl(staffId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getCreatePlatformSetupLinkMutationKey = () =>
+  ["createPlatformSetupLink"] as const;
+
+export const getCreatePlatformSetupLinkMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPlatformSetupLink>>,
+    TError,
+    CreatePlatformSetupLinkMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPlatformSetupLink>>,
+  TError,
+  CreatePlatformSetupLinkMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreatePlatformSetupLinkMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPlatformSetupLink>>,
+    CreatePlatformSetupLinkMutationVariables
+  > = (props) => {
+    const { staffId } = props ?? {};
+
+    return createPlatformSetupLink(staffId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePlatformSetupLinkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPlatformSetupLink>>
+>;
+
+export type CreatePlatformSetupLinkMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreatePlatformSetupLinkMutationVariables = { staffId: string };
+
+/**
+ * Emails the person a new set-up link, which works once and for 24 hours. It is for an invitation that ended, a lost password and a lost phone. It needs the Owner role. The access of the person ends at once, and not when the link is used: the sessions, the password, the second factor, the recovery codes, a lock and the link before this one. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: call this again. At most 30 set-up links an hour go out for the whole service, those of `createPlatformStaff` included. Over that the access ends and the answer is 200 all the same, but no email goes out, so call this again when the hour is over. The last Owner who has finished the set-up answers 409 `E-700005`, because nobody would be left to send another link. The write is recorded in the log as `staff.send_setup_link`.
+ * @summary Send a member of the Lumio staff a new set-up link
+ */
+export const useCreatePlatformSetupLink = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createPlatformSetupLink>>,
+      TError,
+      CreatePlatformSetupLinkMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createPlatformSetupLink>>,
+  TError,
+  CreatePlatformSetupLinkMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreatePlatformSetupLinkMutationOptions(options),
     queryClient,
   );
 };

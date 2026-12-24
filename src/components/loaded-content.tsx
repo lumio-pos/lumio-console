@@ -18,7 +18,10 @@ const messages = defineMessages({
 });
 
 type LoadedContentProps<Data> = {
-  query: UseQueryResult<Data, ApiError>;
+  query: Pick<
+    UseQueryResult<Data, ApiError>,
+    "data" | "error" | "isFetching" | "refetch"
+  >;
   /** Says what is missing: "Daftar toko belum bisa dibuka". */
   failureTitle: string;
   /** Holds the place until the first answer. */

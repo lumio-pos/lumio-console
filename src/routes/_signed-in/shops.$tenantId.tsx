@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import * as v from "valibot";
 import { useSession } from "../../features/auth/session.ts";
 import { ShopInvoices } from "../../features/invoices/shop-invoices.tsx";
+import { canReadLog } from "../../features/log/can-read-log.ts";
+import { ShopLogLink } from "../../features/log/shop-log-link.tsx";
 import { ShopPage } from "../../features/shops/shop-page.tsx";
 import { getGetPlatformTenantQueryOptions } from "../../lib/api/generated/endpoints.ts";
 
@@ -21,10 +23,14 @@ export const Route = createFileRoute("/_signed-in/shops/$tenantId")({
 
 function ShopRoute() {
   const { tenantId } = Route.useParams();
-  const permissions = useSession()?.permissions ?? [];
+  const session = useSession();
+  const permissions = session?.permissions ?? [];
   return (
     <ShopPage
       tenantId={tenantId}
+      action={
+        session && canReadLog(session) && <ShopLogLink tenantId={tenantId} />
+      }
       invoices={
         <ShopInvoices
           tenantId={tenantId}
