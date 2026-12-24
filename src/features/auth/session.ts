@@ -102,9 +102,12 @@ export function useSession(): PlatformSession | undefined {
 }
 
 /** Opens the page that led to the sign-in, or else the start page. */
-export function leaveSignIn(router: RegisteredRouter): Promise<void> {
-  const { returnTo = "/" } = router.state.location.state;
-  return router.navigate({ href: returnTo, replace: true });
+export async function leaveSignIn(router: RegisteredRouter): Promise<void> {
+  const { pathname, state } = router.state.location;
+  // The person went Back. That page opens by itself, and until then the sign-in
+  // can still be in sight.
+  if (!pathname.startsWith("/sign-in")) return;
+  await router.navigate({ href: state.returnTo ?? "/", replace: true });
 }
 
 /** Reads the session beside the sign-in page and leaves it when there is one. */

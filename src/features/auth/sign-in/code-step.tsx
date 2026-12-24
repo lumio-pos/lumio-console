@@ -152,8 +152,6 @@ export function CodeStep({
           ...value,
         });
         startSession(queryClient, result);
-        // Left with the Back button while the request was open.
-        if (formRef.current === null) return;
         await leaveSignIn(router);
       } catch (error) {
         onFailure(error as Error);

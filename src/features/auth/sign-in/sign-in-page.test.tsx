@@ -317,6 +317,23 @@ test("an answer after the person left the page signs in there, without the data 
   expect(router.state.location.pathname).toBe("/tidak-ada");
 });
 
+test("Back while the sign-in is sent opens the page there, not the start page", async () => {
+  const { user, router } = await openCodePage();
+  await enter(user, "482913");
+  // The guard of the page still asks, so this page stays in sight.
+  apiServer.use(http.get(SESSION, () => new Promise<Response>(() => {})));
+  router.history.push("/tidak-ada");
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/tidak-ada"),
+  );
+  expect(appCode()).toBeInTheDocument();
+
+  await answer(ok(session()));
+
+  expect(await screen.findByText("Rina")).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/tidak-ada");
+});
+
 test("a new account signs in after the set-up, also where somebody else is signed in", async () => {
   apiServer.use(http.get(SESSION, () => ok(session({ name: "Budi" }))));
   const { user, router, queryClient } = renderApp("/tidak-ada");
