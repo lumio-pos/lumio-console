@@ -1,4 +1,5 @@
-import { createRootRoute, Link } from "@tanstack/react-router";
+import type { QueryClient } from "@tanstack/react-query";
+import { createRootRouteWithContext, Link } from "@tanstack/react-router";
 import { defineMessages, FormattedMessage } from "react-intl";
 import styles from "./__root.module.css";
 
@@ -26,7 +27,10 @@ const messages = defineMessages({
   },
 });
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{
+  queryClient: QueryClient;
+}>()({
+  // For an address that cannot be decoded, like /50%. No route matches it.
   notFoundComponent: NotFoundPage,
   errorComponent: ErrorPage,
 });

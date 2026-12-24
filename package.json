@@ -8,16 +8,20 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "gen:api": "orval && bun fmt src/lib/api/generated",
     "test:e2e": "bun run build && playwright test -c e2e"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "5.3.1",
+    "@phosphor-icons/react": "2.1.10",
+    "@tanstack/react-form": "1.33.6",
     "@tanstack/react-query": "5.108.7",
     "@tanstack/react-router": "1.171.0",
     "react": "19.3.1",
     "react-aria-components": "1.23.0",
     "react-dom": "19.3.1",
-    "react-intl": "12.2.3"
+    "react-intl": "12.2.3",
+    "valibot": "1.6.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -31,6 +35,8 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "jsdom": "31.1.0",
+    "msw": "3.0.10",
+    "orval": "8.52.0",
     "typescript": "7.1.2",
     "vite": "8.4.4",
     "vitest": "5.1.2"

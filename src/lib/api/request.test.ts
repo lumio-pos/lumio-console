@@ -1,0 +1,148 @@
+import { delay, http, HttpResponse } from "msw";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { hold } from "../../testing/hold.ts";
+import { session } from "../../testing/session.ts";
+import {
+  createPlatformSession,
+  deletePlatformSession,
+  getPlatformSession,
+} from "./generated/endpoints.ts";
+import {
+  ApiTimeoutError,
+  forgetCsrfToken,
+  setSessionEndedHandler,
+} from "./request.ts";
+
+const SIGN_IN = "/api/platform/auth/sign-in";
+const SESSION = "/api/platform/auth/get-session";
+const SIGN_OUT = "/api/platform/auth/sign-out";
+
+const tokenA = "a".repeat(64);
+const tokenB = "b".repeat(64);
+
+const sessionEnded = vi.fn();
+
+beforeEach(() => {
+  setSessionEndedHandler(sessionEnded);
+});
+afterEach(() => {
+  forgetCsrfToken();
+  vi.useRealTimers();
+});
+
+async function signIn(csrfToken: string) {
+  apiServer.use(
+    http.post(SIGN_IN, () => ok(session({ csrfToken })), { once: true }),
+  );
+  await createPlatformSession({
+    email: "rina@example.com",
+    password: "teh-manis-sore",
+    code: "482913",
+  });
+}
+
+/** Answers the next read of the session only when the test calls the result. */
+function holdSession(answer: () => Response) {
+  const { released, release } = hold();
+  apiServer.use(
+    http.get(
+      SESSION,
+      async () => {
+        await released;
+        return answer();
+      },
+      { once: true },
+    ),
+  );
+  return release;
+}
+
+/** Answers sign-out and resolves to the CSRF header the request carried. */
+async function sentCsrfToken() {
+  let header: string | null = null;
+  apiServer.use(
+    http.post(
+      SIGN_OUT,
+      ({ request }) => {
+        header = request.headers.get("x-csrf-token");
+        return ok(null);
+      },
+      { once: true },
+    ),
+  );
+  await deletePlatformSession();
+  return header;
+}
+
+test("a write carries the CSRF token of the current session", async () => {
+  apiServer.use(http.get(SESSION, () => ok(session({ csrfToken: tokenB }))));
+
+  await signIn(tokenA);
+  expect(await sentCsrfToken()).toBe(tokenA);
+  await getPlatformSession();
+  expect(await sentCsrfToken()).toBe(tokenB);
+  forgetCsrfToken();
+  expect(await sentCsrfToken()).toBeNull();
+});
+
+test("two parallel answers end the session once", async () => {
+  await signIn(tokenA);
+  apiServer.use(http.get(SESSION, () => fail(401, "E-110006")));
+
+  await Promise.allSettled([getPlatformSession(), getPlatformSession()]);
+
+  expect(sessionEnded).toHaveBeenCalledOnce();
+  expect(await sentCsrfToken()).toBeNull();
+});
+
+test("a late answer of an old session does not end the new one", async () => {
+  await signIn(tokenA);
+  const answer = holdSession(() => fail(401, "E-110006"));
+  const late = getPlatformSession();
+  await signIn(tokenB);
+
+  answer();
+  await expect(late).rejects.toThrow();
+
+  expect(sessionEnded).not.toHaveBeenCalled();
+  expect(await sentCsrfToken()).toBe(tokenB);
+});
+
+test("a late session answer does not replace the token of a newer sign-in", async () => {
+  await signIn(tokenA);
+  const answer = holdSession(() => ok(session({ csrfToken: tokenA })));
+  const late = getPlatformSession();
+  await signIn(tokenB);
+
+  answer();
+  await late;
+
+  expect(await sentCsrfToken()).toBe(tokenB);
+});
+
+test.each([503, 200])(
+  "a page that is not from the API is a failure with status %i too",
+  async (status) => {
+    apiServer.use(
+      http.get(SESSION, () => HttpResponse.html("<h1>Proxy</h1>", { status })),
+    );
+
+    await expect(getPlatformSession()).rejects.toMatchObject({
+      name: "ApiError",
+      status,
+      errors: [],
+    });
+  },
+);
+
+test("30 seconds without an answer count as no connection", async () => {
+  vi.useFakeTimers();
+  apiServer.use(http.get(SESSION, () => delay("infinite")));
+  const failure =
+    expect(getPlatformSession()).rejects.toBeInstanceOf(ApiTimeoutError);
+
+  await vi.advanceTimersByTimeAsync(30_000);
+
+  await failure;
+});

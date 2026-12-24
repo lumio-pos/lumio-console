@@ -1,19 +1,19 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { session } from "../src/testing/session.ts";
+import { ok } from "./answers.ts";
+import { expect, test } from "./test.ts";
 
-async function checkAccessibility(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(violations).toEqual([]);
-}
+const greeting = { name: "Halo, Rina" };
 
-test("opens the start page without errors", async ({ page, baseURL }) => {
+test.beforeEach(({ api }) => {
+  api.answer("getPlatformSession", ok(session()));
+});
+
+test("opens the start page without errors", async ({
+  page,
+  baseURL,
+  checkPage,
+}) => {
   const problems: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") problems.push(`console: ${message.text()}`);
-  });
-  page.on("pageerror", (error) => problems.push(`exception: ${error.message}`));
   page.on("request", (request) => {
     if (new URL(request.url()).origin !== baseURL)
       problems.push(`other origin: ${request.url()}`);
@@ -27,22 +27,21 @@ test("opens the start page without errors", async ({ page, baseURL }) => {
   });
 
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Lumio Console" }),
-  ).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole("heading", greeting)).toBeVisible();
+  await expect(page).toHaveTitle("Beranda · Lumio Console");
 
-  await checkAccessibility(page);
+  await checkPage();
   expect(problems).toEqual([]);
 });
 
 test("a page that the server does not send shows the error page, whose button loads it", async ({
   page,
+  checkPage,
 }) => {
   await page.goto("/tidak-ada");
   const link = page.getByRole("link", { name: "Ke halaman utama" });
   await expect(link).toBeVisible();
-  await checkAccessibility(page);
+  await checkPage();
   await page.route("**/*", (route) => route.abort());
 
   await link.click();
@@ -50,13 +49,11 @@ test("a page that the server does not send shows the error page, whose button lo
   await expect(
     page.getByRole("heading", { name: "Ada yang tidak beres" }),
   ).toBeVisible();
-  await checkAccessibility(page);
+  await checkPage({ isBroken: true });
   await page.unrouteAll();
   await page.getByRole("button", { name: "Muat ulang halaman" }).click();
 
-  await expect(
-    page.getByRole("heading", { name: "Lumio Console" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", greeting)).toBeVisible();
 });
 
 test("a page that did not load offline opens at the next click once online", async ({
@@ -64,19 +61,18 @@ test("a page that did not load offline opens at the next click once online", asy
   context,
 }) => {
   await page.goto("/tidak-ada");
-  const link = page.getByRole("link", { name: "Ke halaman utama" });
-  await expect(link).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Ke halaman utama" }),
+  ).toBeVisible();
   await context.setOffline(true);
-  await link.click();
+  const menuEntry = page.getByRole("link", { name: "Beranda" });
+  await menuEntry.click();
   await expect(
     page.getByRole("heading", { name: "Ada yang tidak beres" }),
   ).toBeVisible();
 
   await context.setOffline(false);
-  await page.goBack();
-  await link.click();
+  await menuEntry.click();
 
-  await expect(
-    page.getByRole("heading", { name: "Lumio Console" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", greeting)).toBeVisible();
 });

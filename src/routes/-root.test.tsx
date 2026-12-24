@@ -1,28 +1,19 @@
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
-import { userEvent } from "@testing-library/user-event";
+import { screen } from "@testing-library/react";
+import { http } from "msw";
 import { expect, test } from "vitest";
-import { createQueryClient } from "../lib/query-client.ts";
-import { Providers } from "../providers.tsx";
-import { createAppRouter } from "../router.tsx";
+import { apiServer, ok } from "../testing/api-server.ts";
+import { renderApp } from "../testing/render-app.tsx";
+import { session } from "../testing/session.ts";
+import { findStartPage } from "../testing/signed-in.ts";
 
-test("an unknown URL says so and leads back to the start page", async () => {
-  const user = userEvent.setup();
-  render(
-    <Providers queryClient={createQueryClient()}>
-      <RouterProvider
-        router={createAppRouter()}
-        history={createMemoryHistory({ initialEntries: ["/tidak-ada"] })}
-      />
-    </Providers>,
+test("an address that cannot be decoded says so and leads to the start page", async () => {
+  apiServer.use(
+    http.get("/api/platform/auth/get-session", () => ok(session())),
   );
+  const { user } = renderApp("/50%");
 
-  expect(
-    await screen.findByRole("heading", { name: "Halaman tidak ditemukan" }),
-  ).toBeInTheDocument();
+  await screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
   await user.click(screen.getByRole("link", { name: "Ke halaman utama" }));
 
-  expect(
-    await screen.findByRole("heading", { name: "Lumio Console" }),
-  ).toBeInTheDocument();
+  expect(await findStartPage()).toBeInTheDocument();
 });

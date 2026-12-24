@@ -10,8 +10,9 @@ export default defineConfig({
   build: {
     // Vite writes files under 4 kB into the stylesheet. Every visitor would
     // then load the Cyrillic fonts, which no page uses, and the Content
-    // Security Policy would have to allow fonts from data: URLs.
-    assetsInlineLimit: 0,
+    // Security Policy would have to allow fonts from data: URLs. The
+    // illustrations keep the default, because an error page also shows offline.
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
   },
   server: {
     // Next to lumio-web, which holds 5173. The API accepts writes from a known
@@ -27,6 +28,12 @@ export default defineConfig({
         rewrite: (path) => path.replace(/^\/api/, ""),
       },
     },
+  },
+  preview: {
+    // The preview would take over the proxy above. The browser tests answer the
+    // API themselves, and a request that a finished test leaves behind must not
+    // reach an API on this machine.
+    proxy: {},
   },
   test: {
     environment: "jsdom",

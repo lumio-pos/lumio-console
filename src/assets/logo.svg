@@ -1,0 +1,11 @@
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Logo">
+<rect width="40" height="40" rx="9.6" fill="#1D1A18"/>
+<circle id="Dot/Top left" cx="11.5" cy="11.5" r="2.5" fill="#A7A4A1"/>
+<circle id="Dot/Middle left" cx="11.5" cy="20" r="2.5" fill="#A7A4A1"/>
+<circle id="Dot/Bottom left" cx="11.5" cy="28.5" r="2.5" fill="#A7A4A1"/>
+<circle id="Dot/Bottom center" cx="20" cy="28.5" r="2.5" fill="#A7A4A1"/>
+<circle id="Dot/Bottom right" cx="28.5" cy="28.5" r="2.5" fill="#A7A4A1"/>
+<circle id="Dot/Lit" cx="28.5" cy="11.5" r="2" fill="#FF9305"/>
+</g>
+</svg>
