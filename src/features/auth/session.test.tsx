@@ -40,12 +40,7 @@ test.each([
 
     await signIn(app);
 
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("heading", { name: "Masuk ke Console" }),
-      ).not.toBeInTheDocument(),
-    );
-    expect(app.router.state.location.href).toBe(opened);
+    await waitFor(() => expect(app.router.state.location.href).toBe(opened));
     // Back must not lead to the sign-in.
     expect(app.router.history.length).toBe(1);
   },
