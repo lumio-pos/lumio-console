@@ -11,7 +11,7 @@ import {
   DetailList,
 } from "../../components/ui/detail-list/detail-list.tsx";
 import type { Subscription } from "../../lib/api/generated/model/index.valibot.ts";
-import { daysUntil, lastMoment } from "../../lib/wib.ts";
+import { daysUntil, lastDayOfPeriod, lastMoment } from "../../lib/wib.ts";
 import { Section } from "./section.tsx";
 import sectionStyles from "./section.module.css";
 
@@ -27,6 +27,10 @@ const messages = defineMessages({
   paidSince: {
     id: "shops.subscription.paidSince",
     defaultMessage: "Berbayar sejak",
+  },
+  paidFrom: {
+    id: "shops.subscription.paidFrom",
+    defaultMessage: "Berbayar mulai",
   },
   neverPaid: {
     id: "shops.subscription.neverPaid",
@@ -126,6 +130,9 @@ export function ShopSubscription({ subscription }: ShopSubscriptionProps) {
     status.stateEndsAt === null
       ? new Date(status.changedAt)
       : lastMoment(status.stateEndsAt);
+  // Paid during the trial, which the paid period follows.
+  const isPaidAhead =
+    currentPeriodStart !== null && daysUntil(new Date(currentPeriodStart)) > 0;
   return (
     <Section title={intl.formatMessage(messages.title)}>
       <div className={`lumio-text-body-m ${sectionStyles.lead}`}>
@@ -158,7 +165,11 @@ export function ShopSubscription({ subscription }: ShopSubscriptionProps) {
             values={{ date: lastMoment(trialEndsAt) }}
           />
         </Detail>
-        <Detail name={intl.formatMessage(messages.paidSince)}>
+        <Detail
+          name={intl.formatMessage(
+            isPaidAhead ? messages.paidFrom : messages.paidSince,
+          )}
+        >
           {currentPeriodStart === null ? (
             <FormattedMessage {...messages.neverPaid} />
           ) : (
@@ -197,7 +208,7 @@ function NextStep({ subscription, stateEnd }: NextStepProps) {
     return (
       <FormattedMessage
         {...paidMessage}
-        values={{ date: lastMoment(currentPeriodEnd) }}
+        values={{ date: lastDayOfPeriod(currentPeriodEnd) }}
       />
     );
   }
