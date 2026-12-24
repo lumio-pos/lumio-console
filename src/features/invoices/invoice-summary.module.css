@@ -1,0 +1,16 @@
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+  padding: var(--lumio-space-16);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.summary p {
+  margin: 0;
+}
+
+.name {
+  color: var(--lumio-color-text-secondary);
+}

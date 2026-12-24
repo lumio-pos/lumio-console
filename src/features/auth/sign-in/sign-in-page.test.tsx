@@ -97,7 +97,7 @@ test("sends nothing before the last Enter, and then all three once", async () =>
   expect(sent.mock.calls).toEqual([
     [{ email: credentials.email, password: " teh manis ", code: "482913" }],
   ]);
-  expect(router.state.location.pathname).toBe("/");
+  expect(router.state.location.pathname).toBe("/shops");
   // Back leaves the app and not to a sign-in form that is of no use.
   expect(router.history.length).toBe(1);
 });
@@ -396,8 +396,6 @@ test("a new account signs in after the set-up, also where somebody else is signe
   await enter(user, "482913");
   await answer(ok(session()));
 
-  expect(
-    await screen.findByRole("heading", { name: "Halo, Rina" }),
-  ).toBeInTheDocument();
+  expect(await findStartPage()).toBeInTheDocument();
   expect(sent.mock.calls).toEqual([[{ ...credentials, code: "482913" }]]);
 });

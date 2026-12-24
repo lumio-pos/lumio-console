@@ -1,0 +1,95 @@
+.button {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  width: 100%;
+  height: var(--lumio-control-40);
+  margin: 0;
+  /* Figma draws the border inside the padding. */
+  padding: 0 calc(var(--lumio-space-12) - 1px);
+  border: 1px solid var(--lumio-color-border-control);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  color: var(--lumio-color-text-primary);
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Over the border, so its width does not move the text. */
+.button:is([aria-expanded="true"], :focus-visible) {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: calc(-1 * var(--lumio-space-2));
+}
+
+.value {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.button .icon {
+  color: var(--lumio-color-text-secondary);
+}
+
+.popover {
+  display: flex;
+  min-width: var(--trigger-width);
+  max-width: calc(100vw - 2 * var(--lumio-space-16));
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  box-shadow: var(--lumio-elevation-raised);
+}
+
+.options {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: calc(var(--lumio-space-8) - 1px);
+  outline: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  min-height: var(--lumio-control-40);
+  padding: var(--lumio-space-8) var(--lumio-space-12);
+  border-radius: var(--lumio-radius-8);
+  outline: none;
+  cursor: pointer;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.option[data-focused] {
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+.option[data-selected] {
+  background-color: var(--lumio-color-bg-selected);
+  color: var(--lumio-color-text-brand);
+}
+
+.option[data-focus-visible] {
+  outline: 2px solid var(--lumio-color-border-focus);
+}
+
+@media (pointer: coarse) {
+  .button,
+  .option {
+    min-height: var(--lumio-control-48);
+  }
+}

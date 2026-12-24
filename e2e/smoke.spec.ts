@@ -2,7 +2,7 @@ import { session } from "../src/testing/session.ts";
 import { ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
-const greeting = { name: "Halo, Rina" };
+const startPage = { name: "Belum ada toko" };
 
 test.beforeEach(({ api }) => {
   api.answer("getPlatformSession", ok(session()));
@@ -27,8 +27,8 @@ test("opens the start page without errors", async ({
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", greeting)).toBeVisible();
-  await expect(page).toHaveTitle("Beranda · Lumio Console");
+  await expect(page.getByRole("heading", startPage)).toBeVisible();
+  await expect(page).toHaveTitle("Toko · Lumio Console");
 
   await checkPage();
   expect(problems).toEqual([]);
@@ -53,7 +53,7 @@ test("a page that the server does not send shows the error page, whose button lo
   await page.unrouteAll();
   await page.getByRole("button", { name: "Muat ulang halaman" }).click();
 
-  await expect(page.getByRole("heading", greeting)).toBeVisible();
+  await expect(page.getByRole("heading", startPage)).toBeVisible();
 });
 
 test("a page that did not load offline opens at the next click once online", async ({
@@ -65,7 +65,7 @@ test("a page that did not load offline opens at the next click once online", asy
     page.getByRole("link", { name: "Ke halaman utama" }),
   ).toBeVisible();
   await context.setOffline(true);
-  const menuEntry = page.getByRole("link", { name: "Beranda" });
+  const menuEntry = page.getByRole("link", { name: "Toko" });
   await menuEntry.click();
   await expect(
     page.getByRole("heading", { name: "Ada yang tidak beres" }),
@@ -74,5 +74,5 @@ test("a page that did not load offline opens at the next click once online", asy
   await context.setOffline(false);
   await menuEntry.click();
 
-  await expect(page.getByRole("heading", greeting)).toBeVisible();
+  await expect(page.getByRole("heading", startPage)).toBeVisible();
 });

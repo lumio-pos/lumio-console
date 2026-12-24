@@ -1,0 +1,48 @@
+.number {
+  width: 168px;
+}
+
+.shopState {
+  width: 168px;
+}
+
+.received {
+  width: 192px;
+}
+
+.dueAt {
+  width: 152px;
+}
+
+.total {
+  width: 152px;
+  text-align: end;
+}
+
+/* Beside the column with the buttons. */
+.total:not(:last-child) {
+  width: 136px;
+}
+
+.state {
+  width: 168px;
+}
+
+.state:has(button) {
+  text-align: end;
+}
+
+/* Leaves the name of the shop more room. */
+@media (max-width: 1439px) {
+  .number {
+    width: 144px;
+  }
+
+  .shopState {
+    width: 160px;
+  }
+
+  .dueAt {
+    width: 136px;
+  }
+}

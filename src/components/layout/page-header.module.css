@@ -1,12 +1,33 @@
+.back {
+  margin-bottom: var(--lumio-space-8);
+}
+
 .header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-16);
+}
+
+.text {
   display: flex;
   flex-direction: column;
   gap: var(--lumio-space-4);
+  min-width: 0;
   /* The title can hold a name without a place to break. */
   overflow-wrap: anywhere;
 }
 
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-4) var(--lumio-space-12);
+}
+
 .title {
+  min-width: 0;
   margin: 0;
   outline: none;
 }

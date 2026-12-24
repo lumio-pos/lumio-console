@@ -1,0 +1,65 @@
+.overlay {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  /* The part that the keyboard of a phone leaves. */
+  height: var(--visual-viewport-height);
+  padding: var(--lumio-space-16);
+  overflow-y: auto;
+  background-color: var(--lumio-color-overlay-scrim);
+}
+
+.modal {
+  width: 100%;
+  max-width: 480px;
+  /* In the middle, and from the top on when it is higher than the window. */
+  margin: auto;
+  border-radius: var(--lumio-radius-24);
+  background-color: var(--lumio-color-bg-surface);
+  box-shadow: var(--lumio-elevation-overlay);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-24);
+  padding: var(--lumio-space-24);
+  outline: none;
+  /* A name can have no place to break. */
+  overflow-wrap: anywhere;
+}
+
+/* What is in a form gets the gaps of the dialog. */
+.dialog > form {
+  display: contents;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+}
+
+.title,
+.description {
+  margin: 0;
+}
+
+.description {
+  color: var(--lumio-color-text-secondary);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--lumio-space-12);
+}
+
+/* Windows takes the scrim and the shadow away. */
+@media (forced-colors: active) {
+  .modal {
+    border: 1px solid;
+  }
+}

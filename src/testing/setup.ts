@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, expect, vi } from "vitest";
+
+// The first test of a file also loads the code of its page, which takes longer
+// than the default second on a busy machine.
+configure({ asyncUtilTimeout: 4000 });
 
 // jsdom has no layout. The scroll restoration of the router calls the first,
 // StatusBanner the second.

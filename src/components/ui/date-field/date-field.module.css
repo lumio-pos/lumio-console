@@ -1,0 +1,146 @@
+/* The box, its border and its texts come from TextField. */
+.button {
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0 var(--lumio-space-16);
+  border: 0;
+  outline: 0;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:disabled {
+  color: var(--lumio-color-text-disabled);
+  cursor: default;
+}
+
+:not([data-invalid])
+  > .button:is(:focus, [aria-expanded="true"])
+  > :last-child {
+  border: 2px solid var(--lumio-color-border-focus);
+}
+
+.button:disabled > :last-child {
+  border-color: var(--lumio-color-border-default);
+}
+
+.value {
+  flex: 1;
+}
+
+.button:not(:disabled) .placeholder {
+  color: var(--lumio-color-text-secondary);
+}
+
+.icon {
+  display: block;
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.button:not(:disabled) > .icon {
+  color: var(--lumio-color-text-secondary);
+}
+
+.popover {
+  overflow-y: auto;
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  box-shadow: var(--lumio-elevation-raised);
+}
+
+.dialog {
+  padding: calc(var(--lumio-space-12) - 1px);
+  outline: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--lumio-space-4);
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+}
+
+.month {
+  display: grid;
+  place-items: center;
+  width: var(--lumio-control-40);
+  height: var(--lumio-control-40);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lumio-radius-8);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.grid {
+  border-spacing: 0;
+}
+
+.grid th {
+  height: var(--lumio-space-32);
+  padding: 0;
+  color: var(--lumio-color-text-secondary);
+  font: var(--lumio-font-caption);
+}
+
+.grid td {
+  padding: 0;
+}
+
+.day {
+  display: grid;
+  place-items: center;
+  /* Seven of them fit in a window 320 px wide. */
+  width: min(var(--lumio-control-40), (100vw - 64px) / 7);
+  height: var(--lumio-control-40);
+  border-radius: var(--lumio-radius-8);
+  cursor: pointer;
+}
+
+/* Without the focus the border would be the only sign of today. */
+.today {
+  color: var(--lumio-color-text-brand);
+  font-weight: 600;
+}
+
+.day[data-outside-month] {
+  visibility: hidden;
+}
+
+:is(.month, .day)[data-hovered] {
+  background-color: var(--lumio-color-action-neutral-hover);
+}
+
+:is(.month, .day)[data-pressed] {
+  background-color: var(--lumio-color-action-neutral-pressed);
+}
+
+.day[data-selected] {
+  background-color: var(--lumio-color-action-primary);
+  color: var(--lumio-color-text-on-primary);
+}
+
+:is(.month, .day):focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
+}
+
+/* Windows takes the background away. */
+@media (forced-colors: active) {
+  .day[data-selected] {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    forced-color-adjust: none;
+  }
+}

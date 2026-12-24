@@ -25,18 +25,26 @@ import type {
   InternalResponse,
   ListPlatformAuditEntriesParams,
   ListPlatformInvoicesParams,
+  ListPlatformRolesParams,
+  ListPlatformTenantsParams,
   NotSignedInResponse,
   PayloadTooLargeResponse,
   PlatformAuditEntryListBody,
   PlatformInvoiceBody,
   PlatformInvoiceListBody,
   PlatformInvoiceMarkPaid,
+  PlatformRoleBody,
+  PlatformRoleCreate,
+  PlatformRoleListBody,
+  PlatformRoleUpdate,
   PlatformSessionBody,
   PlatformSessionCreate,
   PlatformSetupBody,
   PlatformSetupComplete,
   PlatformSetupResultBody,
   PlatformSetupStart,
+  PlatformTenantDetailBody,
+  PlatformTenantListBody,
   RateLimitedOrBusyResponse,
   RateLimitedResponse,
 } from "./model/index.valibot.ts";
@@ -508,113 +516,6 @@ export function useGetPlatformSession<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getDeletePlatformSessionUrl = () => {
-  return `/api/platform/auth/sign-out`;
-};
-
-/**
- * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
- * @summary Sign out of the console
- */
-export const deletePlatformSession = async (
-  options?: Parameters<typeof request>[1],
-): Promise<EmptySuccessBody> => {
-  return request<EmptySuccessBody>(getDeletePlatformSessionUrl(), {
-    ...options,
-    method: "POST",
-  });
-};
-
-export const getDeletePlatformSessionMutationKey = () =>
-  ["deletePlatformSession"] as const;
-
-export const getDeletePlatformSessionMutationOptions = <
-  TError = ErrorType<
-    | NotSignedInResponse
-    | CrossSiteRequestResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deletePlatformSession>>,
-    TError,
-    void,
-    TContext
-  >;
-  request?: SecondParameter<typeof request>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deletePlatformSession>>,
-  TError,
-  void,
-  TContext
-> => {
-  const mutationKey = getDeletePlatformSessionMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deletePlatformSession>>,
-    void
-  > = () => {
-    return deletePlatformSession(requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeletePlatformSessionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deletePlatformSession>>
->;
-
-export type DeletePlatformSessionMutationError = ErrorType<
-  | NotSignedInResponse
-  | CrossSiteRequestResponse
-  | InternalResponse
-  | DatabaseUnavailableResponse
->;
-
-/**
- * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
- * @summary Sign out of the console
- */
-export const useDeletePlatformSession = <
-  TError = ErrorType<
-    | NotSignedInResponse
-    | CrossSiteRequestResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deletePlatformSession>>,
-      TError,
-      void,
-      TContext
-    >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deletePlatformSession>>,
-  TError,
-  void,
-  TContext
-> => {
-  return useMutation(
-    getDeletePlatformSessionMutationOptions(options),
-    queryClient,
-  );
-};
-
 export const getCompletePlatformSetupUrl = () => {
   return `/api/platform/auth/setup`;
 };
@@ -984,6 +885,1124 @@ export const useCreatePlatformSession = <
     queryClient,
   );
 };
+
+export const getDeletePlatformSessionUrl = () => {
+  return `/api/platform/auth/sign-out`;
+};
+
+/**
+ * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
+ * @summary Sign out of the console
+ */
+export const deletePlatformSession = async (
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getDeletePlatformSessionUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getDeletePlatformSessionMutationKey = () =>
+  ["deletePlatformSession"] as const;
+
+export const getDeletePlatformSessionMutationOptions = <
+  TError = ErrorType<
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePlatformSession>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePlatformSession>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getDeletePlatformSessionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePlatformSession>>,
+    void
+  > = () => {
+    return deletePlatformSession(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePlatformSessionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePlatformSession>>
+>;
+
+export type DeletePlatformSessionMutationError = ErrorType<
+  | NotSignedInResponse
+  | CrossSiteRequestResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
+ * @summary Sign out of the console
+ */
+export const useDeletePlatformSession = <
+  TError = ErrorType<
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deletePlatformSession>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deletePlatformSession>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getDeletePlatformSessionMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListPlatformRolesUrl = (params?: ListPlatformRolesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/platform/roles?${stringifiedParams}`
+    : `/api/platform/roles`;
+};
+
+/**
+ * Returns one page of the roles, the Owner role included, by name ignoring letter case and then by `id`. It needs the Owner role.
+ * @summary List the roles of the Lumio staff
+ */
+export const listPlatformRoles = async (
+  params?: ListPlatformRolesParams,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformRoleListBody> => {
+  return request<PlatformRoleListBody>(getListPlatformRolesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPlatformRolesQueryKey = (
+  params?: ListPlatformRolesParams,
+) => {
+  return [`/api/platform/roles`, ...(params ? [params] : [])] as const;
+};
+
+export const getListPlatformRolesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlatformRoles>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformRolesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformRoles>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPlatformRolesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPlatformRoles>>
+  > = ({ signal }) => listPlatformRoles(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlatformRoles>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListPlatformRolesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlatformRoles>>
+>;
+export type ListPlatformRolesQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the roles, the Owner role included, by name ignoring letter case and then by `id`. It needs the Owner role.
+ * @summary List the roles of the Lumio staff
+ */
+export function useListPlatformRoles<
+  TData = Awaited<ReturnType<typeof listPlatformRoles>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListPlatformRolesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformRoles>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformRoles>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformRoles>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the roles, the Owner role included, by name ignoring letter case and then by `id`. It needs the Owner role.
+ * @summary List the roles of the Lumio staff
+ */
+export function useListPlatformRoles<
+  TData = Awaited<ReturnType<typeof listPlatformRoles>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformRolesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformRoles>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformRoles>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformRoles>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the roles, the Owner role included, by name ignoring letter case and then by `id`. It needs the Owner role.
+ * @summary List the roles of the Lumio staff
+ */
+export function useListPlatformRoles<
+  TData = Awaited<ReturnType<typeof listPlatformRoles>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformRolesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformRoles>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the roles, the Owner role included, by name ignoring letter case and then by `id`. It needs the Owner role.
+ * @summary List the roles of the Lumio staff
+ */
+export function useListPlatformRoles<
+  TData = Awaited<ReturnType<typeof listPlatformRoles>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformRolesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformRoles>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListPlatformRolesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreatePlatformRoleUrl = () => {
+  return `/api/platform/roles`;
+};
+
+/**
+ * Creates a role with the `id` the client made. It needs the Owner role. A permission that `PlatformPermission` does not list and one given twice answer 400 `E-100005` on its position, such as `permissions.1`. Managing staff and roles is not in that list, so no other role can do it. A `name` that another role has, ignoring letter case, answers 409 `E-700008`. A repeat of the same `id` with the same values, the permissions in any order, answers 200 with the stored role and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded in the log as `role.create`.
+ * @summary Create a role for the Lumio staff
+ */
+export const createPlatformRole = async (
+  platformRoleCreate: PlatformRoleCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformRoleBody> => {
+  return request<PlatformRoleBody>(getCreatePlatformRoleUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(platformRoleCreate),
+  });
+};
+
+export const getCreatePlatformRoleMutationKey = () =>
+  ["createPlatformRole"] as const;
+
+export const getCreatePlatformRoleMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPlatformRole>>,
+    TError,
+    CreatePlatformRoleMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPlatformRole>>,
+  TError,
+  CreatePlatformRoleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreatePlatformRoleMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPlatformRole>>,
+    CreatePlatformRoleMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createPlatformRole(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePlatformRoleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPlatformRole>>
+>;
+export type CreatePlatformRoleMutationBody = PlatformRoleCreate;
+export type CreatePlatformRoleMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreatePlatformRoleMutationVariables = { data: PlatformRoleCreate };
+
+/**
+ * Creates a role with the `id` the client made. It needs the Owner role. A permission that `PlatformPermission` does not list and one given twice answer 400 `E-100005` on its position, such as `permissions.1`. Managing staff and roles is not in that list, so no other role can do it. A `name` that another role has, ignoring letter case, answers 409 `E-700008`. A repeat of the same `id` with the same values, the permissions in any order, answers 200 with the stored role and changes nothing, and the same `id` with other values answers 409 `E-100009`. The write is recorded in the log as `role.create`.
+ * @summary Create a role for the Lumio staff
+ */
+export const useCreatePlatformRole = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createPlatformRole>>,
+      TError,
+      CreatePlatformRoleMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createPlatformRole>>,
+  TError,
+  CreatePlatformRoleMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreatePlatformRoleMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getDeletePlatformRoleUrl = (roleId: string) => {
+  return `/api/platform/roles/${roleId}`;
+};
+
+/**
+ * Deletes a role. It needs the Owner role. The Owner role itself answers 403 `E-700010`. A role that a staff member has answers 409 `E-700009`, so an Owner gives those staff another role first. The database refuses the delete, so a role that is given to somebody at the same moment stays too. The write is recorded in the log as `role.delete`.
+ * @summary Delete a role of the Lumio staff that nobody has
+ */
+export const deletePlatformRole = async (
+  roleId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getDeletePlatformRoleUrl(roleId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeletePlatformRoleMutationKey = () =>
+  ["deletePlatformRole"] as const;
+
+export const getDeletePlatformRoleMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePlatformRole>>,
+    TError,
+    DeletePlatformRoleMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePlatformRole>>,
+  TError,
+  DeletePlatformRoleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeletePlatformRoleMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePlatformRole>>,
+    DeletePlatformRoleMutationVariables
+  > = (props) => {
+    const { roleId } = props ?? {};
+
+    return deletePlatformRole(roleId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePlatformRoleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePlatformRole>>
+>;
+
+export type DeletePlatformRoleMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type DeletePlatformRoleMutationVariables = { roleId: string };
+
+/**
+ * Deletes a role. It needs the Owner role. The Owner role itself answers 403 `E-700010`. A role that a staff member has answers 409 `E-700009`, so an Owner gives those staff another role first. The database refuses the delete, so a role that is given to somebody at the same moment stays too. The write is recorded in the log as `role.delete`.
+ * @summary Delete a role of the Lumio staff that nobody has
+ */
+export const useDeletePlatformRole = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deletePlatformRole>>,
+      TError,
+      DeletePlatformRoleMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deletePlatformRole>>,
+  TError,
+  DeletePlatformRoleMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeletePlatformRoleMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getUpdatePlatformRoleUrl = (roleId: string) => {
+  return `/api/platform/roles/${roleId}`;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs the Owner role. Everyone with the role gets the change at their next request. The Owner role answers 403 `E-700010`. A permission that `PlatformPermission` does not list and one given twice are refused as in `createPlatformRole`. A `name` that another role has, ignoring letter case, answers 409 `E-700008`. A body that changes nothing, a list with the same permissions in another order included, writes nothing and records nothing. The write is recorded in the log as `role.update`, with the changed fields only.
+ * @summary Change a role of the Lumio staff
+ */
+export const updatePlatformRole = async (
+  roleId: string,
+  platformRoleUpdate: PlatformRoleUpdate,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformRoleBody> => {
+  return request<PlatformRoleBody>(getUpdatePlatformRoleUrl(roleId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(platformRoleUpdate),
+  });
+};
+
+export const getUpdatePlatformRoleMutationKey = () =>
+  ["updatePlatformRole"] as const;
+
+export const getUpdatePlatformRoleMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updatePlatformRole>>,
+    TError,
+    UpdatePlatformRoleMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updatePlatformRole>>,
+  TError,
+  UpdatePlatformRoleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdatePlatformRoleMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updatePlatformRole>>,
+    UpdatePlatformRoleMutationVariables
+  > = (props) => {
+    const { roleId, data } = props ?? {};
+
+    return updatePlatformRole(roleId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdatePlatformRoleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updatePlatformRole>>
+>;
+export type UpdatePlatformRoleMutationBody = PlatformRoleUpdate;
+export type UpdatePlatformRoleMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UpdatePlatformRoleMutationVariables = {
+  roleId: string;
+  data: PlatformRoleUpdate;
+};
+
+/**
+ * Changes the fields that the body names and leaves the others. It needs the Owner role. Everyone with the role gets the change at their next request. The Owner role answers 403 `E-700010`. A permission that `PlatformPermission` does not list and one given twice are refused as in `createPlatformRole`. A `name` that another role has, ignoring letter case, answers 409 `E-700008`. A body that changes nothing, a list with the same permissions in another order included, writes nothing and records nothing. The write is recorded in the log as `role.update`, with the changed fields only.
+ * @summary Change a role of the Lumio staff
+ */
+export const useUpdatePlatformRole = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updatePlatformRole>>,
+      TError,
+      UpdatePlatformRoleMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updatePlatformRole>>,
+  TError,
+  UpdatePlatformRoleMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdatePlatformRoleMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListPlatformTenantsUrl = (
+  params?: ListPlatformTenantsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/platform/tenants?${stringifiedParams}`
+    : `/api/platform/tenants`;
+};
+
+/**
+ * Returns one page of the shops, by name unless `sort` says otherwise. Every signed-in staff member may call it, and search by an invoice number too, because a row holds no invoice and no amount. A deleted shop is not listed.
+ * @summary List the shops
+ */
+export const listPlatformTenants = async (
+  params?: ListPlatformTenantsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformTenantListBody> => {
+  return request<PlatformTenantListBody>(getListPlatformTenantsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPlatformTenantsQueryKey = (
+  params?: ListPlatformTenantsParams,
+) => {
+  return [`/api/platform/tenants`, ...(params ? [params] : [])] as const;
+};
+
+export const getListPlatformTenantsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlatformTenants>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformTenantsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTenants>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPlatformTenantsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPlatformTenants>>
+  > = ({ signal }) =>
+    listPlatformTenants(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlatformTenants>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListPlatformTenantsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlatformTenants>>
+>;
+export type ListPlatformTenantsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the shops, by name unless `sort` says otherwise. Every signed-in staff member may call it, and search by an invoice number too, because a row holds no invoice and no amount. A deleted shop is not listed.
+ * @summary List the shops
+ */
+export function useListPlatformTenants<
+  TData = Awaited<ReturnType<typeof listPlatformTenants>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListPlatformTenantsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTenants>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformTenants>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformTenants>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the shops, by name unless `sort` says otherwise. Every signed-in staff member may call it, and search by an invoice number too, because a row holds no invoice and no amount. A deleted shop is not listed.
+ * @summary List the shops
+ */
+export function useListPlatformTenants<
+  TData = Awaited<ReturnType<typeof listPlatformTenants>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformTenantsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTenants>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformTenants>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformTenants>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the shops, by name unless `sort` says otherwise. Every signed-in staff member may call it, and search by an invoice number too, because a row holds no invoice and no amount. A deleted shop is not listed.
+ * @summary List the shops
+ */
+export function useListPlatformTenants<
+  TData = Awaited<ReturnType<typeof listPlatformTenants>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformTenantsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTenants>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the shops, by name unless `sort` says otherwise. Every signed-in staff member may call it, and search by an invoice number too, because a row holds no invoice and no amount. A deleted shop is not listed.
+ * @summary List the shops
+ */
+export function useListPlatformTenants<
+  TData = Awaited<ReturnType<typeof listPlatformTenants>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformTenantsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTenants>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListPlatformTenantsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetPlatformTenantUrl = (tenantId: string) => {
+  return `/api/platform/tenants/${tenantId}`;
+};
+
+/**
+ * Returns one shop with its subscription, its outlets and whom to contact. Every signed-in staff member may call it, and the answer has the same fields for every role. It holds no invoice and no sales figure: `listPlatformInvoices` with `tenantId` lists the invoices of the shop and needs `invoices.view`. A shop that does not exist or is deleted answers 404 `E-700011`.
+ * @summary Get a shop
+ */
+export const getPlatformTenant = async (
+  tenantId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformTenantDetailBody> => {
+  return request<PlatformTenantDetailBody>(getGetPlatformTenantUrl(tenantId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPlatformTenantQueryKey = (tenantId: string) => {
+  return [`/api/platform/tenants/${tenantId}`] as const;
+};
+
+export const getGetPlatformTenantQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlatformTenant>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformTenant>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPlatformTenantQueryKey(tenantId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPlatformTenant>>
+  > = ({ signal }) =>
+    getPlatformTenant(tenantId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: tenantId !== null && tenantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlatformTenant>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPlatformTenantQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlatformTenant>>
+>;
+export type GetPlatformTenantQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one shop with its subscription, its outlets and whom to contact. Every signed-in staff member may call it, and the answer has the same fields for every role. It holds no invoice and no sales figure: `listPlatformInvoices` with `tenantId` lists the invoices of the shop and needs `invoices.view`. A shop that does not exist or is deleted answers 404 `E-700011`.
+ * @summary Get a shop
+ */
+export function useGetPlatformTenant<
+  TData = Awaited<ReturnType<typeof getPlatformTenant>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformTenant>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformTenant>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformTenant>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one shop with its subscription, its outlets and whom to contact. Every signed-in staff member may call it, and the answer has the same fields for every role. It holds no invoice and no sales figure: `listPlatformInvoices` with `tenantId` lists the invoices of the shop and needs `invoices.view`. A shop that does not exist or is deleted answers 404 `E-700011`.
+ * @summary Get a shop
+ */
+export function useGetPlatformTenant<
+  TData = Awaited<ReturnType<typeof getPlatformTenant>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformTenant>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformTenant>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformTenant>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one shop with its subscription, its outlets and whom to contact. Every signed-in staff member may call it, and the answer has the same fields for every role. It holds no invoice and no sales figure: `listPlatformInvoices` with `tenantId` lists the invoices of the shop and needs `invoices.view`. A shop that does not exist or is deleted answers 404 `E-700011`.
+ * @summary Get a shop
+ */
+export function useGetPlatformTenant<
+  TData = Awaited<ReturnType<typeof getPlatformTenant>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformTenant>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one shop with its subscription, its outlets and whom to contact. Every signed-in staff member may call it, and the answer has the same fields for every role. It holds no invoice and no sales figure: `listPlatformInvoices` with `tenantId` lists the invoices of the shop and needs `invoices.view`. A shop that does not exist or is deleted answers 404 `E-700011`.
+ * @summary Get a shop
+ */
+export function useGetPlatformTenant<
+  TData = Awaited<ReturnType<typeof getPlatformTenant>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformTenant>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetPlatformTenantQueryOptions(tenantId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getListPlatformInvoicesUrl = (
   params?: ListPlatformInvoicesParams,

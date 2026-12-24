@@ -106,7 +106,9 @@ test("a form that a script submits past the app sends nothing and stays", async 
   await page.getByRole("button", { name: "Masuk" }).click();
 
   // Both pages still held what was typed, so the sign-in goes through.
-  await expect(page.getByRole("heading", { name: /^Halo, / })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Belum ada toko" }),
+  ).toBeVisible();
   expect(navigations).toEqual([]);
 });
 

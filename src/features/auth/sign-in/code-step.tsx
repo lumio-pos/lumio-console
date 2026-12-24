@@ -11,6 +11,8 @@ import {
 } from "react-intl";
 import * as v from "valibot";
 import { FailureBanner } from "../../../components/failure-banner.tsx";
+import { fieldProps } from "../../../components/form/field-props.ts";
+import { focusFirstInvalidField } from "../../../components/form/focus-field.ts";
 import { Button } from "../../../components/ui/button/button.tsx";
 import { CodeField } from "../../../components/ui/code-field/code-field.tsx";
 import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
@@ -20,8 +22,6 @@ import { isError } from "../../../lib/api/request.ts";
 import { useWaitMinutes } from "../../../lib/use-wait-minutes.ts";
 import formStyles from "../components/auth-form.module.css";
 import { AuthHeading } from "../components/auth-heading.tsx";
-import { fieldProps } from "../field-props.ts";
-import { focusFirstInvalidField } from "../focus-field.ts";
 import { leaveSignIn, startSession } from "../session.ts";
 import { appCodeField, recoveryCodeField } from "../validation.ts";
 import type { Credentials } from "./credentials-step.tsx";

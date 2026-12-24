@@ -3,8 +3,10 @@ import { test as base, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type * as endpoints from "../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../src/lib/api/generated/model/index.valibot.ts";
+import { invoice } from "../src/testing/invoices.ts";
 import { session } from "../src/testing/session.ts";
-import { fail } from "./answers.ts";
+import { shop } from "../src/testing/shops.ts";
+import { fail, ok } from "./answers.ts";
 import type { Answer } from "./answers.ts";
 
 export { expect };
@@ -13,6 +15,11 @@ const operations = {
   getPlatformSession: "GET /api/platform/auth/get-session",
   createPlatformSession: "POST /api/platform/auth/sign-in",
   deletePlatformSession: "POST /api/platform/auth/sign-out",
+  listPlatformTenants: "GET /api/platform/tenants",
+  getPlatformTenant: `GET /api/platform/tenants/${shop().id}`,
+  listPlatformInvoices: "GET /api/platform/invoices",
+  getPlatformInvoice: `GET /api/platform/invoices/${invoice().id}`,
+  markPlatformInvoicePaid: `POST /api/platform/invoices/${invoice().id}/mark-paid`,
   startPlatformSetup: "POST /api/platform/auth/setup/start",
   completePlatformSetup: "POST /api/platform/auth/setup",
 } as const;
@@ -47,6 +54,8 @@ export const test = base.extend<{
       const answers = new Map<string, Answer<unknown> | Answer<unknown>[]>([
         // Nobody is signed in until a test says so.
         [operations.getPlatformSession, fail(401, "E-110006")],
+        // The start page, which most tests only pass through.
+        [operations.listPlatformTenants, ok([])],
       ]);
       const unanswered: string[] = [];
       let endTest = () => {};

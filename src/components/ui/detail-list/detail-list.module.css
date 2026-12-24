@@ -1,0 +1,25 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+  margin: 0;
+}
+
+/* The value goes below its name where both do not fit. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--lumio-space-16);
+}
+
+.name {
+  width: 144px;
+  color: var(--lumio-color-text-secondary);
+}
+
+.value {
+  flex: 1 1 120px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}

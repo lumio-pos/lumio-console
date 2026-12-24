@@ -40,7 +40,9 @@ test("Back from another page does not show who was signed in before", async ({
 }) => {
   api.answer("getPlatformSession", ok(session()));
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Halo, Rina" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Belum ada toko" }),
+  ).toBeVisible();
   await page.goto("/tidak-ada");
   await page.getByRole("link", { name: "Ke halaman utama" }).click();
   api.answer("deletePlatformSession", [ok(null)]);
