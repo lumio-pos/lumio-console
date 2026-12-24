@@ -10,6 +10,16 @@
   width: 72px;
 }
 
+@media (max-width: 1365px) {
+  .name {
+    width: 240px;
+  }
+
+  .permissions {
+    width: 440px;
+  }
+}
+
 /* Every permission of a role has to be seen. */
 .wrapped {
   white-space: normal;

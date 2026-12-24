@@ -76,7 +76,7 @@ export function StaffTable({
   return (
     <Table
       caption={intl.formatMessage(messages.caption)}
-      minWidth={992}
+      minWidth={944}
       isLoading={staff === undefined}
       isOutdated={isOutdated}
       pagination={pagination}

@@ -62,7 +62,7 @@ export function RolesTable({
   return (
     <Table
       caption={intl.formatMessage(messages.caption)}
-      minWidth={1040}
+      minWidth={944}
       isLoading={roles === undefined}
     >
       <thead>

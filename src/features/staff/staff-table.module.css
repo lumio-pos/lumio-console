@@ -18,6 +18,25 @@
   width: 72px;
 }
 
+/* Leaves the name and the email more room. */
+@media (max-width: 1365px) {
+  .role {
+    width: 136px;
+  }
+
+  .access {
+    width: 168px;
+  }
+
+  .link {
+    width: 192px;
+  }
+
+  .createdAt {
+    width: 128px;
+  }
+}
+
 .person {
   display: flex;
   align-items: center;
