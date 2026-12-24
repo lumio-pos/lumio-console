@@ -1,10 +1,16 @@
-import { ReceiptIcon, StorefrontIcon } from "@phosphor-icons/react";
+import {
+  ClockCounterClockwiseIcon,
+  ReceiptIcon,
+  StorefrontIcon,
+} from "@phosphor-icons/react";
 import { defineMessages } from "react-intl";
 import type { SidebarItem } from "../components/layout/sidebar.tsx";
+import { canReadLog } from "../features/log/can-read-log.ts";
 
 const messages = defineMessages({
   shops: { id: "app.navigation.shops", defaultMessage: "Toko" },
   invoices: { id: "app.navigation.invoices", defaultMessage: "Tagihan" },
+  log: { id: "app.navigation.log", defaultMessage: "Riwayat aktivitas" },
 });
 
 /**
@@ -23,5 +29,11 @@ export const navigation: SidebarItem[] = [
     icon: ReceiptIcon,
     name: messages.invoices,
     canOpen: ({ permissions }) => permissions.includes("invoices.view"),
+  },
+  {
+    to: "/log",
+    icon: ClockCounterClockwiseIcon,
+    name: messages.log,
+    canOpen: canReadLog,
   },
 ];

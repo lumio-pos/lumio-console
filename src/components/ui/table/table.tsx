@@ -2,6 +2,7 @@ import { type ReactNode, useId, useRef } from "react";
 import { VisuallyHidden } from "react-aria-components";
 import { defineMessage, FormattedMessage } from "react-intl";
 import { Spinner } from "../spinner/spinner.tsx";
+import { LoadMore, type LoadMoreProps } from "./load-more.tsx";
 import { Pagination, type PaginationProps } from "./pagination.tsx";
 import { SkeletonRows } from "./skeleton-rows.tsx";
 import styles from "./table.module.css";
@@ -22,6 +23,8 @@ type TableProps = {
   isOutdated?: boolean;
   /** Left out for a list that comes in one piece. */
   pagination?: PaginationProps;
+  /** For a list without pages, while it has more rows. */
+  loadMore?: LoadMoreProps;
   /**
    * The thead and the tbody. The headings set the width of their columns, and
    * the one without a width takes the rest.
@@ -35,6 +38,7 @@ export function Table({
   isLoading = false,
   isOutdated = false,
   pagination,
+  loadMore,
   children,
 }: TableProps) {
   const captionId = useId();
@@ -88,6 +92,7 @@ export function Table({
           }}
         />
       )}
+      {loadMore && <LoadMore {...loadMore} focusAfterRef={scrollerRef} />}
     </>
   );
 }

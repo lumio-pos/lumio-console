@@ -1,0 +1,58 @@
+import { defineMessages } from "react-intl";
+
+/** What each action is called, in the filter and in the rows. */
+export const actionNames = defineMessages({
+  "staff.sign_in": {
+    id: "log.action.signIn",
+    defaultMessage: "Masuk ke console",
+  },
+  "staff.sign_in_failed": {
+    id: "log.action.signInFailed",
+    defaultMessage: "Gagal masuk",
+  },
+  "staff.sign_out": {
+    id: "log.action.signOut",
+    defaultMessage: "Keluar dari console",
+  },
+  "staff.set_up": {
+    id: "log.action.setUp",
+    defaultMessage: "Mengaktifkan akun",
+  },
+  "staff.create": {
+    id: "log.action.create",
+    defaultMessage: "Mengundang staf",
+  },
+  "staff.update": {
+    id: "log.action.update",
+    defaultMessage: "Mengubah data staf",
+  },
+  "staff.delete": { id: "log.action.delete", defaultMessage: "Menghapus staf" },
+  "staff.send_setup_link": {
+    id: "log.action.sendSetupLink",
+    defaultMessage: "Mengirim link aktivasi",
+  },
+  "staff.owner_link": {
+    id: "log.action.ownerLink",
+    defaultMessage: "Membuat link Owner",
+  },
+  "role.create": {
+    id: "log.action.createRole",
+    defaultMessage: "Membuat peran",
+  },
+  "role.update": {
+    id: "log.action.updateRole",
+    defaultMessage: "Mengubah peran",
+  },
+  "role.delete": {
+    id: "log.action.deleteRole",
+    defaultMessage: "Menghapus peran",
+  },
+  "invoice.mark_paid": {
+    id: "log.action.markPaid",
+    defaultMessage: "Menandai tagihan lunas",
+  },
+  "tenant.deleted": {
+    id: "log.action.shopDeleted",
+    defaultMessage: "Menghapus data toko",
+  },
+});

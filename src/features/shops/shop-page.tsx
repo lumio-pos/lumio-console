@@ -58,10 +58,12 @@ const notFoundMessages = defineMessages({
 
 type ShopPageProps = {
   tenantId: string;
+  /** What a person can do with the shop, in the header. */
+  action?: ReactNode;
   invoices: ReactNode;
 };
 
-export function ShopPage({ tenantId, invoices }: ShopPageProps) {
+export function ShopPage({ tenantId, action, invoices }: ShopPageProps) {
   const intl = useIntl();
   // The loader of the route has just read it, or has failed to.
   const query = useGetPlatformTenant(tenantId, {
@@ -81,6 +83,7 @@ export function ShopPage({ tenantId, invoices }: ShopPageProps) {
       <PageHeader
         back={<BackToShops />}
         title={title}
+        action={shop && action}
         badge={
           shop && <SubscriptionState state={shop.subscription.status.state} />
         }

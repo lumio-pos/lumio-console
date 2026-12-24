@@ -1,0 +1,492 @@
+import { focusManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { http } from "msw";
+import { expect, onTestFinished, test, vi } from "vitest";
+import type {
+  PlatformAuditActor,
+  PlatformAuditEntry,
+  PlatformSession,
+} from "../../lib/api/generated/model/index.valibot.ts";
+import { apiServer, fail, ok } from "../../testing/api-server.ts";
+import { logEntry } from "../../testing/log.ts";
+import { renderApp } from "../../testing/render-app.tsx";
+import { session } from "../../testing/session.ts";
+import { shop, shopDetail } from "../../testing/shops.ts";
+
+type Answer = (asked: Record<string, string>) => Response | Promise<Response>;
+
+const auditor = {
+  role: { id: session().role.id, name: "Auditor", isOwner: false },
+  permissions: ["invoices.view", "audit.view"],
+} satisfies Partial<PlatformSession>;
+
+/** An answer that comes when the test says so. */
+function heldAnswer() {
+  let resolve: (answer: Response) => void = () => {};
+  const promise = new Promise<Response>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+/** Opens the log with this API behind it, and keeps what the log asked for. */
+function openLog(
+  url: string,
+  answer: Answer,
+  {
+    who = session(),
+    actors = [],
+  }: { who?: PlatformSession; actors?: PlatformAuditActor[] } = {},
+) {
+  const asked: Record<string, string>[] = [];
+  apiServer.use(
+    http.get("/api/platform/auth/get-session", () => ok(who)),
+    http.get("/api/platform/audit-actors", () => ok(actors)),
+    http.get("/api/platform/tenants", () => ok([shop()], { total: 1 })),
+    http.get("/api/platform/audit-entries", ({ request }) => {
+      const params = Object.fromEntries(new URL(request.url).searchParams);
+      asked.push(params);
+      return answer(params);
+    }),
+  );
+  return { asked, ...renderApp(url) };
+}
+
+const entries = (
+  rows: Partial<PlatformAuditEntry>[],
+  meta: { hasMore?: boolean; nextCursor?: string } = { hasMore: false },
+) => ok(rows.map(logEntry), meta);
+
+/** The text of each cell of each row below the headings. */
+const shownRows = () =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => [...row.children].map((cell) => cell.textContent));
+
+const loadMore = () =>
+  screen.getByRole("button", { name: "Muat lebih banyak" });
+const filter = (name: string) =>
+  screen.getByRole("button", { name: new RegExp(`${name}$`) });
+
+test.each([["invoices.view"], ["audit.view"]] as const)(
+  "with only %s there is no log, neither in the menu nor at its address",
+  async (permission) => {
+    const { asked } = openLog("/log", () => entries([]), {
+      who: session({ ...auditor, permissions: [permission] }),
+    });
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Kamu tidak punya akses ke Riwayat aktivitas",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Riwayat aktivitas" }),
+    ).not.toBeInTheDocument();
+    expect(asked).toEqual([]);
+  },
+);
+
+test.each([
+  { who: session(auditor), links: 2 },
+  { who: session({ ...auditor, permissions: ["invoices.view"] }), links: 0 },
+])(
+  "the page of a shop leads to its log only with both rights: $links links",
+  async ({ who, links }) => {
+    const { id, name } = shop();
+    apiServer.use(
+      http.get(`/api/platform/tenants/${id}`, () => ok(shopDetail())),
+    );
+    const { asked, user } = openLog(`/shops/${id}`, () => entries([{}]), {
+      who,
+    });
+    await screen.findByRole("heading", { level: 1, name });
+
+    // One in the menu and one in the header of the shop.
+    const shown = screen.queryAllByRole("link", { name: "Riwayat aktivitas" });
+    expect(shown).toHaveLength(links);
+    const inHeader = within(screen.getByRole("main")).queryByRole("link", {
+      name: "Riwayat aktivitas",
+    });
+    if (inHeader) {
+      await user.click(inHeader);
+      await screen.findByRole("table", { name: "Riwayat aktivitas" });
+      expect(asked).toEqual([{ tenantId: id, limit: "50" }]);
+      expect(filter("Toko")).toHaveTextContent(name);
+    }
+  },
+);
+
+test("more rows come below from the cursor of the last one, and the focus stays", async () => {
+  let isBroken = true;
+  const { asked, user } = openLog("/log", ({ cursor }) => {
+    if (cursor === undefined) {
+      return entries([{ actorName: "Newer" }], {
+        hasMore: true,
+        nextCursor: "after-newer",
+      });
+    }
+    if (isBroken) return fail(503, "E-100002");
+    return entries([{ actorName: "Older" }]);
+  });
+  await screen.findByRole("rowheader");
+
+  await user.click(loadMore());
+  expect(await screen.findByRole("alert")).toHaveTextContent(/gangguan/);
+  expect(shownRows()).toHaveLength(1);
+
+  isBroken = false;
+  await user.click(loadMore());
+
+  await waitFor(() => expect(shownRows()).toHaveLength(2));
+  expect(shownRows().map(([, actor]) => actor)).toEqual(["NNewer", "OOlder"]);
+  expect(asked.at(-1)).toEqual({ cursor: "after-newer", limit: "50" });
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  // The button is gone with the last rows.
+  expect(screen.queryByText("Muat lebih banyak")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("region", { name: "Riwayat aktivitas" }),
+  ).toHaveFocus();
+});
+
+test("the filters live in the address, and only they call a removed person removed", async () => {
+  const removed = {
+    staffId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d09",
+    name: "Yoga",
+    isRemoved: true,
+  };
+  const { asked, user, router } = openLog(
+    "/log?action=staff.sign_out",
+    ({ actorStaffId }) => entries(actorStaffId ? [] : [{ actorName: "Yoga" }]),
+    { actors: [removed] },
+  );
+  await screen.findByRole("rowheader");
+
+  await user.click(filter("Staf"));
+  await user.click(
+    screen.getByRole("option", { name: "Yoga (sudah dihapus)" }),
+  );
+
+  await screen.findByText(
+    "Tidak ada kegiatan Yoga dengan jenis “Keluar dari console”.",
+  );
+  expect(router.state.location.search).toEqual({
+    action: "staff.sign_out",
+    actorStaffId: removed.staffId,
+  });
+  expect(asked.at(-1)).toEqual({
+    action: "staff.sign_out",
+    actorStaffId: removed.staffId,
+    limit: "50",
+  });
+
+  await user.click(
+    within(screen.getByRole("main")).getAllByRole("button", {
+      name: "Hapus filter",
+    })[0],
+  );
+
+  await screen.findByRole("rowheader");
+  expect(router.state.location.search).toEqual({});
+  expect(shownRows()[0]?.[1]).toBe("YYoga");
+});
+
+test.each([
+  {
+    who: session(),
+    offered: 1,
+    asks: { action: "staff.sign_in_failed" },
+    promise: /^Semua yang dilakukan staf di console\./,
+  },
+  {
+    who: session(auditor),
+    offered: 0,
+    asks: {},
+    promise: /Gagal masuk hanya terlihat oleh Owner\./,
+  },
+])(
+  "only an Owner can pick the failed sign-ins: offered $offered times",
+  async ({ who, offered, asks, promise }) => {
+    const { asked, user } = openLog(
+      "/log?action=staff.sign_in_failed",
+      () => entries([{}]),
+      { who },
+    );
+    await screen.findByRole("rowheader");
+    expect(asked).toEqual([{ ...asks, limit: "50" }]);
+    expect(screen.getByText(promise)).toBeInTheDocument();
+
+    await user.click(filter("Kegiatan"));
+
+    expect(
+      screen.getByRole("option", { name: "Masuk ke console" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryAllByRole("option", { name: "Gagal masuk" }),
+    ).toHaveLength(offered);
+  },
+);
+
+test("a person who is not among the names is still in the sentence", async () => {
+  openLog(
+    "/log?actorStaffId=0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d09&action=staff.sign_out",
+    () => entries([]),
+  );
+
+  expect(
+    await screen.findByText(
+      "Tidak ada kegiatan Staf terpilih dengan jenis “Keluar dari console”.",
+    ),
+  ).toBeInTheDocument();
+});
+
+test("the names for the filters can be read again after a failure", async () => {
+  let isBroken = true;
+  const { user } = openLog("/log", () => entries([{}]));
+  const answer = (result: PlatformAuditActor[]) =>
+    isBroken ? fail(400, "E-100011") : ok(result);
+  apiServer.use(
+    http.get("/api/platform/audit-actors", () =>
+      answer([
+        {
+          staffId: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d09",
+          name: "Yoga",
+          isRemoved: false,
+        },
+      ]),
+    ),
+  );
+  await screen.findByRole("alert");
+
+  isBroken = false;
+  await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+
+  await waitFor(() =>
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+  );
+  await user.click(filter("Staf"));
+  expect(
+    await screen.findByRole("option", { name: "Yoga" }),
+  ).toBeInTheDocument();
+});
+
+test("an answer from before is not shown as the log of now", async () => {
+  const url = `/log?tenantId=${shop().id}`;
+  const later = heldAnswer();
+  let reads = 0;
+  const { router } = openLog(url, () =>
+    ++reads === 1 ? entries([]) : later.promise,
+  );
+  await screen.findByText("Belum ada kegiatan yang cocok");
+
+  await act(() => router.navigate({ to: "/invoices" }));
+  await screen.findByRole("heading", { level: 1, name: "Tagihan" });
+  await act(() => router.navigate({ href: url }));
+  await screen.findByRole("heading", { level: 1, name: "Riwayat aktivitas" });
+
+  expect(
+    screen.queryByText("Belum ada kegiatan yang cocok"),
+  ).not.toBeInTheDocument();
+  later.resolve(entries([{}]));
+  expect(await screen.findByRole("rowheader")).toBeInTheDocument();
+});
+
+test("older rows are added only below a first page that is up to date", async () => {
+  onTestFinished(() => focusManager.setFocused(undefined));
+  const comeBack = () => {
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+  };
+  const page = (actorName: string) =>
+    entries([{ actorName }], { hasMore: true, nextCursor: "older" });
+  let next: Response | Promise<Response> = page("Before");
+  const { asked, user } = openLog("/log", () => next);
+  await screen.findByRole("rowheader");
+
+  const later = heldAnswer();
+  next = later.promise;
+  comeBack();
+  await user.click(loadMore());
+  later.resolve(page("Newest"));
+
+  await waitFor(() => expect(shownRows()[0]?.[1]).toBe("NNewest"));
+  expect(asked.filter(({ cursor }) => cursor)).toEqual([]);
+
+  next = fail(400, "E-100011");
+  comeBack();
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(screen.queryByText("Muat lebih banyak")).not.toBeInTheDocument();
+});
+
+const staff = { name: "Dimas", email: "dimas@example.com" };
+const everyAction: [Partial<PlatformAuditEntry>, string][] = [
+  [
+    {
+      action: "staff.sign_in",
+      details: { factor: "recovery_code", clientAddress: "192.0.2.7" },
+    },
+    "Masuk ke consoleKode pemulihan · 192.0.2.7",
+  ],
+  [
+    {
+      action: "staff.sign_in_failed",
+      details: { factor: "both", clientAddress: "192.0.2.7" },
+    },
+    "Gagal masukKata sandi dan kode salah · 192.0.2.7",
+  ],
+  [{ action: "staff.sign_out" }, "Keluar dari console"],
+  [
+    { action: "staff.set_up", details: { clientAddress: "192.0.2.7" } },
+    "Mengaktifkan akun192.0.2.7",
+  ],
+  [
+    { action: "staff.create", details: { ...staff, roleName: "Keuangan" } },
+    "Mengundang Dimasdimas@example.com · Keuangan",
+  ],
+  [
+    {
+      action: "staff.update",
+      details: {
+        name: "Raka",
+        before: { roleName: "Keuangan" },
+        after: { roleName: "Auditor" },
+      },
+    },
+    "Mengubah peran RakaDari Keuangan jadi Auditor",
+  ],
+  [
+    {
+      action: "staff.update",
+      details: {
+        name: "Raka N",
+        before: { name: "Raka" },
+        after: { name: "Raka N" },
+      },
+    },
+    "Mengubah nama Raka NNama dari Raka jadi Raka N",
+  ],
+  [
+    { action: "staff.delete", details: { ...staff, roleName: "Dukungan" } },
+    "Menghapus Dimasdimas@example.com · Dukungan",
+  ],
+  [
+    { action: "staff.send_setup_link", details: staff },
+    "Mengirim link aktivasi ke Dimasdimas@example.com",
+  ],
+  [
+    { action: "staff.owner_link", details: staff },
+    "Membuat link Ownerdimas@example.com",
+  ],
+  [
+    {
+      action: "role.create",
+      details: {
+        name: "Keuangan",
+        permissions: ["invoices.view", "invoices.mark-paid"],
+      },
+    },
+    "Membuat peran KeuanganMelihat tagihan, menandai tagihan lunas",
+  ],
+  [
+    {
+      action: "role.update",
+      details: {
+        name: "Auditor",
+        before: { permissions: ["invoices.view", "invoices.mark-paid"] },
+        after: { permissions: ["invoices.view", "audit.view"] },
+      },
+    },
+    "Mengubah izin peran AuditorDitambah: melihat riwayat aktivitas · Dicabut: menandai tagihan lunas",
+  ],
+  [
+    {
+      action: "role.delete",
+      details: { name: "Sementara", permissions: [] },
+    },
+    "Menghapus peran SementaraTanpa izin tambahan",
+  ],
+  [
+    {
+      action: "invoice.mark_paid",
+      invoiceNumber: "INV-100105",
+      details: {
+        total: 199000,
+        paidOn: "2026-12-24",
+        reference: "TRF 2412",
+      },
+    },
+    "Menandai INV-100105 lunasRp\u00a0199.000 · diterima 24 Des 2026 · TRF 2412",
+  ],
+  // From before the console.
+  [
+    { action: "invoice.mark_paid", invoiceNumber: "INV-100083" },
+    "Menandai INV-100083 lunas",
+  ],
+  [
+    { action: "tenant.deleted", actorStaffId: null, actorName: "system" },
+    "Menghapus data toko12 bulan setelah toko tidak aktif",
+  ],
+  [
+    { action: "tenant.suspended", details: { reason: ["new"] } },
+    "Kegiatan laintenant.suspended",
+  ],
+];
+
+test("each action has its sentence, also one that a newer API adds", async () => {
+  openLog("/log", () => entries(everyAction.map(([entry]) => entry)));
+  await screen.findByRole("table", { name: "Riwayat aktivitas" });
+  await screen.findByText("Keluar dari console");
+
+  expect(shownRows().map(([, , sentence]) => sentence)).toEqual(
+    everyAction.map(([, sentence]) => sentence),
+  );
+});
+
+test("the time is the one of WIB, and the actor and the shop are plain text", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T05:00:00Z") });
+  onTestFinished(() => void vi.useRealTimers());
+  const markup = '<img src=x onerror="alert(1)">';
+  openLog("/log", () =>
+    entries([
+      // 00:30 in WIB, when it is still the day before in UTC.
+      {
+        at: "2026-12-23T17:30:00.000Z",
+        actorName: markup,
+        tenantName: markup,
+      },
+      {
+        at: "2026-12-23T16:30:00.000Z",
+        actorStaffId: null,
+        actorName: "Maya",
+      },
+      {
+        action: "tenant.deleted",
+        actorStaffId: null,
+        actorName: "system",
+      },
+      // The name of a deleted shop is not kept.
+      {
+        action: "tenant.deleted",
+        actorStaffId: null,
+        actorName: "system",
+        tenantId: shop().id,
+      },
+    ]),
+  );
+  await screen.findByRole("table", { name: "Riwayat aktivitas" });
+  await screen.findAllByRole("rowheader");
+
+  expect(shownRows().map(([at, actor, , where]) => [at, actor, where])).toEqual(
+    [
+      ["Hari ini, 00.30", expect.stringContaining(markup), markup],
+      ["23 Des 2026, 23.30", "MayaLewat server", "—"],
+      ["12 Des 2026, 15.47", "Sistem", "—"],
+      ["12 Des 2026, 15.47", "Sistem", `Nama tidak tercatat${shop().id}`],
+    ],
+  );
+  expect(document.querySelector("img[src=x]")).toBeNull();
+});

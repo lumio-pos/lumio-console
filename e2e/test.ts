@@ -22,6 +22,8 @@ const operations = {
   markPlatformInvoicePaid: `POST /api/platform/invoices/${invoice().id}/mark-paid`,
   startPlatformSetup: "POST /api/platform/auth/setup/start",
   completePlatformSetup: "POST /api/platform/auth/setup",
+  listPlatformAuditEntries: "GET /api/platform/audit-entries",
+  listPlatformAuditActors: "GET /api/platform/audit-actors",
 } as const;
 
 type Operation = keyof typeof operations;

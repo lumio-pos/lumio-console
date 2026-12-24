@@ -13,3 +13,8 @@ export function Page({ documentTitle, children }: PageProps) {
     </main>
   );
 }
+
+/** For a press on something that goes away, which would drop the focus. */
+export function focusContent() {
+  document.getElementById("content")?.focus({ preventScroll: true });
+}

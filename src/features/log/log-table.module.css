@@ -1,0 +1,49 @@
+.at {
+  width: 176px;
+}
+
+.actor {
+  width: 224px;
+}
+
+.shop {
+  width: 264px;
+}
+
+/* A sentence, a reference and the names of people and shops are read whole. */
+.wrapped {
+  padding-block: var(--lumio-space-8);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-12);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-selected);
+  color: var(--lumio-color-text-brand);
+}
+
+.machine {
+  background-color: var(--lumio-color-bg-subtle);
+  color: var(--lumio-color-text-secondary);
+}
+
+.icon {
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.name {
+  min-width: 0;
+}
