@@ -3,9 +3,11 @@ import type {
   PlatformAuditActor,
   PlatformAuditEntry,
   PlatformInvoice,
+  PlatformRole,
   PlatformSession,
   PlatformSetup,
   PlatformSetupResult,
+  PlatformStaff,
   PlatformTenant,
   PlatformTenantDetail,
 } from "../src/lib/api/generated/model/index.valibot.ts";
@@ -21,6 +23,9 @@ type Result =
   | PlatformSession
   | PlatformSetup
   | PlatformSetupResult
+  | PlatformStaff[]
+  | PlatformStaff
+  | PlatformRole[]
   | PlatformTenant[]
   | PlatformTenantDetail
   | PlatformInvoice[]

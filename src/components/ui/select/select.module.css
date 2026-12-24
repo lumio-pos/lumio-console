@@ -33,63 +33,16 @@
   flex: none;
   width: var(--lumio-icon-20);
   height: var(--lumio-icon-20);
-}
-
-.button .icon {
   color: var(--lumio-color-text-secondary);
 }
 
-.popover {
-  display: flex;
+.menu {
   min-width: var(--trigger-width);
   max-width: calc(100vw - 2 * var(--lumio-space-16));
-  border: 1px solid var(--lumio-color-border-default);
-  border-radius: var(--lumio-radius-12);
-  background-color: var(--lumio-color-bg-surface);
-  box-shadow: var(--lumio-elevation-raised);
-}
-
-.options {
-  flex: 1;
-  min-width: 0;
-  overflow-y: auto;
-  padding: calc(var(--lumio-space-8) - 1px);
-  outline: none;
-}
-
-.option {
-  display: flex;
-  align-items: center;
-  gap: var(--lumio-space-8);
-  min-height: var(--lumio-control-40);
-  padding: var(--lumio-space-8) var(--lumio-space-12);
-  border-radius: var(--lumio-radius-8);
-  outline: none;
-  cursor: pointer;
-}
-
-.name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.option[data-focused] {
-  background-color: var(--lumio-color-action-neutral-hover);
-}
-
-.option[data-selected] {
-  background-color: var(--lumio-color-bg-selected);
-  color: var(--lumio-color-text-brand);
-}
-
-.option[data-focus-visible] {
-  outline: 2px solid var(--lumio-color-border-focus);
 }
 
 @media (pointer: coarse) {
-  .button,
-  .option {
+  .button {
     min-height: var(--lumio-control-48);
   }
 }

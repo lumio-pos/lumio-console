@@ -1,0 +1,209 @@
+import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { type ReactNode, useId, useRef } from "react";
+import {
+  defineMessage,
+  defineMessages,
+  FormattedMessage,
+  type IntlShape,
+  useIntl,
+} from "react-intl";
+import * as v from "valibot";
+import { FailureBanner } from "../../../components/failure-banner.tsx";
+import { fieldProps } from "../../../components/form/field-props.ts";
+import { focusFirstInvalidField } from "../../../components/form/focus-field.ts";
+import { Button } from "../../../components/ui/button/button.tsx";
+import { Checkbox } from "../../../components/ui/checkbox/checkbox.tsx";
+import { DialogFooter } from "../../../components/ui/dialog/dialog.tsx";
+import { TextField } from "../../../components/ui/text-field/text-field.tsx";
+import {
+  PlatformPermission,
+  type PlatformRole,
+} from "../../../lib/api/generated/model/index.valibot.ts";
+import { ApiError } from "../../../lib/api/request.ts";
+import { displayName } from "../display-name.ts";
+import {
+  capitalize,
+  needsInvoices,
+  permissionName,
+  withPermission,
+} from "./permissions.ts";
+import styles from "./role-form.module.css";
+
+const messages = defineMessages({
+  name: { id: "staff.role.form.name", defaultMessage: "Nama peran" },
+  nameExample: {
+    id: "staff.role.form.name.example",
+    defaultMessage: "Contoh: Keuangan",
+  },
+  nameEmpty: {
+    id: "staff.role.form.name.empty",
+    defaultMessage: "Tulis nama perannya.",
+  },
+  nameLong: {
+    id: "staff.role.form.name.long",
+    defaultMessage: "Tulis nama paling panjang 60 karakter.",
+  },
+  permissions: {
+    id: "staff.role.form.permissions",
+    defaultMessage: "Izin tambahan",
+  },
+  needsInvoices: {
+    id: "staff.role.form.needsInvoices",
+    defaultMessage: "Centang Melihat tagihan dulu.",
+  },
+  cancel: { id: "staff.role.form.cancel", defaultMessage: "Batal" },
+});
+const helpMessages = defineMessages({
+  "invoices.view": {
+    id: "staff.role.form.help.invoicesView",
+    defaultMessage: "Tagihan semua toko beserta jumlahnya.",
+  },
+  "invoices.mark-paid": {
+    id: "staff.role.form.help.invoicesMarkPaid",
+    defaultMessage: "Mencatat transfer toko. Tidak bisa dibatalkan.",
+  },
+  "audit.view": {
+    id: "staff.role.form.help.auditView",
+    defaultMessage: "Semua yang dilakukan staf di console.",
+  },
+});
+const nameTakenMessage = defineMessage<{ name: string }>({
+  id: "staff.role.form.name.taken",
+  defaultMessage: "Peran {name} sudah ada. Pakai nama lain.",
+});
+
+export type RoleValues = Pick<PlatformRole, "name" | "permissions">;
+
+function roleSchema(intl: IntlShape) {
+  return v.object({
+    name: displayName({
+      maxLength: 60,
+      empty: intl.formatMessage(messages.nameEmpty),
+      tooLong: intl.formatMessage(messages.nameLong),
+    }),
+    // The boxes offer only what exists, and none is a choice too. A strict list
+    // would refuse a role with a permission that a newer API has added.
+    permissions: v.custom<PlatformPermission[]>(Array.isArray),
+  });
+}
+
+function isNameTaken(failure: Error | null): boolean {
+  return failure instanceof ApiError && failure.hasCode("E-700008");
+}
+
+type RoleFormProps = {
+  /** Left out for a new role. */
+  role?: PlatformRole;
+  failure: Error | null;
+  isPending: boolean;
+  /** Gives back why it failed. */
+  onSubmit: (values: RoleValues) => Promise<Error | null>;
+  onCancel: () => void;
+  /** Of the button that sends it. */
+  children: ReactNode;
+};
+
+export function RoleForm({
+  role,
+  failure,
+  isPending,
+  onSubmit,
+  onCancel,
+  children,
+}: RoleFormProps) {
+  const intl = useIntl();
+  const permissionsId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const schema = roleSchema(intl);
+  const defaultValues: RoleValues = {
+    name: role?.name ?? "",
+    permissions: role?.permissions ?? [],
+  };
+  const form = useForm({
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: schema },
+    onSubmitInvalid: ({ formApi }) =>
+      focusFirstInvalidField(formRef.current, formApi),
+    onSubmit: async ({ value, formApi }) => {
+      const values = v.parse(schema, value);
+      if (!isNameTaken(await onSubmit(values))) return;
+      const message = intl.formatMessage(nameTakenMessage, {
+        name: values.name,
+      });
+      // onDynamic, because the next check of the schema replaces it.
+      formApi.setErrorMap({ onDynamic: { fields: { name: [{ message }] } } });
+      focusFirstInvalidField(formRef.current, formApi);
+    },
+  });
+
+  return (
+    <form
+      ref={formRef}
+      // A script can submit past onSubmit. Outside a <dialog> element this
+      // method sends what was typed nowhere.
+      method="dialog"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      {!isNameTaken(failure) && <FailureBanner error={failure} />}
+      <form.Field name="name">
+        {(field) => (
+          <TextField
+            label={intl.formatMessage(messages.name)}
+            placeholder={intl.formatMessage(messages.nameExample)}
+            autoComplete="off"
+            autoFocus
+            {...fieldProps(field)}
+            isReadOnly={isPending}
+          />
+        )}
+      </form.Field>
+      <form.Field name="permissions">
+        {({ state: { value: granted }, handleChange }) => (
+          <div
+            role="group"
+            aria-labelledby={permissionsId}
+            className={styles.permissions}
+          >
+            <div
+              id={permissionsId}
+              className={`lumio-text-body-m ${styles.heading}`}
+            >
+              <FormattedMessage {...messages.permissions} />
+            </div>
+            {PlatformPermission.options.map((permission) => {
+              const isOff =
+                needsInvoices(permission) && !granted.includes("invoices.view");
+              return (
+                <Checkbox
+                  key={permission}
+                  label={capitalize(permissionName(intl, permission))}
+                  description={intl.formatMessage(
+                    isOff ? messages.needsInvoices : helpMessages[permission],
+                  )}
+                  value={granted.includes(permission)}
+                  onChange={(isGranted) =>
+                    handleChange(withPermission(granted, permission, isGranted))
+                  }
+                  isReadOnly={isOff || isPending}
+                />
+              );
+            })}
+          </div>
+        )}
+      </form.Field>
+      <DialogFooter>
+        <Button variant="secondary" isDisabled={isPending} onPress={onCancel}>
+          <FormattedMessage {...messages.cancel} />
+        </Button>
+        <Button type="submit" isPending={isPending}>
+          {children}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}

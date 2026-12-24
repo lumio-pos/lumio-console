@@ -30,7 +30,7 @@ The index is [docs/README.md](docs/README.md). Open points live only in [docs/op
 
 ## API contract
 
-The API is REST. Its contract is `openapi.json`, the unchanged file of a `lumio-api` release. No release has the paths under `/platform` yet, so until then it is the file of the branch `feat/LUM-168-staff-sign-in` with the three invoice routes of `feat/LUM-172-platform-invoices`. `bun run gen:api` writes the client in `src/lib/api/generated` from it, with every operation that has the tag `platform`. Commit the output and never edit it by hand. When the console needs something the file does not describe, ask the owner for the API change instead of guessing.
+The API is REST. Its contract is `openapi.json`, the unchanged file of a `lumio-api` release. No release has the paths under `/platform` yet, so until then it is the file of its `develop`. `bun run gen:api` writes the client in `src/lib/api/generated` from it, with every operation that has the tag `platform`. Commit the output and never edit it by hand. When the console needs something the file does not describe, ask the owner for the API change instead of guessing.
 
 ## UI language
 

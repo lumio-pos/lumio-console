@@ -1,0 +1,33 @@
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-12);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-12) - 1px) calc(var(--lumio-space-16) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+}
+
+/* In a narrow window the button goes below the name. */
+.text {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.email {
+  color: var(--lumio-color-text-secondary);
+}

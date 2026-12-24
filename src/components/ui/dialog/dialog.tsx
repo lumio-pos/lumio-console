@@ -10,6 +10,13 @@ import styles from "./dialog.module.css";
 type DialogProps = {
   title: string;
   description?: ReactNode;
+  /**
+   * 400, 480 or 520 px wide. A small one asks a question, in larger text and
+   * with buttons of the same width.
+   */
+  size?: "small" | "medium" | "large";
+  /** An `alertdialog` asks before something happens. */
+  role?: "dialog" | "alertdialog";
   /** Keeps it open, for the time that a request is being sent. */
   isBusy?: boolean;
   onClose: () => void;
@@ -21,6 +28,8 @@ type DialogProps = {
 export function Dialog({
   title,
   description,
+  size = "medium",
+  role = "dialog",
   isBusy = false,
   onClose,
   children,
@@ -46,9 +55,10 @@ export function Dialog({
       }
       className={styles.overlay}
     >
-      <Modal className={styles.modal}>
+      <Modal className={`${styles.modal} ${styles[size]}`}>
         <AriaDialog
           ref={dialogRef}
+          role={role}
           aria-describedby={description ? descriptionId : undefined}
           className={styles.dialog}
         >
@@ -62,7 +72,7 @@ export function Dialog({
             {description && (
               <p
                 id={descriptionId}
-                className={`lumio-text-body-m ${styles.description}`}
+                className={`${size === "small" ? "lumio-text-body-l" : "lumio-text-body-m"} ${styles.description}`}
               >
                 {description}
               </p>

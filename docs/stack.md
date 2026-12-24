@@ -26,7 +26,7 @@
 
 The reasons, risks and sources of each layer are in [docs/stack.md of lumio-web at b908448](https://github.com/lumio-pos/lumio-web/blob/b908448/docs/stack.md), except for the differences below. Some of these notes describe parts that the console does not have.
 
-The code was copied from that commit too, except for four parts that come from [b867d33](https://github.com/lumio-pos/lumio-web/tree/b867d33): the title and the neutral tone of `StatusBanner`, the border of a read-only field, the session that is read again after a refusal, and `Checkbox`.
+The code was copied from that commit too, except for the parts that come from [b867d33](https://github.com/lumio-pos/lumio-web/tree/b867d33): the title and the neutral tone of `StatusBanner`, the border of a read-only field, the session that is read again after a refusal, `Avatar`, `Checkbox`, `ConfirmDialog`, `RowMenu` and `SelectField`.
 
 ## Differences from lumio-web
 

@@ -1,18 +1,16 @@
-import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import {
   Button,
-  ListBox,
-  ListBoxItem,
-  Popover,
   Select as AriaSelect,
   SelectValue,
 } from "react-aria-components";
+import { SelectMenu, type SelectOption } from "./select-menu.tsx";
 import styles from "./select.module.css";
 
 type SelectProps<Value extends string> = {
   /** Only spoken, so each name has to say what it is about. */
   label: string;
-  options: { value: Value; name: string }[];
+  options: SelectOption<Value>[];
   value: Value;
   onChange: (value: Value) => void;
 };
@@ -37,27 +35,7 @@ export function Select<Value extends string>({
         <SelectValue className={styles.value} />
         <CaretDownIcon aria-hidden className={styles.icon} />
       </Button>
-      <Popover className={styles.popover}>
-        <ListBox className={styles.options}>
-          {options.map((option) => (
-            <ListBoxItem
-              key={option.value}
-              id={option.value}
-              textValue={option.name}
-              className={`lumio-text-body-m ${styles.option}`}
-            >
-              {({ isSelected }) => (
-                <>
-                  <span className={styles.name}>{option.name}</span>
-                  {isSelected && (
-                    <CheckIcon aria-hidden className={styles.icon} />
-                  )}
-                </>
-              )}
-            </ListBoxItem>
-          ))}
-        </ListBox>
-      </Popover>
+      <SelectMenu options={options} />
     </AriaSelect>
   );
 }

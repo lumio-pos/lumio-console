@@ -12,12 +12,23 @@
 
 .modal {
   width: 100%;
-  max-width: 480px;
   /* In the middle, and from the top on when it is higher than the window. */
   margin: auto;
   border-radius: var(--lumio-radius-24);
   background-color: var(--lumio-color-bg-surface);
   box-shadow: var(--lumio-elevation-overlay);
+}
+
+.small {
+  max-width: 400px;
+}
+
+.medium {
+  max-width: 480px;
+}
+
+.large {
+  max-width: 520px;
 }
 
 .dialog {
@@ -55,6 +66,10 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--lumio-space-12);
+}
+
+.small .footer > button {
+  flex: 1;
 }
 
 /* Windows takes the scrim and the shadow away. */

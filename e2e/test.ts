@@ -6,6 +6,7 @@ import type { ErrorBody } from "../src/lib/api/generated/model/index.valibot.ts"
 import { invoice } from "../src/testing/invoices.ts";
 import { session } from "../src/testing/session.ts";
 import { shop } from "../src/testing/shops.ts";
+import { staffMember } from "../src/testing/staff.ts";
 import { fail, ok } from "./answers.ts";
 import type { Answer } from "./answers.ts";
 
@@ -24,6 +25,10 @@ const operations = {
   completePlatformSetup: "POST /api/platform/auth/setup",
   listPlatformAuditEntries: "GET /api/platform/audit-entries",
   listPlatformAuditActors: "GET /api/platform/audit-actors",
+  listPlatformRoles: "GET /api/platform/roles",
+  listPlatformStaff: "GET /api/platform/staff",
+  createPlatformStaff: "POST /api/platform/staff",
+  createPlatformSetupLink: `POST /api/platform/staff/${staffMember().id}/setup-link`,
 } as const;
 
 type Operation = keyof typeof operations;

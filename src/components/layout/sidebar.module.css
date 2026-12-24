@@ -104,17 +104,6 @@
     var(--lumio-space-12);
 }
 
-.avatar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--lumio-radius-full);
-  background-color: var(--lumio-color-bg-selected);
-  color: var(--lumio-color-text-brand);
-}
-
 .who {
   flex: auto;
   min-width: 0;

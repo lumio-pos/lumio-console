@@ -1,0 +1,80 @@
+import { defineMessage, defineMessages, type IntlShape } from "react-intl";
+import {
+  PlatformPermission,
+  type PlatformRole,
+} from "../../../lib/api/generated/model/index.valibot.ts";
+
+const messages = defineMessages({
+  "invoices.view": {
+    id: "staff.permission.invoicesView",
+    defaultMessage: "melihat tagihan",
+  },
+  "invoices.mark-paid": {
+    id: "staff.permission.invoicesMarkPaid",
+    defaultMessage: "menandai tagihan lunas",
+  },
+  "audit.view": {
+    id: "staff.permission.auditView",
+    defaultMessage: "melihat riwayat aktivitas",
+  },
+});
+const manageMessage = defineMessage({
+  id: "staff.permission.manage",
+  defaultMessage: "mengelola staf dan peran",
+});
+
+/** Written for the middle of a sentence. */
+export function permissionName(
+  intl: IntlShape,
+  permission: PlatformPermission,
+): string {
+  return intl.formatMessage(messages[permission]);
+}
+
+/** Not of one that a newer API adds, because the console has no text for it. */
+export function permissionNames(
+  intl: IntlShape,
+  { permissions }: PlatformRole,
+): string[] {
+  return PlatformPermission.options
+    .filter((permission) => permissions.includes(permission))
+    .map((permission) => permissionName(intl, permission));
+}
+
+/** What a person can do in one role and no longer in the other. */
+export function lostPermissionNames(
+  intl: IntlShape,
+  from: PlatformRole,
+  to: PlatformRole,
+): string[] {
+  const kept = permissionNames(intl, to);
+  const lost = permissionNames(intl, from).filter(
+    (name) => !kept.includes(name),
+  );
+  return from.isOwner && !to.isOwner
+    ? [...lost, intl.formatMessage(manageMessage)]
+    : lost;
+}
+
+/** The entry of a payment shows its total, so the log needs the invoices too. */
+export function needsInvoices(permission: PlatformPermission): boolean {
+  return permission === "invoices.mark-paid" || permission === "audit.view";
+}
+
+/** All that a role grants after one tick, in the form of the API. */
+export function withPermission(
+  granted: PlatformPermission[],
+  permission: PlatformPermission,
+  isGranted: boolean,
+): PlatformPermission[] {
+  if (isGranted) return [...granted, permission];
+  return granted.filter(
+    (other) =>
+      other !== permission &&
+      !(permission === "invoices.view" && needsInvoices(other)),
+  );
+}
+
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

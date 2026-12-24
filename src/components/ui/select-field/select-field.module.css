@@ -1,0 +1,61 @@
+/* The label and the texts below the box come from TextField. */
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-8);
+  width: 100%;
+  height: var(--lumio-control-48);
+  margin: 0;
+  /* Figma draws the border inside the padding. */
+  padding: 0 calc(var(--lumio-space-16) - 1px);
+  border: 1px solid var(--lumio-color-border-control);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caret {
+  flex: none;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.text[data-placeholder],
+.caret {
+  color: var(--lumio-color-text-secondary);
+}
+
+/* Also after a click, as in a text field. Lies over the border, so its width
+   does not move the text. */
+.trigger:is(:focus, [aria-expanded="true"]) {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: calc(-1 * var(--lumio-space-2));
+}
+
+[data-invalid] > .trigger {
+  padding: 0 calc(var(--lumio-space-16) - 2px);
+  border: 2px solid var(--lumio-color-border-error);
+  /* Next to a red border of the same width, another colour alone is too faint. */
+  outline-offset: var(--lumio-space-2);
+}
+
+[data-readonly] > .trigger {
+  border-color: var(--lumio-color-border-default);
+  background-color: var(--lumio-color-bg-subtle);
+  cursor: default;
+}
+
+[data-readonly] :is(.text, .caret) {
+  color: var(--lumio-color-text-disabled);
+}

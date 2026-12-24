@@ -7,6 +7,7 @@ import {
   useIntl,
 } from "react-intl";
 import type { PlatformSession } from "../../lib/api/generated/model/index.valibot.ts";
+import { Avatar } from "../ui/avatar/avatar.tsx";
 import { Button } from "../ui/button/button.tsx";
 import { Brand } from "./brand.tsx";
 import styles from "./sidebar.module.css";
@@ -67,9 +68,7 @@ export function Sidebar({
         </ul>
       </nav>
       <div className={styles.user}>
-        <span aria-hidden className={`lumio-text-caption ${styles.avatar}`}>
-          {initials(session.name)}
-        </span>
+        <Avatar name={session.name} />
         <div className={styles.who}>
           <p
             title={session.name}
@@ -97,14 +96,4 @@ export function Sidebar({
       </div>
     </header>
   );
-}
-
-/** Of the first and the last word. */
-export function initials(name: string): string {
-  const words = name.split(" ");
-  const ends = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-  return ends
-    .map((word) => [...word][0])
-    .join("")
-    .toUpperCase();
 }
