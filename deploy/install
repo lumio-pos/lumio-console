@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Installs a tarball made by deploy/package, or goes back to a version that is already on the
-# server: puts the site file of that version in place, validates the whole Caddyfile, switches
-# /opt/lumio-console/current and reloads Caddy. When a step fails, the site file and the link from
-# before are back: a mistake in one site file stops the next start of Caddy, and the API with it.
+# server: validates a copy of the whole Caddyfile with the site file of that version, puts that file
+# in place, switches /opt/lumio-console/current and reloads Caddy. When a step fails, the site file
+# and the link from before are back. A mistake in one site file stops the next start of Caddy, and
+# the API with it, so no file gets into /etc/caddy/sites before Caddy has accepted it.
 # Usage, as root: install <lumio-console-X.Y.Z.tar.gz>   (the .sha256 sits beside it)
 #                 install <lumio-console-X.Y.Z>          (a version in /opt/lumio-console/releases)
 set -euo pipefail
@@ -10,6 +11,7 @@ set -euo pipefail
 root=/opt/lumio-console
 current=$root/current
 site=/etc/caddy/sites/console.caddy
+import='import /etc/caddy/sites/*.caddy'
 
 die() {
 	echo "install: $*" >&2
@@ -22,12 +24,19 @@ point() {
 	mv -T "$current.new" "$current"
 }
 
+# Puts the site file $1 in place in one atomic rename. The Caddyfile does not read the name *.new.
+place() {
+	install -m 644 "$1" "$site.new"
+	mv -- "$site.new" "$site"
+}
+
 [[ $# -eq 1 ]] || die "usage: install <lumio-console-X.Y.Z.tar.gz | lumio-console-X.Y.Z>"
 [[ $EUID -eq 0 ]] || die "run as root"
 file=$(basename -- "$1")
 name=${file%.tar.gz}
 [[ $name =~ ^lumio-console-[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "the name must be lumio-console-X.Y.Z"
 [[ -d /etc/caddy/sites ]] || die "there is no /etc/caddy/sites, which the Caddyfile of lumio-api reads"
+grep -qxF "$import" /etc/caddy/Caddyfile || die "the Caddyfile has no line '$import'"
 
 exec 9>/run/lumio-console-install.lock
 flock -n 9 || die "another install is running"
@@ -42,7 +51,7 @@ cleanup() {
 	set +e
 	if [[ -n $switching ]]; then
 		if [[ -f $work/old.caddy ]]; then
-			install -m 644 "$work/old.caddy" "$site"
+			place "$work/old.caddy"
 		else
 			rm -f -- "$site"
 		fi
@@ -54,7 +63,7 @@ cleanup() {
 	fi
 	rm -rf -- "$work"
 	# Without this, a second try of the same file would be refused as already installed.
-	if [[ -n $unpacked && $(readlink -- "$current") != "$release/dist" ]]; then
+	if [[ -n $unpacked && $(readlink -- "$current") != "$release" ]]; then
 		rm -rf -- "$release"
 	fi
 }
@@ -78,17 +87,23 @@ if [[ $file == *.tar.gz ]]; then
 fi
 [[ -d $release ]] || die "$name is not in $root/releases"
 
+new=$release/deploy/caddy/console.caddy
+cp -a /etc/caddy/Caddyfile /etc/caddy/sites "$work"
+install -m 644 "$new" "$work/sites/console.caddy"
+sed -i "s|^import /etc/caddy/sites/|import $work/sites/|" "$work/Caddyfile"
+chmod 755 "$work"
+# As the user of the service, because root also passes a file that Caddy cannot read.
+# shellcheck source=/dev/null
+(set -a && . /etc/lumio/caddy.env &&
+	runuser -u caddy -- caddy validate --adapter caddyfile --config "$work/Caddyfile") ||
+	die "Caddy refuses the configuration with the site file of $name, so nothing changed"
+
 if [[ -f $site ]]; then
 	cp -- "$site" "$work/old.caddy"
 fi
 switching=1
-install -m 644 "$release/deploy/caddy/console.caddy" "$site"
-# As the user of the service, because root also passes a file that Caddy cannot read.
-# shellcheck source=/dev/null
-(set -a && . /etc/lumio/caddy.env &&
-	runuser -u caddy -- caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile) ||
-	die "Caddy refuses the configuration with the site file of $name, so nothing changed"
-point "$release/dist"
+place "$new"
+point "$release"
 systemctl reload caddy || die "Caddy did not reload, so the version from before stays"
 switching=
 

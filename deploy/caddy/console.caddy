@@ -6,7 +6,7 @@ console.lumiopos.com {
 		import lumio_api
 	}
 	handle {
-		root * /opt/lumio-console/current
+		root * /opt/lumio-console/current/dist
 		header {
 			# The two hashes are the <style> elements of React Aria Components: the one of every
 			# button, and the one of a dialog on an iPhone or iPad. The illustrations are data:

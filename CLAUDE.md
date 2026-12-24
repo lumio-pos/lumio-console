@@ -82,7 +82,7 @@ bun run test:e2e
   lumio-console-X.Y.Z/deploy/install lumio-console-X.Y.Z.tar.gz
   ```
   The last line says `lumio-console-X.Y.Z is served`. When a step fails, the version from before goes on.
-- To go back to a version that is in `/opt/lumio-console/releases`: `/opt/lumio-console/releases/lumio-console-X.Y.Z/deploy/install lumio-console-X.Y.Z`.
+- To go back to a version that is in `/opt/lumio-console/releases`: `/opt/lumio-console/current/deploy/install lumio-console-X.Y.Z`. `current` is the version that is served, so its script does the work.
 
 ## Claude Code
 

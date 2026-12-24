@@ -96,6 +96,8 @@ variant 90.0.0 $'\nmistake.example.test {\n\tno_such_directive\n}\n' ''
 # Passes caddy validate, which opens no port, and fails on the reload: no machine has this address.
 variant 91.0.0 $'\nhttp://port.example.test:8081 {\n\tbind 192.0.2.1\n}\n' ''
 variant 92.0.0 '' '<!-- newer -->'
+variant 93.0.0 '' ''
+printf '%064d  %s\n' 0 lumio-console-93.0.0.tar.gz >"$work/lumio-console-93.0.0.tar.gz.sha256"
 
 refuses "a mistake in the first site file" 90.0.0
 
@@ -111,11 +113,23 @@ expect "the path that the API gets" "$(request --fail "$host/api/platform/tenant
 
 refuses "a mistake in the site file" 90.0.0
 refuses "a reload that fails" 91.0.0
+refuses "a wrong checksum" 93.0.0
+cp /etc/caddy/Caddyfile "$work/Caddyfile"
+sed -i '/^import /d' /etc/caddy/Caddyfile
+refuses "a Caddyfile that reads no site file" 92.0.0
+cp "$work/Caddyfile" /etc/caddy/Caddyfile
+# Stands in for the caddy of the check only, because the service runs /usr/bin/caddy. It prints the
+# site file that a start of Caddy in the middle of the check would read, and refuses.
+printf '#!/bin/sh\ncat %s\nexit 1\n' "$site" >/usr/local/bin/caddy
+chmod 755 /usr/local/bin/caddy
+during=$("$install" "$work/lumio-console-90.0.0.tar.gz" || true)
+rm /usr/local/bin/caddy
+expect "the site file during the check" "$during" "$(cat "$site")"
 # Only a start reads the files again, so this shows that what is on the disk works.
 systemctl restart caddy
-serves "after both, a restarted Caddy serves the version from before" "$page"
+serves "after all of them, a restarted Caddy serves the version from before" "$page"
 
 "$install" "$work/lumio-console-92.0.0.tar.gz"
 serves "a newer version" "$work/lumio-console-92.0.0/dist/index.html"
-"$install" "$name"
+/opt/lumio-console/current/deploy/install "$name"
 serves "a rollback serves the older version" "$page"
