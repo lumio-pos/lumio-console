@@ -323,6 +323,22 @@ test.each([
   },
 );
 
+test("a sign-out whose answer was lost leaves no address to the next person", async () => {
+  const app = await openUnknownPage();
+  apiServer.use(http.post(SIGN_OUT, () => HttpResponse.error()));
+  await app.user.click(signOutButton());
+  await screen.findByRole("alert");
+
+  // The server did end the session, and the focus of the window finds out.
+  answerSession(() => fail(401, "E-110006"));
+  window.dispatchEvent(new Event("visibilitychange"));
+  await findSignInPage();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+  await signIn(app, budi);
+  expect(await findStartPage()).toHaveTextContent("Halo, Budi");
+});
+
 test("the late answer to a sign-out leaves the next session alone", async () => {
   const app = await openUnknownPage();
   const { released, release } = hold();

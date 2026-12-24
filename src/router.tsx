@@ -24,18 +24,19 @@ export function createAppRouter(queryClient: QueryClient) {
   });
 
   setSessionEndedHandler(() => {
-    const isSigningOut =
-      queryClient.isMutating({
+    // Also one that failed: only its answer may be lost, and the session over.
+    const hasAskedSignOut =
+      queryClient.getMutationCache().find({
         mutationKey: getDeletePlatformSessionMutationKey(),
-      }) > 0;
-    if (!isSigningOut) {
+      }) !== undefined;
+    if (!hasAskedSignOut) {
       leaveSignInNotice(queryClient, { kind: "session-ended" });
     }
     forgetSession(queryClient);
     void router.navigate({
       to: "/sign-in",
       // A sign-out in this tab leaves nothing behind for whoever signs in next.
-      state: isSigningOut ? {} : { returnTo: router.state.location.href },
+      state: hasAskedSignOut ? {} : { returnTo: router.state.location.href },
       replace: true,
     });
   });
