@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Tries deploy/install with a real Caddy, set up as on the VM, and a stand-in for the API. It
+# writes to /etc, /opt and /run, so it is for a throwaway CI runner only (.github/workflows/ci.yml),
+# which has installed Caddy and the two files of lumio-api.
+# Usage, as root: deploy/test <lumio-console-X.Y.Z.tar.gz>
+set -euo pipefail
+
+[[ ${CI:-} == true ]] || { echo "test: this overwrites the Caddy of the machine, so it runs in CI only" >&2; exit 1; }
+tarball=$(realpath -e -- "$1")
+name=$(basename -- "$tarball" .tar.gz)
+work=$(mktemp -d)
+
+# Answers every request with the path that it got.
+python3 - <<'PY' &
+import http.server
+
+
+class Api(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = self.path.encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+http.server.HTTPServer(("127.0.0.1", 8080), Api).serve_forever()
+PY
+api=$!
+finish() {
+	kill "$api"
+	rm -rf -- "$work"
+}
+trap finish EXIT
+
+tar -xzf "$tarball" -C "$work"
+install=$work/$name/deploy/install
+page=$work/$name/dist/index.html
+site=/etc/caddy/sites/console.caddy
+host=https://console.lumiopos.com
+
+expect() {
+	if [[ $2 != "$3" ]]; then
+		echo "$1: got '$2', want '$3'" >&2
+		exit 1
+	fi
+	echo "ok: $1"
+}
+
+# Caddy wants the certificate of Cloudflare and a client certificate, so these stand in for them.
+key=(-newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes)
+openssl req -x509 "${key[@]}" -days 1 -subj /CN=origin -addext 'subjectAltName=DNS:console.lumiopos.com' \
+	-keyout /etc/caddy/origin.key -out /etc/caddy/origin.pem
+chown root:caddy /etc/caddy/origin.key
+chmod 640 /etc/caddy/origin.key
+openssl req -x509 "${key[@]}" -days 1 -subj '/CN=pull CA' -keyout "$work/ca.key" -out /etc/caddy/origin-pull-ca.pem
+openssl req -new "${key[@]}" -subj '/CN=pull client' -keyout "$work/pull.key" -out "$work/pull.csr"
+openssl x509 -req -in "$work/pull.csr" -CA /etc/caddy/origin-pull-ca.pem -CAkey "$work/ca.key" -CAcreateserial \
+	-days 1 -extfile <(printf 'basicConstraints=CA:FALSE\nextendedKeyUsage=clientAuth\n') -out "$work/pull.pem"
+install -d /etc/lumio /etc/caddy/sites
+echo 'LUMIO_API_HOST=api.example.test' >/etc/lumio/caddy.env
+systemctl daemon-reload
+systemctl restart caddy
+
+request() {
+	curl -sS --max-time 10 --retry 5 --retry-connrefused --resolve '*:443:127.0.0.1' \
+		--cacert /etc/caddy/origin.pem --cert "$work/pull.pem" --key "$work/pull.key" "$@"
+}
+serves() {
+	request --fail -o "$work/got.html" "$host/shops"
+	expect "$1" "$(sha256sum <"$work/got.html")" "$(sha256sum <"$2")"
+}
+# Packs a copy of the tarball as version $1, with $2 appended to its site file and $3 to its page.
+variant() {
+	local copy=lumio-console-$1
+	cp -R "$work/$name" "$work/$copy"
+	printf '%s' "$2" >>"$work/$copy/deploy/caddy/console.caddy"
+	printf '%s' "$3" >>"$work/$copy/dist/index.html"
+	tar -czf "$work/$copy.tar.gz" -C "$work" "$copy"
+	(cd "$work" && sha256sum "$copy.tar.gz" >"$copy.tar.gz.sha256")
+}
+# Installing version $2 has to fail, and leave the site file and the link as they are.
+refuses() {
+	local before after
+	before=$(sha256sum "$site" 2>&1; readlink /opt/lumio-console/current || true)
+	if "$install" "$work/lumio-console-$2.tar.gz"; then
+		echo "$1: the install went through" >&2
+		exit 1
+	fi
+	after=$(sha256sum "$site" 2>&1; readlink /opt/lumio-console/current || true)
+	expect "$1: the site file and the link" "$after" "$before"
+	expect "$1: the folder of the version" "$(find /opt/lumio-console/releases -name "*-$2")" ""
+}
+
+variant 90.0.0 $'\nmistake.example.test {\n\tno_such_directive\n}\n' ''
+# Passes caddy validate, which opens no port, and fails on the reload: no machine has this address.
+variant 91.0.0 $'\nhttp://port.example.test:8081 {\n\tbind 192.0.2.1\n}\n' ''
+variant 92.0.0 '' '<!-- newer -->'
+
+refuses "a mistake in the first site file" 90.0.0
+
+"$install" "$tarball"
+serves "/shops is the start page" "$page"
+expect "the page is asked for again each time" "$(request -o /dev/null -w '%header{cache-control}' "$host/shops")" no-cache
+expect "the page has a policy" "$(request -o /dev/null -w '%header{content-security-policy}' "$host/shops" | cut -d';' -f1)" "default-src 'none'"
+script=$(grep -o '/assets/index-[^"]*\.js' "$page")
+expect "an asset is kept" "$(request -o /dev/null -w '%{http_code} %header{cache-control}' "$host$script")" \
+	"200 public, max-age=31536000, immutable"
+expect "a missing asset" "$(request -o /dev/null -w '%{http_code} %header{cache-control}' "$host/assets/gone.js")" "404 no-cache"
+expect "the path that the API gets" "$(request --fail "$host/api/platform/tenants?limit=1")" "/platform/tenants?limit=1"
+
+refuses "a mistake in the site file" 90.0.0
+refuses "a reload that fails" 91.0.0
+# Only a start reads the files again, so this shows that what is on the disk works.
+systemctl restart caddy
+serves "after both, a restarted Caddy serves the version from before" "$page"
+
+"$install" "$work/lumio-console-92.0.0.tar.gz"
+serves "a newer version" "$work/lumio-console-92.0.0/dist/index.html"
+"$install" "$name"
+serves "a rollback serves the older version" "$page"
