@@ -22,7 +22,10 @@ window.addEventListener("vite:preloadError", (event) => {
 // a session loads again too, because the sign-in holds a password for its
 // second page.
 window.addEventListener("pageshow", ({ persisted }) => {
-  if (persisted) window.location.reload();
+  if (!persisted) return;
+  // The kept page stays in use until the server answers.
+  document.body.hidden = true;
+  window.location.reload();
 });
 
 const queryClient = createQueryClient();
