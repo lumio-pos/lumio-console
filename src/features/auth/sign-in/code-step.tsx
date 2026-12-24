@@ -142,6 +142,9 @@ export function CodeStep({
       focusFirstInvalidField(formRef.current, formApi),
     onSubmit: async ({ value, formApi }) => {
       onTry();
+      // Unlike in lumio-web not before the check: the field is empty after a
+      // failure, and Enter in it must not take away what went wrong.
+      onFailure(null);
       setIsSending(true);
       try {
         const { result } = await createPlatformSession({
@@ -225,7 +228,6 @@ export function CodeStep({
         onSubmit={(event) => {
           event.preventDefault();
           if (form.state.isSubmitting) return;
-          onFailure(null);
           void form.handleSubmit();
         }}
       >

@@ -189,6 +189,10 @@ test("a refusal asks for a new code, and the email stays for whoever goes back",
   // Nothing is marked before the next submit.
   await user.keyboard("1");
   expect(appCode()).toBeValid();
+  // It sends nothing yet, so the last answer still counts.
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(appCode()).toBeInvalid());
+  expect(screen.getByRole("alert")).toHaveTextContent("kode salah");
 
   await user.click(button("Ubah email atau kata sandi"));
   expect(email()).toHaveValue(credentials.email);
