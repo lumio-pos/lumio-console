@@ -78,6 +78,21 @@ test("a reload starts the sign-in again, because nothing typed is kept", async (
   await expect(passwordField(page)).toHaveValue("");
 });
 
+test("a form that a script submits past the app keeps the password out of the address", async ({
+  page,
+}) => {
+  await page.goto("/sign-in");
+  await emailField(page).fill(session().email);
+  await passwordField(page).fill(password);
+
+  const sent = page.waitForRequest((request) => request.isNavigationRequest());
+  await page
+    .locator("form")
+    .evaluate((form) => (form as HTMLFormElement).submit());
+
+  expect(new URL((await sent).url()).search).toBe("");
+});
+
 test("shows every message of both pages on a small screen", async ({
   page,
   api,

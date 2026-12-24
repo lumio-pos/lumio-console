@@ -110,6 +110,9 @@ export function CredentialsStep({
       </AuthHeading>
       <form
         ref={formRef}
+        // A script, for example of a password manager, can submit past onSubmit.
+        // With GET the address would then hold what was typed.
+        method="post"
         className={formStyles.form}
         noValidate
         onSubmit={(event) => {
