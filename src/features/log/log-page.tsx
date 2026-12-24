@@ -11,12 +11,12 @@ import {
   useIntl,
 } from "react-intl";
 import emptyCustomers from "../../assets/empty-customers.svg";
-import emptySearch from "../../assets/empty-search.svg";
 import { FailureBanner } from "../../components/failure-banner.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { focusContent, Page } from "../../components/layout/page.tsx";
 import { StateCard } from "../../components/layout/state-card.tsx";
 import { LoadedContent } from "../../components/loaded-content.tsx";
+import { NothingFound } from "../../components/nothing-found.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import {
   getListPlatformAuditEntriesQueryKey,
@@ -178,15 +178,10 @@ export function LogPage({ isOwner }: { isOwner: boolean }) {
 
   function renderNotFound() {
     return (
-      <StateCard
-        illustration={emptySearch}
+      <NothingFound
         title={intl.formatMessage(messages.notFoundTitle)}
-        headingLevel={2}
-        action={
-          <Button variant="secondary" size="small" onPress={clearFilters}>
-            <FormattedMessage {...messages.clear} />
-          </Button>
-        }
+        actionLabel={intl.formatMessage(messages.clear)}
+        onReset={clearFilters}
       >
         <FormattedMessage
           {...notFoundMessage}
@@ -199,7 +194,7 @@ export function LogPage({ isOwner }: { isOwner: boolean }) {
             action: action ? intl.formatMessage(actionNames[action]) : "",
           }}
         />
-      </StateCard>
+      </NothingFound>
     );
   }
 

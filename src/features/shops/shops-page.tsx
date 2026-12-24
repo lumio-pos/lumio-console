@@ -6,14 +6,13 @@ import {
   useIntl,
 } from "react-intl";
 import emptyCustomers from "../../assets/empty-customers.svg";
-import emptySearch from "../../assets/empty-search.svg";
 import { LastPageRedirect } from "../../components/last-page-redirect.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
-import { focusContent, Page } from "../../components/layout/page.tsx";
+import { Page } from "../../components/layout/page.tsx";
 import { StateCard } from "../../components/layout/state-card.tsx";
 import { RowCount, Toolbar } from "../../components/layout/toolbar.tsx";
 import { LoadedContent } from "../../components/loaded-content.tsx";
-import { Button } from "../../components/ui/button/button.tsx";
+import { NothingFound } from "../../components/nothing-found.tsx";
 import { SearchField } from "../../components/ui/search-field/search-field.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
 import { useListPlatformTenants } from "../../lib/api/generated/endpoints.ts";
@@ -157,10 +156,13 @@ export function ShopsPage() {
           if (total > 0) return <LastPageRedirect total={total} />;
           if (search !== "") {
             return (
-              <NoShopFound
-                search={search}
-                onClear={() => changeList({ search: "" })}
-              />
+              <NothingFound
+                title={intl.formatMessage(messages.notFoundTitle)}
+                actionLabel={intl.formatMessage(messages.clearSearch)}
+                onReset={() => changeList({ search: "" })}
+              >
+                <FormattedMessage {...notFoundMessage} values={{ search }} />
+              </NothingFound>
             );
           }
           return (
@@ -175,33 +177,5 @@ export function ShopsPage() {
         }}
       </LoadedContent>
     </Page>
-  );
-}
-
-type NoShopFoundProps = { search: string; onClear: () => void };
-
-function NoShopFound({ search, onClear }: NoShopFoundProps) {
-  const intl = useIntl();
-  return (
-    <StateCard
-      illustration={emptySearch}
-      title={intl.formatMessage(messages.notFoundTitle)}
-      headingLevel={2}
-      action={
-        <Button
-          variant="secondary"
-          size="small"
-          onPress={() => {
-            // The pressed button goes away with this card.
-            focusContent();
-            onClear();
-          }}
-        >
-          <FormattedMessage {...messages.clearSearch} />
-        </Button>
-      }
-    >
-      <FormattedMessage {...notFoundMessage} values={{ search }} />
-    </StateCard>
   );
 }

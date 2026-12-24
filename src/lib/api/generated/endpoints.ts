@@ -594,7 +594,11 @@ export const getGetPlatformSessionQueryKey = () => {
 export const getGetPlatformSessionQueryOptions = <
   TData = Awaited<ReturnType<typeof getPlatformSession>>,
   TError = ErrorType<
-    NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
   >,
 >(options?: {
   query?: Partial<
@@ -625,7 +629,11 @@ export type GetPlatformSessionQueryResult = NonNullable<
   Awaited<ReturnType<typeof getPlatformSession>>
 >;
 export type GetPlatformSessionQueryError = ErrorType<
-  NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+  | NotSignedInResponse
+  | CrossSiteRequestResponse
+  | ErrorBody
+  | InternalResponse
+  | DatabaseUnavailableResponse
 >;
 
 /**
@@ -635,7 +643,11 @@ export type GetPlatformSessionQueryError = ErrorType<
 export function useGetPlatformSession<
   TData = Awaited<ReturnType<typeof getPlatformSession>>,
   TError = ErrorType<
-    NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
   >,
 >(
   options: {
@@ -667,7 +679,11 @@ export function useGetPlatformSession<
 export function useGetPlatformSession<
   TData = Awaited<ReturnType<typeof getPlatformSession>>,
   TError = ErrorType<
-    NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
   >,
 >(
   options?: {
@@ -699,7 +715,11 @@ export function useGetPlatformSession<
 export function useGetPlatformSession<
   TData = Awaited<ReturnType<typeof getPlatformSession>>,
   TError = ErrorType<
-    NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
   >,
 >(
   options?: {
@@ -723,7 +743,11 @@ export function useGetPlatformSession<
 export function useGetPlatformSession<
   TData = Awaited<ReturnType<typeof getPlatformSession>>,
   TError = ErrorType<
-    NotSignedInResponse | InternalResponse | DatabaseUnavailableResponse
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
   >,
 >(
   options?: {
@@ -750,119 +774,12 @@ export function useGetPlatformSession<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getDeletePlatformSessionUrl = () => {
-  return `/api/platform/auth/sign-out`;
-};
-
-/**
- * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
- * @summary Sign out of the console
- */
-export const deletePlatformSession = async (
-  options?: Parameters<typeof request>[1],
-): Promise<EmptySuccessBody> => {
-  return request<EmptySuccessBody>(getDeletePlatformSessionUrl(), {
-    ...options,
-    method: "POST",
-  });
-};
-
-export const getDeletePlatformSessionMutationKey = () =>
-  ["deletePlatformSession"] as const;
-
-export const getDeletePlatformSessionMutationOptions = <
-  TError = ErrorType<
-    | NotSignedInResponse
-    | CrossSiteRequestResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deletePlatformSession>>,
-    TError,
-    void,
-    TContext
-  >;
-  request?: SecondParameter<typeof request>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deletePlatformSession>>,
-  TError,
-  void,
-  TContext
-> => {
-  const mutationKey = getDeletePlatformSessionMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deletePlatformSession>>,
-    void
-  > = () => {
-    return deletePlatformSession(requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeletePlatformSessionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deletePlatformSession>>
->;
-
-export type DeletePlatformSessionMutationError = ErrorType<
-  | NotSignedInResponse
-  | CrossSiteRequestResponse
-  | InternalResponse
-  | DatabaseUnavailableResponse
->;
-
-/**
- * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
- * @summary Sign out of the console
- */
-export const useDeletePlatformSession = <
-  TError = ErrorType<
-    | NotSignedInResponse
-    | CrossSiteRequestResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deletePlatformSession>>,
-      TError,
-      void,
-      TContext
-    >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deletePlatformSession>>,
-  TError,
-  void,
-  TContext
-> => {
-  return useMutation(
-    getDeletePlatformSessionMutationOptions(options),
-    queryClient,
-  );
-};
-
 export const getCompletePlatformSetupUrl = () => {
   return `/api/platform/auth/setup`;
 };
 
 /**
- * Stores the password, the second factor and ten new recovery codes together and uses the link up. The token is the credential, so the route needs no session, and it signs nobody in: the person calls `createPlatformSession`. The token is checked first, then the length of the password, then the code. A wrong code leaves the link as it is, so the person tries again. A code of the secret of an earlier `startPlatformSetup` is a wrong one. The accepted code counts as used, so the first sign-in needs the next one. A repeat after a success answers `E-700002`. When the first answer was lost, the person can sign in but never saw the recovery codes, and an Owner sends a new link. The set-up is recorded as `staff.set_up`. When too many passwords are being hashed, it answers 429 `E-110009` and the link stays valid. It shares the budget of 20 requests in 10 minutes per client address with `createPlatformSession` and `startPlatformSetup`, and over it answers 429 `E-100007`.
+ * Stores the password, the second factor and ten new recovery codes together and uses the link up. The token is the credential, so the route needs no session, and it signs nobody in: the person calls `createPlatformSession`. The token is checked first, then the length of the password, then the code. A wrong code answers `E-700003` and leaves the link as it is, so the person tries again. A code of the secret of an earlier `startPlatformSetup` is a wrong one. The accepted code counts as used, so the first sign-in needs the next one. A repeat after a success answers `E-700002`. When the first answer was lost, the person can sign in but never saw the recovery codes, and an Owner sends a new link. The set-up is recorded as `staff.set_up`. When too many passwords are being hashed, it answers 429 `E-110009` and the link stays valid. It shares the budget of 20 requests in 10 minutes per client address with `createPlatformSession` and `startPlatformSetup`, and over it answers 429 `E-100007`.
  * @summary Finish a set-up with a password and a first code
  */
 export const completePlatformSetup = async (
@@ -945,7 +862,7 @@ export type CompletePlatformSetupMutationVariables = {
 };
 
 /**
- * Stores the password, the second factor and ten new recovery codes together and uses the link up. The token is the credential, so the route needs no session, and it signs nobody in: the person calls `createPlatformSession`. The token is checked first, then the length of the password, then the code. A wrong code leaves the link as it is, so the person tries again. A code of the secret of an earlier `startPlatformSetup` is a wrong one. The accepted code counts as used, so the first sign-in needs the next one. A repeat after a success answers `E-700002`. When the first answer was lost, the person can sign in but never saw the recovery codes, and an Owner sends a new link. The set-up is recorded as `staff.set_up`. When too many passwords are being hashed, it answers 429 `E-110009` and the link stays valid. It shares the budget of 20 requests in 10 minutes per client address with `createPlatformSession` and `startPlatformSetup`, and over it answers 429 `E-100007`.
+ * Stores the password, the second factor and ten new recovery codes together and uses the link up. The token is the credential, so the route needs no session, and it signs nobody in: the person calls `createPlatformSession`. The token is checked first, then the length of the password, then the code. A wrong code answers `E-700003` and leaves the link as it is, so the person tries again. A code of the secret of an earlier `startPlatformSetup` is a wrong one. The accepted code counts as used, so the first sign-in needs the next one. A repeat after a success answers `E-700002`. When the first answer was lost, the person can sign in but never saw the recovery codes, and an Owner sends a new link. The set-up is recorded as `staff.set_up`. When too many passwords are being hashed, it answers 429 `E-110009` and the link stays valid. It shares the budget of 20 requests in 10 minutes per client address with `createPlatformSession` and `startPlatformSetup`, and over it answers 429 `E-100007`.
  * @summary Finish a set-up with a password and a first code
  */
 export const useCompletePlatformSetup = <
@@ -1108,7 +1025,7 @@ export const getCreatePlatformSessionUrl = () => {
 };
 
 /**
- * Checks the email, the password and the second factor in one request and starts a session. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, and the `csrfToken` to send in `x-csrf-token` is in the result. Every sign-in makes a new token. The codes of the 30 seconds before and after the current ones pass too. A code signs in once: it and every older code are refused after it, and a recovery code is gone. With a wrong password a recovery code is not used up. An unknown email, a wrong password, a wrong or used code, a locked account, a set-up that is not finished and a value that cannot be an email, a password or a code all answer the same `E-700001`, so the answer does not tell which part was wrong. Five failures with either the password or the code right lock the account for 15 minutes. A failure with both wrong is not counted, so the email alone locks nobody out. While the account is locked even the right password and code fail, the lock is not extended, and a session that is running goes on. A complete sign-in, the end of a lock and a new set-up link start the count again. A sign-in is recorded as `staff.sign_in` and a failure of an account that is not locked as `staff.sign_in_failed`. The session ends 30 minutes after the latest request, and 8 hours after sign-in whatever happens. When too many passwords are being hashed, it answers 429 `E-110009`. A client address gets at most 20 requests in 10 minutes on this route, `startPlatformSetup` and `completePlatformSetup` together, and the next ones answer 429 `E-100007`.
+ * Checks the email, the password and the second factor in one request and starts a session. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, and the `csrfToken` to send in `x-csrf-token` is in the result. Every sign-in makes a new token. The codes of the 30 seconds before and after the current ones pass too. A code signs in once: it and every older code are refused after it, and a recovery code is gone. With a wrong password a recovery code is not used up. An unknown email, a wrong password, a wrong or used code, a locked account, a set-up that is not finished and a value that cannot be an email, a password or a code all answer the same `E-700001`, so the answer does not tell which part was wrong. Five failures with either the password or the code right lock the account for 15 minutes. A failure with both wrong is not counted, so the email alone locks nobody out. While the account is locked even the right password and code fail, the lock is not extended, and a session that is running goes on. A complete sign-in, the end of a lock and a new set-up link start the count again. A sign-in is recorded as `staff.sign_in` and a failure as `staff.sign_in_failed`. No entry is written for an email that nobody has, an account that is locked or not set up, a password outside 8 to 128 characters, and more than five failures with both wrong in 15 minutes. The session ends 30 minutes after the latest request, and 8 hours after sign-in whatever happens. When too many passwords are being hashed, it answers 429 `E-110009`. A client address gets at most 20 requests in 10 minutes on this route, `startPlatformSetup` and `completePlatformSetup` together, and the next ones answer 429 `E-100007`.
  * @summary Sign in to the console of Lumio staff
  */
 export const createPlatformSession = async (
@@ -1191,7 +1108,7 @@ export type CreatePlatformSessionMutationVariables = {
 };
 
 /**
- * Checks the email, the password and the second factor in one request and starts a session. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, and the `csrfToken` to send in `x-csrf-token` is in the result. Every sign-in makes a new token. The codes of the 30 seconds before and after the current ones pass too. A code signs in once: it and every older code are refused after it, and a recovery code is gone. With a wrong password a recovery code is not used up. An unknown email, a wrong password, a wrong or used code, a locked account, a set-up that is not finished and a value that cannot be an email, a password or a code all answer the same `E-700001`, so the answer does not tell which part was wrong. Five failures with either the password or the code right lock the account for 15 minutes. A failure with both wrong is not counted, so the email alone locks nobody out. While the account is locked even the right password and code fail, the lock is not extended, and a session that is running goes on. A complete sign-in, the end of a lock and a new set-up link start the count again. A sign-in is recorded as `staff.sign_in` and a failure of an account that is not locked as `staff.sign_in_failed`. The session ends 30 minutes after the latest request, and 8 hours after sign-in whatever happens. When too many passwords are being hashed, it answers 429 `E-110009`. A client address gets at most 20 requests in 10 minutes on this route, `startPlatformSetup` and `completePlatformSetup` together, and the next ones answer 429 `E-100007`.
+ * Checks the email, the password and the second factor in one request and starts a session. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, and the `csrfToken` to send in `x-csrf-token` is in the result. Every sign-in makes a new token. The codes of the 30 seconds before and after the current ones pass too. A code signs in once: it and every older code are refused after it, and a recovery code is gone. With a wrong password a recovery code is not used up. An unknown email, a wrong password, a wrong or used code, a locked account, a set-up that is not finished and a value that cannot be an email, a password or a code all answer the same `E-700001`, so the answer does not tell which part was wrong. Five failures with either the password or the code right lock the account for 15 minutes. A failure with both wrong is not counted, so the email alone locks nobody out. While the account is locked even the right password and code fail, the lock is not extended, and a session that is running goes on. A complete sign-in, the end of a lock and a new set-up link start the count again. A sign-in is recorded as `staff.sign_in` and a failure as `staff.sign_in_failed`. No entry is written for an email that nobody has, an account that is locked or not set up, a password outside 8 to 128 characters, and more than five failures with both wrong in 15 minutes. The session ends 30 minutes after the latest request, and 8 hours after sign-in whatever happens. When too many passwords are being hashed, it answers 429 `E-110009`. A client address gets at most 20 requests in 10 minutes on this route, `startPlatformSetup` and `completePlatformSetup` together, and the next ones answer 429 `E-100007`.
  * @summary Sign in to the console of Lumio staff
  */
 export const useCreatePlatformSession = <
@@ -1223,6 +1140,679 @@ export const useCreatePlatformSession = <
 > => {
   return useMutation(
     getCreatePlatformSessionMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getDeletePlatformSessionUrl = () => {
+  return `/api/platform/auth/sign-out`;
+};
+
+/**
+ * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
+ * @summary Sign out of the console
+ */
+export const deletePlatformSession = async (
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getDeletePlatformSessionUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getDeletePlatformSessionMutationKey = () =>
+  ["deletePlatformSession"] as const;
+
+export const getDeletePlatformSessionMutationOptions = <
+  TError = ErrorType<
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePlatformSession>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePlatformSession>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getDeletePlatformSessionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePlatformSession>>,
+    void
+  > = () => {
+    return deletePlatformSession(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePlatformSessionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePlatformSession>>
+>;
+
+export type DeletePlatformSessionMutationError = ErrorType<
+  | NotSignedInResponse
+  | CrossSiteRequestResponse
+  | ErrorBody
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Ends the session of the console cookie on the server and clears the cookie with `Max-Age=0`. The next request with that cookie answers `E-110006`. Another session of the same person, such as one in a second browser, stays. The log records it as `staff.sign_out`.
+ * @summary Sign out of the console
+ */
+export const useDeletePlatformSession = <
+  TError = ErrorType<
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deletePlatformSession>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deletePlatformSession>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getDeletePlatformSessionMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListPlatformInvoicesUrl = (
+  params?: ListPlatformInvoicesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/platform/invoices?${stringifiedParams}`
+    : `/api/platform/invoices`;
+};
+
+/**
+ * Returns one page of the invoices of every shop, the earliest due date first unless `sort` says otherwise. It needs `invoices.view`. `status` `open` lists the invoices that wait for a transfer. The filters combine with and. The invoices of a deleted tenant are not listed.
+ * @summary List the invoices of every shop
+ */
+export const listPlatformInvoices = async (
+  params?: ListPlatformInvoicesParams,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformInvoiceListBody> => {
+  return request<PlatformInvoiceListBody>(getListPlatformInvoicesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPlatformInvoicesQueryKey = (
+  params?: ListPlatformInvoicesParams,
+) => {
+  return [`/api/platform/invoices`, ...(params ? [params] : [])] as const;
+};
+
+export const getListPlatformInvoicesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlatformInvoices>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformInvoicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformInvoices>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPlatformInvoicesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPlatformInvoices>>
+  > = ({ signal }) =>
+    listPlatformInvoices(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlatformInvoices>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListPlatformInvoicesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlatformInvoices>>
+>;
+export type ListPlatformInvoicesQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the invoices of every shop, the earliest due date first unless `sort` says otherwise. It needs `invoices.view`. `status` `open` lists the invoices that wait for a transfer. The filters combine with and. The invoices of a deleted tenant are not listed.
+ * @summary List the invoices of every shop
+ */
+export function useListPlatformInvoices<
+  TData = Awaited<ReturnType<typeof listPlatformInvoices>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListPlatformInvoicesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformInvoices>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformInvoices>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformInvoices>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the invoices of every shop, the earliest due date first unless `sort` says otherwise. It needs `invoices.view`. `status` `open` lists the invoices that wait for a transfer. The filters combine with and. The invoices of a deleted tenant are not listed.
+ * @summary List the invoices of every shop
+ */
+export function useListPlatformInvoices<
+  TData = Awaited<ReturnType<typeof listPlatformInvoices>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformInvoicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformInvoices>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformInvoices>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformInvoices>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the invoices of every shop, the earliest due date first unless `sort` says otherwise. It needs `invoices.view`. `status` `open` lists the invoices that wait for a transfer. The filters combine with and. The invoices of a deleted tenant are not listed.
+ * @summary List the invoices of every shop
+ */
+export function useListPlatformInvoices<
+  TData = Awaited<ReturnType<typeof listPlatformInvoices>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformInvoicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformInvoices>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the invoices of every shop, the earliest due date first unless `sort` says otherwise. It needs `invoices.view`. `status` `open` lists the invoices that wait for a transfer. The filters combine with and. The invoices of a deleted tenant are not listed.
+ * @summary List the invoices of every shop
+ */
+export function useListPlatformInvoices<
+  TData = Awaited<ReturnType<typeof listPlatformInvoices>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformInvoicesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformInvoices>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListPlatformInvoicesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetPlatformInvoiceUrl = (invoiceId: string) => {
+  return `/api/platform/invoices/${invoiceId}`;
+};
+
+/**
+ * Returns one invoice of any shop as it is now. It needs `invoices.view`. An open invoice can change its total under the same number, so the console reads it again before somebody confirms the payment, and after `E-700014`. An invoice that does not exist, or whose tenant is deleted, answers 404 `E-700012`.
+ * @summary Get an invoice of a shop
+ */
+export const getPlatformInvoice = async (
+  invoiceId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformInvoiceBody> => {
+  return request<PlatformInvoiceBody>(getGetPlatformInvoiceUrl(invoiceId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPlatformInvoiceQueryKey = (invoiceId: string) => {
+  return [`/api/platform/invoices/${invoiceId}`] as const;
+};
+
+export const getGetPlatformInvoiceQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlatformInvoice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  invoiceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformInvoice>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPlatformInvoiceQueryKey(invoiceId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPlatformInvoice>>
+  > = ({ signal }) =>
+    getPlatformInvoice(invoiceId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: invoiceId !== null && invoiceId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlatformInvoice>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPlatformInvoiceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlatformInvoice>>
+>;
+export type GetPlatformInvoiceQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one invoice of any shop as it is now. It needs `invoices.view`. An open invoice can change its total under the same number, so the console reads it again before somebody confirms the payment, and after `E-700014`. An invoice that does not exist, or whose tenant is deleted, answers 404 `E-700012`.
+ * @summary Get an invoice of a shop
+ */
+export function useGetPlatformInvoice<
+  TData = Awaited<ReturnType<typeof getPlatformInvoice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  invoiceId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformInvoice>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformInvoice>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformInvoice>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one invoice of any shop as it is now. It needs `invoices.view`. An open invoice can change its total under the same number, so the console reads it again before somebody confirms the payment, and after `E-700014`. An invoice that does not exist, or whose tenant is deleted, answers 404 `E-700012`.
+ * @summary Get an invoice of a shop
+ */
+export function useGetPlatformInvoice<
+  TData = Awaited<ReturnType<typeof getPlatformInvoice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  invoiceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformInvoice>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformInvoice>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformInvoice>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one invoice of any shop as it is now. It needs `invoices.view`. An open invoice can change its total under the same number, so the console reads it again before somebody confirms the payment, and after `E-700014`. An invoice that does not exist, or whose tenant is deleted, answers 404 `E-700012`.
+ * @summary Get an invoice of a shop
+ */
+export function useGetPlatformInvoice<
+  TData = Awaited<ReturnType<typeof getPlatformInvoice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  invoiceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformInvoice>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one invoice of any shop as it is now. It needs `invoices.view`. An open invoice can change its total under the same number, so the console reads it again before somebody confirms the payment, and after `E-700014`. An invoice that does not exist, or whose tenant is deleted, answers 404 `E-700012`.
+ * @summary Get an invoice of a shop
+ */
+export function useGetPlatformInvoice<
+  TData = Awaited<ReturnType<typeof getPlatformInvoice>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  invoiceId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformInvoice>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetPlatformInvoiceQueryOptions(invoiceId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getMarkPlatformInvoicePaidUrl = (invoiceId: string) => {
+  return `/api/platform/invoices/${invoiceId}/mark-paid`;
+};
+
+/**
+ * Marks an open invoice paid after its transfer arrived, which gives the shop the period of the invoice. It needs `invoices.view` and `invoices.mark-paid`. Paid is final: nothing undoes it, and there is no partial payment. `total` must be the total of the invoice now, so nobody confirms an amount that changed after it was shown. The checks run in this order, and a payment that fails one of them changes nothing: an unknown invoice answers 404 `E-700012`, a paid one 409 `E-700013`, another total 409 `E-700014`, a `paidOn` after today in WIB 400 `E-700015`, one before the WIB date the invoice was issued 400 `E-700016`, and one that gives a period that has already ended 409 `E-700017`. After `E-700014` the console reads the invoice again and shows its new total. A repeat after a lost answer is `E-700013`. When the shop is `read_only`, the period moves to start at `paidOn`, unless the period before it ended later, so the answer can hold another period than the open invoice did. The write is recorded in the log as `invoice.mark_paid`, with the total, the date and the reference.
+ * @summary Mark an invoice paid
+ */
+export const markPlatformInvoicePaid = async (
+  invoiceId: string,
+  platformInvoiceMarkPaid: PlatformInvoiceMarkPaid,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformInvoiceBody> => {
+  return request<PlatformInvoiceBody>(
+    getMarkPlatformInvoicePaidUrl(invoiceId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(platformInvoiceMarkPaid),
+    },
+  );
+};
+
+export const getMarkPlatformInvoicePaidMutationKey = () =>
+  ["markPlatformInvoicePaid"] as const;
+
+export const getMarkPlatformInvoicePaidMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markPlatformInvoicePaid>>,
+    TError,
+    MarkPlatformInvoicePaidMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markPlatformInvoicePaid>>,
+  TError,
+  MarkPlatformInvoicePaidMutationVariables,
+  TContext
+> => {
+  const mutationKey = getMarkPlatformInvoicePaidMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markPlatformInvoicePaid>>,
+    MarkPlatformInvoicePaidMutationVariables
+  > = (props) => {
+    const { invoiceId, data } = props ?? {};
+
+    return markPlatformInvoicePaid(invoiceId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkPlatformInvoicePaidMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markPlatformInvoicePaid>>
+>;
+export type MarkPlatformInvoicePaidMutationBody = PlatformInvoiceMarkPaid;
+export type MarkPlatformInvoicePaidMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type MarkPlatformInvoicePaidMutationVariables = {
+  invoiceId: string;
+  data: PlatformInvoiceMarkPaid;
+};
+
+/**
+ * Marks an open invoice paid after its transfer arrived, which gives the shop the period of the invoice. It needs `invoices.view` and `invoices.mark-paid`. Paid is final: nothing undoes it, and there is no partial payment. `total` must be the total of the invoice now, so nobody confirms an amount that changed after it was shown. The checks run in this order, and a payment that fails one of them changes nothing: an unknown invoice answers 404 `E-700012`, a paid one 409 `E-700013`, another total 409 `E-700014`, a `paidOn` after today in WIB 400 `E-700015`, one before the WIB date the invoice was issued 400 `E-700016`, and one that gives a period that has already ended 409 `E-700017`. After `E-700014` the console reads the invoice again and shows its new total. A repeat after a lost answer is `E-700013`. When the shop is `read_only`, the period moves to start at `paidOn`, unless the period before it ended later, so the answer can hold another period than the open invoice did. The write is recorded in the log as `invoice.mark_paid`, with the total, the date and the reference.
+ * @summary Mark an invoice paid
+ */
+export const useMarkPlatformInvoicePaid = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof markPlatformInvoicePaid>>,
+      TError,
+      MarkPlatformInvoicePaidMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof markPlatformInvoicePaid>>,
+  TError,
+  MarkPlatformInvoicePaidMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getMarkPlatformInvoicePaidMutationOptions(options),
     queryClient,
   );
 };
@@ -2027,7 +2617,7 @@ export const getCreatePlatformStaffUrl = () => {
 };
 
 /**
- * Creates a staff member with the `id` the client made and emails them a set-up link, which works once and for 24 hours. It needs the Owner role. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: `createPlatformSetupLink` sends another. A `roleId` that is no role answers 400 `E-100005` on `roleId`. An `email` that another staff member has answers 409 `E-700006`. A tenant account with the same email does not matter. A repeat of the same `id` with the same values answers 200 with the stored staff member and sends no email, and the same `id` with other values answers 409 `E-100009`. The write is recorded in the log as `staff.create`.
+ * Creates a staff member with the `id` the client made and emails them a set-up link, which works once and for 24 hours. It needs the Owner role. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: `createPlatformSetupLink` sends another. A `roleId` that is no role answers 400 `E-100005` on `roleId`. An `email` that another staff member has answers 409 `E-700006`. A tenant account with the same email does not matter. A repeat of the same `id` with the same values answers 200 with the stored staff member and sends no email. When the first answer was lost, its email may never have gone out, and `createPlatformSetupLink` sends another. The same `id` with other values answers 409 `E-100009`, and so does the `id` of a person who was removed, so a late repeat lets nobody in again. At most 30 set-up links an hour go out for the whole service, those of `createPlatformSetupLink` included. Over that it answers 429 `E-100007` and creates nobody. The write is recorded in the log as `staff.create`.
  * @summary Invite a person to the Lumio staff
  */
 export const createPlatformStaff = async (
@@ -2053,6 +2643,7 @@ export const getCreatePlatformStaffMutationOptions = <
     | ErrorBody
     | NotSignedInResponse
     | PayloadTooLargeResponse
+    | RateLimitedResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2100,6 +2691,7 @@ export type CreatePlatformStaffMutationError = ErrorType<
   | ErrorBody
   | NotSignedInResponse
   | PayloadTooLargeResponse
+  | RateLimitedResponse
   | InternalResponse
   | DatabaseUnavailableResponse
 >;
@@ -2108,7 +2700,7 @@ export type CreatePlatformStaffMutationVariables = {
 };
 
 /**
- * Creates a staff member with the `id` the client made and emails them a set-up link, which works once and for 24 hours. It needs the Owner role. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: `createPlatformSetupLink` sends another. A `roleId` that is no role answers 400 `E-100005` on `roleId`. An `email` that another staff member has answers 409 `E-700006`. A tenant account with the same email does not matter. A repeat of the same `id` with the same values answers 200 with the stored staff member and sends no email, and the same `id` with other values answers 409 `E-100009`. The write is recorded in the log as `staff.create`.
+ * Creates a staff member with the `id` the client made and emails them a set-up link, which works once and for 24 hours. It needs the Owner role. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: `createPlatformSetupLink` sends another. A `roleId` that is no role answers 400 `E-100005` on `roleId`. An `email` that another staff member has answers 409 `E-700006`. A tenant account with the same email does not matter. A repeat of the same `id` with the same values answers 200 with the stored staff member and sends no email. When the first answer was lost, its email may never have gone out, and `createPlatformSetupLink` sends another. The same `id` with other values answers 409 `E-100009`, and so does the `id` of a person who was removed, so a late repeat lets nobody in again. At most 30 set-up links an hour go out for the whole service, those of `createPlatformSetupLink` included. Over that it answers 429 `E-100007` and creates nobody. The write is recorded in the log as `staff.create`.
  * @summary Invite a person to the Lumio staff
  */
 export const useCreatePlatformStaff = <
@@ -2116,6 +2708,7 @@ export const useCreatePlatformStaff = <
     | ErrorBody
     | NotSignedInResponse
     | PayloadTooLargeResponse
+    | RateLimitedResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2382,7 +2975,7 @@ export const getCreatePlatformSetupLinkUrl = (staffId: string) => {
 };
 
 /**
- * Emails the person a new set-up link, which works once and for 24 hours. It is for an invitation that ended, a lost password and a lost phone. It needs the Owner role. The access of the person ends at once, and not when the link is used: the sessions, the password, the second factor, the recovery codes, a lock and the link before this one. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: call this again. At most 30 set-up links an hour go out for the whole service, those of `createPlatformStaff` included. Over that the access ends and the answer is 200 all the same, but no email goes out, so call this again when the hour is over. The last Owner who has finished the set-up answers 409 `E-700005`, because nobody would be left to send another link. The write is recorded in the log as `staff.send_setup_link`.
+ * Emails the person a new set-up link, which works once and for 24 hours. It is for an invitation that ended, a lost password and a lost phone. It needs the Owner role. The access of the person ends at once, and not when the link is used: the sessions, the password, the second factor, the recovery codes, a lock and the link before this one. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: call this again. At most 30 set-up links an hour go out for the whole service, those of `createPlatformStaff` included. Over that it answers 429 `E-100007` and changes nothing, so the person keeps the access they have. `deletePlatformStaff` ends an access at once and has no such limit. The last Owner who has finished the set-up answers 409 `E-700005`, because nobody would be left to send another link. The write is recorded in the log as `staff.send_setup_link`.
  * @summary Send a member of the Lumio staff a new set-up link
  */
 export const createPlatformSetupLink = async (
@@ -2402,6 +2995,7 @@ export const getCreatePlatformSetupLinkMutationOptions = <
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | RateLimitedResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2448,19 +3042,21 @@ export type CreatePlatformSetupLinkMutationResult = NonNullable<
 export type CreatePlatformSetupLinkMutationError = ErrorType<
   | ErrorBody
   | NotSignedInResponse
+  | RateLimitedResponse
   | InternalResponse
   | DatabaseUnavailableResponse
 >;
 export type CreatePlatformSetupLinkMutationVariables = { staffId: string };
 
 /**
- * Emails the person a new set-up link, which works once and for 24 hours. It is for an invitation that ended, a lost password and a lost phone. It needs the Owner role. The access of the person ends at once, and not when the link is used: the sessions, the password, the second factor, the recovery codes, a lock and the link before this one. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: call this again. At most 30 set-up links an hour go out for the whole service, those of `createPlatformStaff` included. Over that the access ends and the answer is 200 all the same, but no email goes out, so call this again when the hour is over. The last Owner who has finished the set-up answers 409 `E-700005`, because nobody would be left to send another link. The write is recorded in the log as `staff.send_setup_link`.
+ * Emails the person a new set-up link, which works once and for 24 hours. It is for an invitation that ended, a lost password and a lost phone. It needs the Owner role. The access of the person ends at once, and not when the link is used: the sessions, the password, the second factor, the recovery codes, a lock and the link before this one. The link is in no response. The email goes out after the answer, and one that does not arrive changes nothing here: call this again. At most 30 set-up links an hour go out for the whole service, those of `createPlatformStaff` included. Over that it answers 429 `E-100007` and changes nothing, so the person keeps the access they have. `deletePlatformStaff` ends an access at once and has no such limit. The last Owner who has finished the set-up answers 409 `E-700005`, because nobody would be left to send another link. The write is recorded in the log as `staff.send_setup_link`.
  * @summary Send a member of the Lumio staff a new set-up link
  */
 export const useCreatePlatformSetupLink = <
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | RateLimitedResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2531,6 +3127,7 @@ export const getListPlatformTenantsQueryOptions = <
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | CrossSiteRequestResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2570,6 +3167,7 @@ export type ListPlatformTenantsQueryResult = NonNullable<
 export type ListPlatformTenantsQueryError = ErrorType<
   | ErrorBody
   | NotSignedInResponse
+  | CrossSiteRequestResponse
   | InternalResponse
   | DatabaseUnavailableResponse
 >;
@@ -2583,6 +3181,7 @@ export function useListPlatformTenants<
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | CrossSiteRequestResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2619,6 +3218,7 @@ export function useListPlatformTenants<
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | CrossSiteRequestResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2655,6 +3255,7 @@ export function useListPlatformTenants<
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | CrossSiteRequestResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2683,6 +3284,7 @@ export function useListPlatformTenants<
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | CrossSiteRequestResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2739,6 +3341,7 @@ export const getGetPlatformTenantQueryOptions = <
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | CrossSiteRequestResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2783,6 +3386,7 @@ export type GetPlatformTenantQueryResult = NonNullable<
 export type GetPlatformTenantQueryError = ErrorType<
   | ErrorBody
   | NotSignedInResponse
+  | CrossSiteRequestResponse
   | InternalResponse
   | DatabaseUnavailableResponse
 >;
@@ -2796,6 +3400,7 @@ export function useGetPlatformTenant<
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | CrossSiteRequestResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2832,6 +3437,7 @@ export function useGetPlatformTenant<
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | CrossSiteRequestResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2868,6 +3474,7 @@ export function useGetPlatformTenant<
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | CrossSiteRequestResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2896,6 +3503,7 @@ export function useGetPlatformTenant<
   TError = ErrorType<
     | ErrorBody
     | NotSignedInResponse
+    | CrossSiteRequestResponse
     | InternalResponse
     | DatabaseUnavailableResponse
   >,
@@ -2924,566 +3532,3 @@ export function useGetPlatformTenant<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-export const getListPlatformInvoicesUrl = (
-  params?: ListPlatformInvoicesParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/api/platform/invoices?${stringifiedParams}`
-    : `/api/platform/invoices`;
-};
-
-/**
- * Returns one page of the invoices of every shop, the earliest due date first unless `sort` says otherwise. It needs `invoices.view`. `status` `open` lists the invoices that wait for a transfer. The filters combine with and. The invoices of a deleted tenant are not listed.
- * @summary List the invoices of every shop
- */
-export const listPlatformInvoices = async (
-  params?: ListPlatformInvoicesParams,
-  options?: Parameters<typeof request>[1],
-): Promise<PlatformInvoiceListBody> => {
-  return request<PlatformInvoiceListBody>(getListPlatformInvoicesUrl(params), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getListPlatformInvoicesQueryKey = (
-  params?: ListPlatformInvoicesParams,
-) => {
-  return [`/api/platform/invoices`, ...(params ? [params] : [])] as const;
-};
-
-export const getListPlatformInvoicesQueryOptions = <
-  TData = Awaited<ReturnType<typeof listPlatformInvoices>>,
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
->(
-  params?: ListPlatformInvoicesParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listPlatformInvoices>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof request>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getListPlatformInvoicesQueryKey(params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listPlatformInvoices>>
-  > = ({ signal }) =>
-    listPlatformInvoices(params, { signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listPlatformInvoices>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type ListPlatformInvoicesQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listPlatformInvoices>>
->;
-export type ListPlatformInvoicesQueryError = ErrorType<
-  | ErrorBody
-  | NotSignedInResponse
-  | InternalResponse
-  | DatabaseUnavailableResponse
->;
-
-/**
- * Returns one page of the invoices of every shop, the earliest due date first unless `sort` says otherwise. It needs `invoices.view`. `status` `open` lists the invoices that wait for a transfer. The filters combine with and. The invoices of a deleted tenant are not listed.
- * @summary List the invoices of every shop
- */
-export function useListPlatformInvoices<
-  TData = Awaited<ReturnType<typeof listPlatformInvoices>>,
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
->(
-  params: undefined | ListPlatformInvoicesParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listPlatformInvoices>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listPlatformInvoices>>,
-          TError,
-          Awaited<ReturnType<typeof listPlatformInvoices>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * Returns one page of the invoices of every shop, the earliest due date first unless `sort` says otherwise. It needs `invoices.view`. `status` `open` lists the invoices that wait for a transfer. The filters combine with and. The invoices of a deleted tenant are not listed.
- * @summary List the invoices of every shop
- */
-export function useListPlatformInvoices<
-  TData = Awaited<ReturnType<typeof listPlatformInvoices>>,
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
->(
-  params?: ListPlatformInvoicesParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listPlatformInvoices>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listPlatformInvoices>>,
-          TError,
-          Awaited<ReturnType<typeof listPlatformInvoices>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * Returns one page of the invoices of every shop, the earliest due date first unless `sort` says otherwise. It needs `invoices.view`. `status` `open` lists the invoices that wait for a transfer. The filters combine with and. The invoices of a deleted tenant are not listed.
- * @summary List the invoices of every shop
- */
-export function useListPlatformInvoices<
-  TData = Awaited<ReturnType<typeof listPlatformInvoices>>,
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
->(
-  params?: ListPlatformInvoicesParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listPlatformInvoices>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * Returns one page of the invoices of every shop, the earliest due date first unless `sort` says otherwise. It needs `invoices.view`. `status` `open` lists the invoices that wait for a transfer. The filters combine with and. The invoices of a deleted tenant are not listed.
- * @summary List the invoices of every shop
- */
-export function useListPlatformInvoices<
-  TData = Awaited<ReturnType<typeof listPlatformInvoices>>,
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
->(
-  params?: ListPlatformInvoicesParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listPlatformInvoices>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getListPlatformInvoicesQueryOptions(params, options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getGetPlatformInvoiceUrl = (invoiceId: string) => {
-  return `/api/platform/invoices/${invoiceId}`;
-};
-
-/**
- * Returns one invoice of any shop as it is now. It needs `invoices.view`. An open invoice can change its total under the same number, so the console reads it again before somebody confirms the payment, and after `E-700014`. An invoice that does not exist, or whose tenant is deleted, answers 404 `E-700012`.
- * @summary Get an invoice of a shop
- */
-export const getPlatformInvoice = async (
-  invoiceId: string,
-  options?: Parameters<typeof request>[1],
-): Promise<PlatformInvoiceBody> => {
-  return request<PlatformInvoiceBody>(getGetPlatformInvoiceUrl(invoiceId), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetPlatformInvoiceQueryKey = (invoiceId: string) => {
-  return [`/api/platform/invoices/${invoiceId}`] as const;
-};
-
-export const getGetPlatformInvoiceQueryOptions = <
-  TData = Awaited<ReturnType<typeof getPlatformInvoice>>,
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
->(
-  invoiceId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getPlatformInvoice>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof request>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getGetPlatformInvoiceQueryKey(invoiceId);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getPlatformInvoice>>
-  > = ({ signal }) =>
-    getPlatformInvoice(invoiceId, { signal, ...requestOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: invoiceId !== null && invoiceId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof getPlatformInvoice>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type GetPlatformInvoiceQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getPlatformInvoice>>
->;
-export type GetPlatformInvoiceQueryError = ErrorType<
-  | ErrorBody
-  | NotSignedInResponse
-  | InternalResponse
-  | DatabaseUnavailableResponse
->;
-
-/**
- * Returns one invoice of any shop as it is now. It needs `invoices.view`. An open invoice can change its total under the same number, so the console reads it again before somebody confirms the payment, and after `E-700014`. An invoice that does not exist, or whose tenant is deleted, answers 404 `E-700012`.
- * @summary Get an invoice of a shop
- */
-export function useGetPlatformInvoice<
-  TData = Awaited<ReturnType<typeof getPlatformInvoice>>,
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
->(
-  invoiceId: string,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getPlatformInvoice>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getPlatformInvoice>>,
-          TError,
-          Awaited<ReturnType<typeof getPlatformInvoice>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * Returns one invoice of any shop as it is now. It needs `invoices.view`. An open invoice can change its total under the same number, so the console reads it again before somebody confirms the payment, and after `E-700014`. An invoice that does not exist, or whose tenant is deleted, answers 404 `E-700012`.
- * @summary Get an invoice of a shop
- */
-export function useGetPlatformInvoice<
-  TData = Awaited<ReturnType<typeof getPlatformInvoice>>,
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
->(
-  invoiceId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getPlatformInvoice>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getPlatformInvoice>>,
-          TError,
-          Awaited<ReturnType<typeof getPlatformInvoice>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * Returns one invoice of any shop as it is now. It needs `invoices.view`. An open invoice can change its total under the same number, so the console reads it again before somebody confirms the payment, and after `E-700014`. An invoice that does not exist, or whose tenant is deleted, answers 404 `E-700012`.
- * @summary Get an invoice of a shop
- */
-export function useGetPlatformInvoice<
-  TData = Awaited<ReturnType<typeof getPlatformInvoice>>,
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
->(
-  invoiceId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getPlatformInvoice>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * Returns one invoice of any shop as it is now. It needs `invoices.view`. An open invoice can change its total under the same number, so the console reads it again before somebody confirms the payment, and after `E-700014`. An invoice that does not exist, or whose tenant is deleted, answers 404 `E-700012`.
- * @summary Get an invoice of a shop
- */
-export function useGetPlatformInvoice<
-  TData = Awaited<ReturnType<typeof getPlatformInvoice>>,
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
->(
-  invoiceId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getPlatformInvoice>>,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getGetPlatformInvoiceQueryOptions(invoiceId, options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getMarkPlatformInvoicePaidUrl = (invoiceId: string) => {
-  return `/api/platform/invoices/${invoiceId}/mark-paid`;
-};
-
-/**
- * Marks an open invoice paid after its transfer arrived, which gives the shop the period of the invoice. It needs `invoices.view` and `invoices.mark-paid`. Paid is final: nothing undoes it, and there is no partial payment. `total` must be the total of the invoice now, so nobody confirms an amount that changed after it was shown. The checks run in this order, and a payment that fails one of them changes nothing: an unknown invoice answers 404 `E-700012`, a paid one 409 `E-700013`, another total 409 `E-700014`, a `paidOn` after today in WIB 400 `E-700015`, one before the WIB date the invoice was issued 400 `E-700016`, and one that gives a period that has already ended 409 `E-700017`. After `E-700014` the console reads the invoice again and shows its new total. A repeat after a lost answer is `E-700013`. When the shop is `read_only`, the period moves to start at `paidOn`, unless the period before it ended later, so the answer can hold another period than the open invoice did. The write is recorded in the log as `invoice.mark_paid`, with the total, the date and the reference.
- * @summary Mark an invoice paid
- */
-export const markPlatformInvoicePaid = async (
-  invoiceId: string,
-  platformInvoiceMarkPaid: PlatformInvoiceMarkPaid,
-  options?: Parameters<typeof request>[1],
-): Promise<PlatformInvoiceBody> => {
-  return request<PlatformInvoiceBody>(
-    getMarkPlatformInvoicePaidUrl(invoiceId),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(platformInvoiceMarkPaid),
-    },
-  );
-};
-
-export const getMarkPlatformInvoicePaidMutationKey = () =>
-  ["markPlatformInvoicePaid"] as const;
-
-export const getMarkPlatformInvoicePaidMutationOptions = <
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | PayloadTooLargeResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof markPlatformInvoicePaid>>,
-    TError,
-    MarkPlatformInvoicePaidMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof request>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof markPlatformInvoicePaid>>,
-  TError,
-  MarkPlatformInvoicePaidMutationVariables,
-  TContext
-> => {
-  const mutationKey = getMarkPlatformInvoicePaidMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof markPlatformInvoicePaid>>,
-    MarkPlatformInvoicePaidMutationVariables
-  > = (props) => {
-    const { invoiceId, data } = props ?? {};
-
-    return markPlatformInvoicePaid(invoiceId, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type MarkPlatformInvoicePaidMutationResult = NonNullable<
-  Awaited<ReturnType<typeof markPlatformInvoicePaid>>
->;
-export type MarkPlatformInvoicePaidMutationBody = PlatformInvoiceMarkPaid;
-export type MarkPlatformInvoicePaidMutationError = ErrorType<
-  | ErrorBody
-  | NotSignedInResponse
-  | PayloadTooLargeResponse
-  | InternalResponse
-  | DatabaseUnavailableResponse
->;
-export type MarkPlatformInvoicePaidMutationVariables = {
-  invoiceId: string;
-  data: PlatformInvoiceMarkPaid;
-};
-
-/**
- * Marks an open invoice paid after its transfer arrived, which gives the shop the period of the invoice. It needs `invoices.view` and `invoices.mark-paid`. Paid is final: nothing undoes it, and there is no partial payment. `total` must be the total of the invoice now, so nobody confirms an amount that changed after it was shown. The checks run in this order, and a payment that fails one of them changes nothing: an unknown invoice answers 404 `E-700012`, a paid one 409 `E-700013`, another total 409 `E-700014`, a `paidOn` after today in WIB 400 `E-700015`, one before the WIB date the invoice was issued 400 `E-700016`, and one that gives a period that has already ended 409 `E-700017`. After `E-700014` the console reads the invoice again and shows its new total. A repeat after a lost answer is `E-700013`. When the shop is `read_only`, the period moves to start at `paidOn`, unless the period before it ended later, so the answer can hold another period than the open invoice did. The write is recorded in the log as `invoice.mark_paid`, with the total, the date and the reference.
- * @summary Mark an invoice paid
- */
-export const useMarkPlatformInvoicePaid = <
-  TError = ErrorType<
-    | ErrorBody
-    | NotSignedInResponse
-    | PayloadTooLargeResponse
-    | InternalResponse
-    | DatabaseUnavailableResponse
-  >,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof markPlatformInvoicePaid>>,
-      TError,
-      MarkPlatformInvoicePaidMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof request>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof markPlatformInvoicePaid>>,
-  TError,
-  MarkPlatformInvoicePaidMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getMarkPlatformInvoicePaidMutationOptions(options),
-    queryClient,
-  );
-};

@@ -6,15 +6,14 @@ import {
   FormattedMessage,
   useIntl,
 } from "react-intl";
-import emptySearch from "../../assets/empty-search.svg";
 import paymentSuccess from "../../assets/payment-success.svg";
 import { LastPageRedirect } from "../../components/last-page-redirect.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
-import { focusContent, Page } from "../../components/layout/page.tsx";
+import { Page } from "../../components/layout/page.tsx";
 import { StateCard } from "../../components/layout/state-card.tsx";
 import { RowCount, Toolbar } from "../../components/layout/toolbar.tsx";
 import { LoadedContent } from "../../components/loaded-content.tsx";
-import { Button } from "../../components/ui/button/button.tsx";
+import { NothingFound } from "../../components/nothing-found.tsx";
 import { SearchField } from "../../components/ui/search-field/search-field.tsx";
 import { TabLink, Tabs } from "../../components/ui/tabs/tabs.tsx";
 import { useListPlatformInvoices } from "../../lib/api/generated/endpoints.ts";
@@ -222,11 +221,16 @@ export function InvoicesPage({ canMarkPaid }: InvoicesPageProps) {
           if (total > 0) return <LastPageRedirect total={total} />;
           if (search !== "") {
             return (
-              <NoInvoiceFound
-                view={view}
-                search={search}
-                onClear={() => changeSearch("")}
-              />
+              <NothingFound
+                title={intl.formatMessage(messages.notFound)}
+                actionLabel={intl.formatMessage(messages.clearSearch)}
+                onReset={() => changeSearch("")}
+              >
+                <FormattedMessage
+                  {...notFoundMessages[view]}
+                  values={{ search }}
+                />
+              </NothingFound>
             );
           }
           return (
@@ -247,37 +251,5 @@ export function InvoicesPage({ canMarkPaid }: InvoicesPageProps) {
         <MarkPaidDialog invoice={paying} onClose={() => setPaying(null)} />
       )}
     </Page>
-  );
-}
-
-type NoInvoiceFoundProps = {
-  view: InvoicesView;
-  search: string;
-  onClear: () => void;
-};
-
-function NoInvoiceFound({ view, search, onClear }: NoInvoiceFoundProps) {
-  const intl = useIntl();
-  return (
-    <StateCard
-      illustration={emptySearch}
-      title={intl.formatMessage(messages.notFound)}
-      headingLevel={2}
-      action={
-        <Button
-          variant="secondary"
-          size="small"
-          onPress={() => {
-            // The pressed button goes away with this card.
-            focusContent();
-            onClear();
-          }}
-        >
-          <FormattedMessage {...messages.clearSearch} />
-        </Button>
-      }
-    >
-      <FormattedMessage {...notFoundMessages[view]} values={{ search }} />
-    </StateCard>
   );
 }

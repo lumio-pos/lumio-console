@@ -15,6 +15,8 @@ import { Route as SignedInIndexRouteImport } from './routes/_signed-in/index'
 import { Route as SignedInSplatRouteImport } from './routes/_signed-in/$'
 import { Route as SignedInInvoicesRouteImport } from './routes/_signed-in/invoices'
 import { Route as SignedInLogRouteImport } from './routes/_signed-in/log'
+import { Route as SignedInRolesRouteImport } from './routes/_signed-in/roles'
+import { Route as SignedInStaffRouteImport } from './routes/_signed-in/staff'
 import { Route as SetupIndexRouteImport } from './routes/setup/index'
 import { Route as SetupAccountRouteImport } from './routes/setup/account'
 import { Route as SignedInShopsIndexRouteImport } from './routes/_signed-in/shops.index'
@@ -49,6 +51,16 @@ const SignedInLogRoute = SignedInLogRouteImport.update({
   path: '/log',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInRolesRoute = SignedInRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInStaffRoute = SignedInStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const SetupIndexRoute = SetupIndexRouteImport.update({
   id: '/setup/',
   path: '/setup/',
@@ -76,6 +88,8 @@ export interface FileRoutesByFullPath {
   '/$': typeof SignedInSplatRoute
   '/invoices': typeof SignedInInvoicesRoute
   '/log': typeof SignedInLogRoute
+  '/roles': typeof SignedInRolesRoute
+  '/staff': typeof SignedInStaffRoute
   '/setup/account': typeof SetupAccountRoute
   '/setup/': typeof SetupIndexRoute
   '/shops/$tenantId': typeof SignedInShopsTenantIdRoute
@@ -86,6 +100,8 @@ export interface FileRoutesByTo {
   '/$': typeof SignedInSplatRoute
   '/invoices': typeof SignedInInvoicesRoute
   '/log': typeof SignedInLogRoute
+  '/roles': typeof SignedInRolesRoute
+  '/staff': typeof SignedInStaffRoute
   '/setup/account': typeof SetupAccountRoute
   '/': typeof SignedInIndexRoute
   '/setup': typeof SetupIndexRoute
@@ -99,6 +115,8 @@ export interface FileRoutesById {
   '/_signed-in/$': typeof SignedInSplatRoute
   '/_signed-in/invoices': typeof SignedInInvoicesRoute
   '/_signed-in/log': typeof SignedInLogRoute
+  '/_signed-in/roles': typeof SignedInRolesRoute
+  '/_signed-in/staff': typeof SignedInStaffRoute
   '/setup/account': typeof SetupAccountRoute
   '/_signed-in/': typeof SignedInIndexRoute
   '/setup/': typeof SetupIndexRoute
@@ -113,6 +131,8 @@ export interface FileRouteTypes {
     | '/$'
     | '/invoices'
     | '/log'
+    | '/roles'
+    | '/staff'
     | '/setup/account'
     | '/setup/'
     | '/shops/$tenantId'
@@ -123,6 +143,8 @@ export interface FileRouteTypes {
     | '/$'
     | '/invoices'
     | '/log'
+    | '/roles'
+    | '/staff'
     | '/setup/account'
     | '/'
     | '/setup'
@@ -135,6 +157,8 @@ export interface FileRouteTypes {
     | '/_signed-in/$'
     | '/_signed-in/invoices'
     | '/_signed-in/log'
+    | '/_signed-in/roles'
+    | '/_signed-in/staff'
     | '/setup/account'
     | '/_signed-in/'
     | '/setup/'
@@ -193,6 +217,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInLogRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/roles': {
+      id: '/_signed-in/roles'
+      path: '/roles'
+      fullPath: '/roles'
+      preLoaderRoute: typeof SignedInRolesRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/staff': {
+      id: '/_signed-in/staff'
+      path: '/staff'
+      fullPath: '/staff'
+      preLoaderRoute: typeof SignedInStaffRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/setup/': {
       id: '/setup/'
       path: '/setup'
@@ -228,6 +266,8 @@ interface SignedInRouteChildren {
   SignedInSplatRoute: typeof SignedInSplatRoute
   SignedInInvoicesRoute: typeof SignedInInvoicesRoute
   SignedInLogRoute: typeof SignedInLogRoute
+  SignedInRolesRoute: typeof SignedInRolesRoute
+  SignedInStaffRoute: typeof SignedInStaffRoute
   SignedInIndexRoute: typeof SignedInIndexRoute
   SignedInShopsTenantIdRoute: typeof SignedInShopsTenantIdRoute
   SignedInShopsIndexRoute: typeof SignedInShopsIndexRoute
@@ -237,6 +277,8 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInSplatRoute: SignedInSplatRoute,
   SignedInInvoicesRoute: SignedInInvoicesRoute,
   SignedInLogRoute: SignedInLogRoute,
+  SignedInRolesRoute: SignedInRolesRoute,
+  SignedInStaffRoute: SignedInStaffRoute,
   SignedInIndexRoute: SignedInIndexRoute,
   SignedInShopsTenantIdRoute: SignedInShopsTenantIdRoute,
   SignedInShopsIndexRoute: SignedInShopsIndexRoute,

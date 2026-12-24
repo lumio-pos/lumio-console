@@ -8,9 +8,13 @@ import type {
   PlatformAuditEntryListBody,
   PlatformInvoiceBody,
   PlatformInvoiceListBody,
+  PlatformRoleBody,
+  PlatformRoleListBody,
   PlatformSessionBody,
   PlatformSetupBody,
   PlatformSetupResultBody,
+  PlatformStaffBody,
+  PlatformStaffListBody,
   PlatformTenantDetailBody,
   PlatformTenantListBody,
 } from "../lib/api/generated/model/index.valibot.ts";
@@ -21,9 +25,13 @@ type SuccessBody =
   | PlatformAuditEntryListBody
   | PlatformInvoiceBody
   | PlatformInvoiceListBody
+  | PlatformRoleBody
+  | PlatformRoleListBody
   | PlatformSessionBody
   | PlatformSetupBody
   | PlatformSetupResultBody
+  | PlatformStaffBody
+  | PlatformStaffListBody
   | PlatformTenantDetailBody
   | PlatformTenantListBody
   | EmptySuccessBody;
@@ -57,13 +65,16 @@ export function ok(
 export function fail(
   status: number,
   code: ErrorCode,
-  { retryAfterSeconds }: { retryAfterSeconds?: number } = {},
+  {
+    retryAfterSeconds,
+    field = "_root",
+  }: { retryAfterSeconds?: number; field?: string } = {},
 ) {
   const body: ErrorBody = {
     success: false,
     message: "The request failed.",
     meta: { retryAfterSeconds },
-    errors: [{ code, field: "_root", message: "The request failed." }],
+    errors: [{ code, field, message: "The request failed." }],
     result: null,
   };
   return HttpResponse.json(body, { status });

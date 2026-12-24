@@ -39,6 +39,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Below the label, not below the box. */
+.description {
+  padding-inline-start: var(--lumio-space-32);
+  color: var(--lumio-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .button[data-hovered] .box {
   background-color: var(--lumio-color-action-neutral-hover);
 }
@@ -65,6 +72,26 @@
 .button[data-focus-visible] .box {
   outline: 2px solid var(--lumio-color-border-focus);
   outline-offset: var(--lumio-space-2);
+}
+
+.button[data-readonly] {
+  color: var(--lumio-color-text-disabled);
+  cursor: default;
+}
+
+.button[data-readonly] .box {
+  border-color: var(--lumio-color-border-default);
+  background-color: var(--lumio-color-action-disabled);
+  color: inherit;
+}
+
+/* When Windows sets the colours it takes the pale ones away. */
+@media (forced-colors: active) {
+  .button[data-readonly],
+  .button[data-readonly] .box {
+    border-color: GrayText;
+    color: GrayText;
+  }
 }
 
 @media (pointer: coarse) {

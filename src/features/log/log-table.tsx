@@ -5,7 +5,7 @@ import {
   FormattedMessage,
   useIntl,
 } from "react-intl";
-import { initials } from "../../components/layout/sidebar.tsx";
+import { Avatar } from "../../components/ui/avatar/avatar.tsx";
 import type { LoadMoreProps } from "../../components/ui/table/load-more.tsx";
 import { Table } from "../../components/ui/table/table.tsx";
 import { TwoLines } from "../../components/ui/table/two-lines.tsx";
@@ -127,16 +127,13 @@ function Actor({ entry }: LogEntryProps) {
   const Icon = isSystem ? GearIcon : MonitorIcon;
   return (
     <div className={styles.who}>
-      <span
-        aria-hidden
-        className={`lumio-text-caption ${styles.avatar} ${isAccount ? "" : styles.machine}`}
-      >
-        {isAccount ? (
-          initials(entry.actorName)
-        ) : (
+      {isAccount ? (
+        <Avatar name={entry.actorName} />
+      ) : (
+        <span aria-hidden className={styles.machine}>
           <Icon className={styles.icon} />
-        )}
-      </span>
+        </span>
+      )}
       <div className={styles.name}>
         {isSystem ? (
           <FormattedMessage {...systemMessage} />

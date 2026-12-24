@@ -1,0 +1,16 @@
+.name {
+  width: 280px;
+}
+
+.permissions {
+  width: 488px;
+}
+
+.menu {
+  width: 72px;
+}
+
+/* Every permission of a role has to be seen. */
+.wrapped {
+  white-space: normal;
+}
