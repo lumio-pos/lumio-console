@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Installs a tarball made by deploy/package, or goes back to a version that is already on the
+# server: puts the site file of that version in place, validates the whole Caddyfile, switches
+# /opt/lumio-console/current and reloads Caddy. When a step fails, the site file and the link from
+# before are back: a mistake in one site file stops the next start of Caddy, and the API with it.
+# Usage, as root: install <lumio-console-X.Y.Z.tar.gz>   (the .sha256 sits beside it)
+#                 install <lumio-console-X.Y.Z>          (a version in /opt/lumio-console/releases)
+set -euo pipefail
+
+root=/opt/lumio-console
+current=$root/current
+site=/etc/caddy/sites/console.caddy
+
+die() {
+	echo "install: $*" >&2
+	exit 1
+}
+
+# Points the link current at $1 in one atomic rename.
+point() {
+	ln -sfn "$1" "$current.new"
+	mv -T "$current.new" "$current"
+}
+
+[[ $# -eq 1 ]] || die "usage: install <lumio-console-X.Y.Z.tar.gz | lumio-console-X.Y.Z>"
+[[ $EUID -eq 0 ]] || die "run as root"
+file=$(basename -- "$1")
+name=${file%.tar.gz}
+[[ $name =~ ^lumio-console-[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "the name must be lumio-console-X.Y.Z"
+[[ -d /etc/caddy/sites ]] || die "there is no /etc/caddy/sites, which the Caddyfile of lumio-api reads"
+
+exec 9>/run/lumio-console-install.lock
+flock -n 9 || die "another install is running"
+
+release=$root/releases/$name
+install -d -m 755 "$root/releases"
+work=$(mktemp -d "$root/releases/.incoming.XXXXXX")
+unpacked=
+switching=
+old_target=$(readlink -- "$current" || true)
+cleanup() {
+	set +e
+	if [[ -n $switching ]]; then
+		if [[ -f $work/old.caddy ]]; then
+			install -m 644 "$work/old.caddy" "$site"
+		else
+			rm -f -- "$site"
+		fi
+		if [[ -n $old_target ]]; then
+			point "$old_target"
+		else
+			rm -f -- "$current"
+		fi
+	fi
+	rm -rf -- "$work"
+	# Without this, a second try of the same file would be refused as already installed.
+	if [[ -n $unpacked && $(readlink -- "$current") != "$release/dist" ]]; then
+		rm -rf -- "$release"
+	fi
+}
+trap cleanup EXIT
+
+if [[ $file == *.tar.gz ]]; then
+	[[ ! -e $release ]] || die "$name is already installed, run install $name to switch to it"
+	tarball=$(realpath -e -- "$1")
+	# The checksum file must name this tarball, or it would vouch for another file.
+	sums=$tarball.sha256
+	[[ -f $sums && $(wc -l <"$sums") -eq 1 && $(cut -d' ' -f3- <"$sums") == "$file" ]] ||
+		die "$file.sha256 must hold one checksum, of $file"
+	(cd -- "$(dirname -- "$tarball")" && sha256sum --check --quiet -- "$file.sha256") ||
+		die "the checksum does not match"
+	tar --no-same-owner -xzf "$tarball" -C "$work"
+	for path in dist/index.html deploy/caddy/console.caddy; do
+		[[ -f $work/$name/$path ]] || die "the tarball has no $name/$path"
+	done
+	unpacked=1
+	mv -- "$work/$name" "$release"
+fi
+[[ -d $release ]] || die "$name is not in $root/releases"
+
+if [[ -f $site ]]; then
+	cp -- "$site" "$work/old.caddy"
+fi
+switching=1
+install -m 644 "$release/deploy/caddy/console.caddy" "$site"
+# As the user of the service, because root also passes a file that Caddy cannot read.
+# shellcheck source=/dev/null
+(set -a && . /etc/lumio/caddy.env &&
+	runuser -u caddy -- caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile) ||
+	die "Caddy refuses the configuration with the site file of $name, so nothing changed"
+point "$release/dist"
+systemctl reload caddy || die "Caddy did not reload, so the version from before stays"
+switching=
+
+echo "install: $name is served"

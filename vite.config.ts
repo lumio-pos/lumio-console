@@ -1,6 +1,13 @@
+import { readFileSync } from "node:fs";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+
+const siteFile = "deploy/caddy/console.caddy";
+const policy = /Content-Security-Policy "(.+)"/.exec(
+  readFileSync(siteFile, "utf8"),
+)?.[1];
+if (!policy) throw new Error(`${siteFile} has no Content-Security-Policy`);
 
 export default defineConfig({
   plugins: [
@@ -34,6 +41,9 @@ export default defineConfig({
     // API themselves, and a request that a finished test leaves behind must not
     // reach an API on this machine.
     proxy: {},
+    // So the browser tests fail on a page that the policy of the server breaks,
+    // such as after an update that changes a style element of React Aria.
+    headers: { "Content-Security-Policy": policy },
   },
   test: {
     environment: "jsdom",

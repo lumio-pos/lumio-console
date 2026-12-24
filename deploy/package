@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Packs dist, the site file and the install script into lumio-console-<version>.tar.gz and writes
+# lumio-console-<version>.tar.gz.sha256 beside it. The sha256 proves the file arrived whole, not
+# who made it.
+# Usage, on Linux after bun run build: deploy/package <output directory>
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+	echo "usage: package <out-dir>" >&2
+	exit 2
+fi
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+name=lumio-console-$(jq -er .version "$repo/package.json")
+
+stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
+install -d "$stage/$name/deploy/caddy"
+cp -R "$repo/dist" "$stage/$name/dist"
+install -m 755 "$repo/deploy/install" "$stage/$name/deploy/install"
+install -m 644 "$repo/deploy/caddy/console.caddy" "$stage/$name/deploy/caddy/console.caddy"
+# Caddy reads the files as its own user, and only root may write them.
+chmod -R u=rwX,go=rX "$stage/$name"
+
+mkdir -p "$1"
+out_dir=$(cd -- "$1" && pwd)
+tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$out_dir/$name.tar.gz" -C "$stage" "$name"
+(cd -- "$out_dir" && sha256sum -- "$name.tar.gz" >"$name.tar.gz.sha256")
+echo "$out_dir/$name.tar.gz"
