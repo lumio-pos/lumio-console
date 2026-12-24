@@ -73,7 +73,7 @@ export function InvoicesTable({
   return (
     <Table
       caption={intl.formatMessage(messages.caption)}
-      minWidth={1000}
+      minWidth={944}
       isLoading={invoices === undefined}
       isOutdated={isOutdated}
       pagination={pagination}

@@ -46,3 +46,18 @@
     width: 136px;
   }
 }
+
+/* A period over two years has to fit below the name. */
+@media (max-width: 1365px) {
+  .number {
+    width: 128px;
+  }
+
+  .shopState {
+    width: 144px;
+  }
+
+  .dueAt {
+    width: 120px;
+  }
+}

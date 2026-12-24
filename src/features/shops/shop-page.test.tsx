@@ -84,10 +84,13 @@ test("a trial that is paid already says so, so that nobody asks for the money ag
     currentPeriodEnd: "2027-02-07T18:00:00.000Z",
   });
 
-  expect((await readSubscription()).texts).toEqual([
+  const { texts, details } = await readSubscription();
+  // The same day as in the row of the invoice: 8 Jan to 7 Feb.
+  expect(texts).toEqual([
     "Masa coba sampai 8 Jan 2027",
-    "15 hari lagi. Sudah dibayar sampai 8 Feb 2027.",
+    "15 hari lagi. Sudah dibayar sampai 7 Feb 2027.",
   ]);
+  expect(details).toHaveProperty("Berbayar mulai");
 });
 
 test.each([
