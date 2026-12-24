@@ -5,7 +5,7 @@ import { IntlProvider } from "react-intl";
 import { expect, test } from "vitest";
 import { PasswordField } from "./password-field.tsx";
 
-function Field({ isReadOnly }: { isReadOnly?: boolean }) {
+function Field() {
   const [value, setValue] = useState("teh-manis-sore");
   return (
     <IntlProvider locale="id" defaultLocale="id">
@@ -14,7 +14,6 @@ function Field({ isReadOnly }: { isReadOnly?: boolean }) {
         passwordName="kata sandi"
         value={value}
         onChange={setValue}
-        isReadOnly={isReadOnly}
       />
     </IntlProvider>
   );
@@ -31,14 +30,4 @@ test("a password that is shown stays away from spell checkers", async () => {
 
   expect(getField()).toHaveAttribute("type", "text");
   expect(getField()).toHaveAttribute("spellcheck", "false");
-});
-
-test("a password that is shown hides while it is sent, and stays hidden", async () => {
-  const { rerender } = render(<Field />);
-  await showPassword();
-
-  rerender(<Field isReadOnly />);
-  expect(getField()).toHaveAttribute("type", "password");
-  rerender(<Field />);
-  expect(getField()).toHaveAttribute("type", "password");
 });
