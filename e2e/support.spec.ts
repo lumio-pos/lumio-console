@@ -118,10 +118,12 @@ test("every page fits in a window 320 wide", async ({ page, checkPage }) => {
   await checkPage();
 
   await page.goto(SHOP);
-  await page.getByRole("button", { name: "Kasir A Kemang" }).click();
+  const till = page.getByRole("button", { name: "Kasir A Kemang" });
+  await till.click();
   await expect(page.getByText("E-200002")).toBeVisible();
   await checkPage();
   await page.keyboard.press("Escape");
+  await expect(till).toBeFocused();
   await page.getByRole("button", { name: "Minta akses" }).click();
   await checkPage();
 
