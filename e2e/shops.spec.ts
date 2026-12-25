@@ -49,6 +49,27 @@ test("a button in a row does its own work and does not open the shop", async ({
   await expect(page).toHaveURL("/invoices");
 });
 
+test("a window 1280 wide leaves room for the name of a shop", async ({
+  page,
+  api,
+}) => {
+  const name = "Bakso Pak Kumis Cabang Samarinda Ulu";
+  api.answer("listPlatformTenants", ok([shop({ name })]));
+  // Without the 16 that a scrollbar takes on Windows.
+  await page.setViewportSize({ width: 1264, height: 800 });
+  await page.goto("/shops");
+
+  const cell = page.getByRole("rowheader", { name });
+  await expect(cell).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    await cell.evaluate(
+      ({ scrollWidth, clientWidth }) => scrollWidth - clientWidth,
+    ),
+    "pixels of the name that are cut off",
+  ).toBe(0);
+});
+
 // The longest that the API takes for each, without a place to break.
 const long = {
   shop: "KopiSenja".repeat(12).slice(0, 100),

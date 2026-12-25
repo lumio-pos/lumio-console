@@ -1,22 +1,45 @@
 .state {
-  width: 168px;
-}
-
-.stateEndsAt {
-  width: 200px;
-}
-
-.createdAt {
   width: 152px;
 }
 
+.stateEndsAt {
+  width: 176px;
+}
+
+.createdAt {
+  width: 128px;
+}
+
 .outlets {
-  width: 112px;
+  width: 104px;
   text-align: end;
 }
 
 .arrow {
-  width: 72px;
+  width: 64px;
+}
+
+/* A smaller window leaves the room to the names. */
+@media (min-width: 1440px) {
+  .state {
+    width: 168px;
+  }
+
+  .stateEndsAt {
+    width: 200px;
+  }
+
+  .createdAt {
+    width: 152px;
+  }
+
+  .outlets {
+    width: 112px;
+  }
+
+  .arrow {
+    width: 72px;
+  }
 }
 
 .arrowIcon {

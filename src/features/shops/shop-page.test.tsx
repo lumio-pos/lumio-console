@@ -152,6 +152,73 @@ test("a shop that stopped says since when, and when its data goes", async () => 
   expect(details["Data dihapus"]).toBe("4 Des 2027, kalau tetap tidak dibayar");
 });
 
+test("on the last day of a paid trial the paid period is still to come", async () => {
+  openShopWith({
+    // At 16:00 in WIB, four hours from now.
+    status: { ...trial, stateEndsAt: "2026-12-24T09:00:00.000Z" },
+    trialEndsAt: "2026-12-24T09:00:00.000Z",
+    currentPeriodStart: "2026-12-24T09:00:00.000Z",
+    currentPeriodEnd: "2027-01-24T09:00:00.000Z",
+  });
+
+  const { details } = await readSubscription();
+  expect(details).toHaveProperty("Berbayar mulai", "24 Des 2026");
+});
+
+test.each([
+  { state: "grace", stateEndsAt: "2026-12-27T17:00:00.000Z" },
+  { state: "read_only", stateEndsAt: null },
+  // One that a newer API adds.
+  { state: "paused" as "active", stateEndsAt: null },
+] as const)(
+  "a paid run that is over does not read as one that goes on ($state)",
+  async ({ state, stateEndsAt }) => {
+    openShopWith({
+      status: {
+        state,
+        sellingAllowed: state === "grace",
+        stateEndsAt,
+        changedAt,
+      },
+      currentPeriodStart: "2026-10-31T17:00:00.000Z",
+      currentPeriodEnd: "2026-11-30T17:00:00.000Z",
+    });
+
+    const { details } = await readSubscription();
+    expect(details["Terakhir berbayar"]).toBe("1–30 Nov 2026");
+    expect(details).not.toHaveProperty("Berbayar sejak");
+  },
+);
+
+test("an interval that a newer API adds does not break the page", async () => {
+  openShopWith({ billingInterval: "quarterly" as "yearly" });
+
+  const { details } = await readSubscription();
+  expect(details["Cara bayar"]).toBe("Tidak dikenal");
+});
+
+test.each([
+  { sellingAllowed: true, selling: "Kasir bisa jualan." },
+  { sellingAllowed: false, selling: "Kasir tidak bisa jualan." },
+])(
+  "a state that a newer API adds still says: $selling",
+  async ({ sellingAllowed, selling }) => {
+    openShopWith({
+      status: {
+        state: "paused" as "active",
+        sellingAllowed,
+        stateEndsAt: null,
+        changedAt,
+      },
+    });
+
+    expect((await readSubscription()).texts).toEqual([
+      "Status tidak dikenal",
+      selling,
+    ]);
+  },
+);
+
 test("each owner has a button that copies the right email", async () => {
   const { user } = openShop({
     owners: [

@@ -20,7 +20,9 @@ export function ShopOutlets({ outlets }: { outlets: PlatformTenantOutlet[] }) {
           <FormattedMessage {...messages.none} />
         </p>
       ) : (
-        <ul className={`lumio-text-body-m ${sectionStyles.list}`}>
+        <ul
+          className={`lumio-text-body-m ${sectionStyles.list} ${styles.outlets}`}
+        >
           {outlets.map(({ id, name, isActive }) => (
             <li key={id} className={styles.outlet}>
               <span

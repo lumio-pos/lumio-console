@@ -1,8 +1,14 @@
 .search {
-  width: 400px;
+  width: 360px;
   max-width: 100%;
 }
 
 .sort {
   width: 216px;
+}
+
+@media (min-width: 1440px) {
+  .search {
+    width: 400px;
+  }
 }
