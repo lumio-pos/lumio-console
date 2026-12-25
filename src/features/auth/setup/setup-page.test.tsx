@@ -248,6 +248,47 @@ test("a secret that did not arrive waits for the person to ask again", async () 
   expect(start).toHaveBeenCalledTimes(2);
 });
 
+test("too many opened links block the next try until the wait is over", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => void vi.useRealTimers());
+  start.mockImplementationOnce(() =>
+    fail(429, "E-100007", { retryAfterSeconds: 480 }),
+  );
+  const { user } = renderApp(link);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Coba lagi 8 menit lagi.",
+  );
+  expect(button("Coba lagi")).toBeDisabled();
+
+  vi.setSystemTime(Date.now() + 480_000);
+  await waitFor(() => expect(button("Coba lagi")).toBeEnabled(), {
+    timeout: 3000,
+  });
+  await user.click(button("Coba lagi"));
+
+  await findPasswordPage();
+  expect(start).toHaveBeenCalledTimes(2);
+});
+
+test.each([
+  [429, "E-110009", "Server sedang sibuk."],
+  [503, "E-100004", "Lumio sedang ada gangguan."],
+] as const)(
+  "a set-up that fails with %i %s keeps the code for the next try",
+  async (status, errorCode, message) => {
+    complete.mockImplementationOnce(() => fail(status, errorCode));
+    const { user } = await openAuthenticatorPage();
+    await enter(user, typed.code);
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(code()).toHaveValue(typed.code);
+
+    await user.click(button("Aktifkan akun"));
+
+    await findCodesPage();
+    expect(complete).toHaveBeenCalledTimes(2);
+  },
+);
+
 test("a wrong code stays to be read, and the next one goes out with the same password", async () => {
   complete.mockImplementationOnce(() => fail(400, "E-700003"));
   const { user } = await openAuthenticatorPage();
