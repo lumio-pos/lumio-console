@@ -23,6 +23,8 @@ The owner can overturn these:
 - The console and the API share one origin in the browser, with every API route under `/api`. The proxy of the console removes the prefix.
 - A component that `lumio-web` has is copied when a page needs it. The two apps share no package.
 - The console is for computers, in the two newest versions of Chrome, Edge, Firefox and Safari. A window 320 px wide still works, for people who zoom in, but no page is designed for a phone. Settled by the session on 24 December 2026.
+- The log gets a filter by date once `listPlatformAuditEntries` has `from` and `to` (LUM-349). Settled by the session on 25 December 2026.
+- The list of shops gets a filter by state and the order by its end later, before there are 50 shops. Until then it has neither. Settled by the session on 25 December 2026.
 
 ## Docs
 
