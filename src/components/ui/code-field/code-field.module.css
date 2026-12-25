@@ -3,8 +3,8 @@
   border-radius: var(--lumio-radius-12);
 }
 
-/* A refused code that is selected as a whole: the red cells cannot show the
-   focus, so the row does. */
+/* Where the cells cannot show the focus the row does: around a refused code that
+   is selected as a whole, and while the code is being sent. */
 .field[data-focus-ring] {
   outline: 2px solid var(--lumio-color-border-focus);
   outline-offset: var(--lumio-space-2);

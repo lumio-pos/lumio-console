@@ -3,7 +3,7 @@ import { type ReactNode, useRef } from "react";
 import { defineMessages, FormattedMessage } from "react-intl";
 import statusError from "../assets/status-error.svg";
 import type { ApiError } from "../lib/api/request.ts";
-import { FailureBanner } from "./failure-banner.tsx";
+import { FailureBanner, useFailure } from "./failure-banner.tsx";
 import { StateCard } from "./layout/state-card.tsx";
 import styles from "./loaded-content.module.css";
 import { Button } from "./ui/button/button.tsx";
@@ -13,6 +13,10 @@ const messages = defineMessages({
     id: "app.loadedContent.failed",
     defaultMessage:
       "Data belum sampai ke sini. Cek koneksi internet kamu, lalu coba lagi.",
+  },
+  waitOver: {
+    id: "app.loadedContent.waitOver",
+    defaultMessage: "Sekarang kamu bisa coba lagi.",
   },
   retry: { id: "app.loadedContent.retry", defaultMessage: "Coba lagi" },
 });
@@ -61,7 +65,7 @@ export function LoadedContent<Data>({
             </Button>
           }
         >
-          <FormattedMessage {...messages.failed} />
+          <FailureReason error={error} />
         </StateCard>
       </div>
     );
@@ -86,4 +90,11 @@ export function LoadedContent<Data>({
       {renderContent()}
     </div>
   );
+}
+
+function FailureReason({ error }: { error: ApiError }) {
+  const failure = useFailure(error);
+  // Without an answer the connection is the first thing to look at.
+  if (error.status === null) return <FormattedMessage {...messages.failed} />;
+  return failure?.text ?? <FormattedMessage {...messages.waitOver} />;
 }

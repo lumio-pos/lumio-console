@@ -15,7 +15,7 @@
   align-items: center;
   gap: var(--lumio-space-12);
   width: max-content;
-  max-width: calc(100% - 2 * var(--lumio-space-16));
+  max-width: min(480px, 100% - 2 * var(--lumio-space-16));
   min-height: var(--lumio-control-48);
   padding: var(--lumio-space-12) var(--lumio-space-16);
   border-radius: var(--lumio-radius-12);

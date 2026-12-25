@@ -44,6 +44,12 @@
   display: none;
 }
 
+/* The button brought the space before the border. */
+.field[data-empty] .input {
+  padding-right: var(--lumio-space-12);
+  text-overflow: ellipsis;
+}
+
 .clearIcon {
   display: block;
   width: var(--lumio-icon-20);

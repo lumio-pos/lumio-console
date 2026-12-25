@@ -179,7 +179,11 @@ export function CodeField({
     <div className={fieldStyles.field}>
       <div
         className={styles.field}
-        data-focus-ring={isRefusedCodeSelected || undefined}
+        data-focus-ring={
+          isRefusedCodeSelected ||
+          (isReadOnly && selection !== null) ||
+          undefined
+        }
       >
         <div className={styles.cells} aria-hidden>
           {Array.from({ length: CODE_LENGTH }, (_, index) => (

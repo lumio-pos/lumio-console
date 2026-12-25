@@ -37,7 +37,7 @@
 }
 
 .menu {
-  min-width: var(--trigger-width);
+  min-width: max(var(--trigger-width), 200px);
   max-width: calc(100vw - 2 * var(--lumio-space-16));
 }
 

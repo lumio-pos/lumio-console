@@ -1,20 +1,28 @@
 .card {
   position: relative;
-  border: 1px solid var(--lumio-color-border-default);
   border-radius: var(--lumio-radius-12);
   background-color: var(--lumio-color-bg-surface);
 }
 
-.scroller {
-  overflow-x: auto;
-  /* Inside the border of the card. */
-  border-radius: calc(var(--lumio-radius-12) - 1px);
+/* Lies over the table, so its width moves no column and no row. */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
-/* Inside the card, because the next element would cover a part of it. */
+.scroller {
+  overflow-x: auto;
+  border-radius: inherit;
+}
+
+/* Inside the border of the card, which would cover a part of it. */
 .scroller:focus-visible {
   outline: 2px solid var(--lumio-color-border-focus);
-  outline-offset: calc(-1 * var(--lumio-space-2));
+  outline-offset: calc(-1px - var(--lumio-space-2));
 }
 
 .table {
@@ -37,6 +45,11 @@
   padding-right: var(--lumio-space-16);
 }
 
+/* As high as the border below, so that the content is in the middle of the row. */
+:where(.table) :where(tbody) :where(th, td) {
+  padding-top: 1px;
+}
+
 .table thead :is(th, td) {
   height: var(--lumio-control-40);
   background-color: var(--lumio-color-bg-subtle);
@@ -48,7 +61,8 @@
   font-weight: inherit;
 }
 
-.table tbody tr:not(:last-child) > * {
+/* The border of the card covers the last one. */
+.table tbody tr > * {
   border-bottom: 1px solid var(--lumio-color-border-default);
 }
 
@@ -83,7 +97,7 @@
 
 .rowLink:focus-visible::after {
   outline: 2px solid var(--lumio-color-border-focus);
-  outline-offset: calc(-1 * var(--lumio-space-2));
+  outline-offset: calc(-1px - var(--lumio-space-2));
 }
 
 /* Above what a RowLink covers. */

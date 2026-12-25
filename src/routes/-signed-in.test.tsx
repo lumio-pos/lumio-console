@@ -237,7 +237,7 @@ test.each([
 test.each([
   {
     name: "an outage",
-    answer: () => fail(503, "E-100003"),
+    answer: () => fail(503, "E-100004"),
     text: "Lumio sedang ada gangguan. Coba lagi beberapa menit lagi.",
   },
   {
