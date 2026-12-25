@@ -23,6 +23,7 @@ import { ApiError } from "../../../lib/api/request.ts";
 import { displayName } from "../display-name.ts";
 import {
   capitalize,
+  hasUnknownPermission,
   needsInvoices,
   permissionName,
   withPermission,
@@ -50,6 +51,11 @@ const messages = defineMessages({
   needsInvoices: {
     id: "staff.role.form.needsInvoices",
     defaultMessage: "Centang Melihat tagihan dulu.",
+  },
+  unknown: {
+    id: "staff.role.form.unknown",
+    defaultMessage:
+      "Peran ini juga punya izin yang belum dikenal console ini. Izin itu tidak berubah.",
   },
   cancel: { id: "staff.role.form.cancel", defaultMessage: "Batal" },
 });
@@ -94,6 +100,8 @@ function isNameTaken(failure: Error | null): boolean {
 type RoleFormProps = {
   /** Left out for a new role. */
   role?: PlatformRole;
+  /** Every role there is, to name the one that has the name already. */
+  roles: PlatformRole[];
   failure: Error | null;
   isPending: boolean;
   /** Gives back why it failed. */
@@ -105,6 +113,7 @@ type RoleFormProps = {
 
 export function RoleForm({
   role,
+  roles,
   failure,
   isPending,
   onSubmit,
@@ -128,8 +137,13 @@ export function RoleForm({
     onSubmit: async ({ value, formApi }) => {
       const values = v.parse(schema, value);
       if (!isNameTaken(await onSubmit(values))) return;
+      // The API compares without the letter case. A role that another Owner has
+      // just made is not in the list yet.
+      const taken = roles.find(
+        ({ name }) => name.toLowerCase() === values.name.toLowerCase(),
+      );
       const message = intl.formatMessage(nameTakenMessage, {
-        name: values.name,
+        name: taken?.name ?? values.name,
       });
       // onDynamic, because the next check of the schema replaces it.
       formApi.setErrorMap({ onDynamic: { fields: { name: [{ message }] } } });
@@ -176,6 +190,7 @@ export function RoleForm({
               <FormattedMessage {...messages.permissions} />
             </div>
             {PlatformPermission.options.map((permission) => {
+              const isGranted = granted.includes(permission);
               const isOff =
                 needsInvoices(permission) && !granted.includes("invoices.view");
               return (
@@ -185,14 +200,21 @@ export function RoleForm({
                   description={intl.formatMessage(
                     isOff ? messages.needsInvoices : helpMessages[permission],
                   )}
-                  value={granted.includes(permission)}
-                  onChange={(isGranted) =>
-                    handleChange(withPermission(granted, permission, isGranted))
+                  value={isGranted}
+                  onChange={(isTicked) =>
+                    handleChange(withPermission(granted, permission, isTicked))
                   }
-                  isReadOnly={isOff || isPending}
+                  // The API can hold one without the invoices. It has no effect
+                  // then, and can still be taken away.
+                  isReadOnly={(isOff && !isGranted) || isPending}
                 />
               );
             })}
+            {hasUnknownPermission(granted) && (
+              <p className={`lumio-text-caption ${styles.unknown}`}>
+                <FormattedMessage {...messages.unknown} />
+              </p>
+            )}
           </div>
         )}
       </form.Field>

@@ -13,14 +13,18 @@ import { ConfirmDialog } from "../../../components/ui/dialog/confirm-dialog.tsx"
 import { Dialog, DialogFooter } from "../../../components/ui/dialog/dialog.tsx";
 import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
 import { useToast } from "../../../components/ui/toast/use-toast.ts";
-import { deletePlatformRole } from "../../../lib/api/generated/endpoints.ts";
+import {
+  deletePlatformRole,
+  useListPlatformStaff,
+} from "../../../lib/api/generated/endpoints.ts";
 import type {
   PlatformRole,
   PlatformStaff,
 } from "../../../lib/api/generated/model/index.valibot.ts";
-import { ApiError } from "../../../lib/api/request.ts";
+import { isError } from "../../../lib/api/request.ts";
 import { EditStaffDialog } from "../edit-staff-dialog.tsx";
 import { useTeamChange } from "../use-team-change.ts";
+import { WHOLE_LIST } from "../whole-list.ts";
 import styles from "./delete-role-dialog.module.css";
 
 const messages = defineMessages({
@@ -75,7 +79,7 @@ const inUseTitleMessage = defineMessage<{ name: string; count: number }>({
 
 type DeleteRoleDialogProps = {
   role: PlatformRole;
-  /** Who has the role by now. */
+  /** Who has the role, as far as the page knows. */
   people: PlatformStaff[];
   roles: PlatformRole[];
   /** Of the person who looks at the page. */
@@ -86,13 +90,25 @@ type DeleteRoleDialogProps = {
 /** Asks first, or shows who still has the role. */
 export function DeleteRoleDialog({
   role: { id, name },
-  people,
+  people: knownPeople,
   roles,
   ownId,
   onClose,
 }: DeleteRoleDialogProps) {
   const intl = useIntl();
   const showToast = useToast();
+  const [isRefused, setIsRefused] = useState(false);
+  const holders = useListPlatformStaff(
+    { ...WHOLE_LIST, roleId: id },
+    // Not kept for the next dialog, which would show it although it is old.
+    { query: { enabled: isRefused, gcTime: 0 } },
+  );
+  // The record of the page where it has one: the lost tries of a change belong to
+  // it, and it outlives this dialog.
+  const people =
+    holders.data?.result.map(
+      (holder) => knownPeople.find((known) => known.id === holder.id) ?? holder,
+    ) ?? knownPeople;
   // Then it asks nothing by itself any more: the red button would appear under
   // the pointer when the last person leaves the list.
   const [wasInUse, setWasInUse] = useState(false);
@@ -106,6 +122,12 @@ export function DeleteRoleDialog({
     },
     onClose,
   });
+
+  const isInUse = isError(error, "E-700009");
+
+  async function confirm() {
+    if (isError(await change(id), "E-700009")) setIsRefused(true);
+  }
 
   if (edited) {
     return (
@@ -179,18 +201,21 @@ export function DeleteRoleDialog({
       isPending={isPending}
       failure={
         // Until the list of the staff is there, which shows who it is.
-        error instanceof ApiError && error.hasCode("E-700009") ? (
-          <StatusBanner tone="error">
-            <FormattedMessage {...messages.inUse} />
-          </StatusBanner>
+        isInUse ? (
+          <>
+            <StatusBanner tone="error">
+              <FormattedMessage {...messages.inUse} />
+            </StatusBanner>
+            <FailureBanner error={holders.error} />
+          </>
         ) : (
           <FailureBanner error={error} />
         )
       }
-      onConfirm={() => void change(id)}
+      onConfirm={() => void confirm()}
       onClose={onClose}
     >
-      <FormattedMessage {...messages.loss} />
+      <FormattedMessage {...(isInUse ? messages.inUseNext : messages.loss)} />
     </ConfirmDialog>
   );
 }

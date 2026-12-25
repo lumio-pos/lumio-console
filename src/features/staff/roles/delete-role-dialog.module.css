@@ -13,7 +13,7 @@
   align-items: center;
   gap: var(--lumio-space-12);
   /* Figma draws the border inside the padding. */
-  padding: calc(var(--lumio-space-12) - 1px) calc(var(--lumio-space-16) - 1px);
+  padding: calc(var(--lumio-space-12) - 1px);
   border: 1px solid var(--lumio-color-border-default);
   border-radius: var(--lumio-radius-12);
 }

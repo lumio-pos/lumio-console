@@ -18,6 +18,10 @@ const messages = defineMessages({
     defaultMessage: "melihat riwayat aktivitas",
   },
 });
+const unknownMessage = defineMessage({
+  id: "staff.permission.unknown",
+  defaultMessage: "melakukan hal lain yang belum dikenal console ini",
+});
 const manageMessage = defineMessage({
   id: "staff.permission.manage",
   defaultMessage: "mengelola staf dan peran",
@@ -31,14 +35,25 @@ export function permissionName(
   return intl.formatMessage(messages[permission]);
 }
 
-/** Not of one that a newer API adds, because the console has no text for it. */
+/** A newer API can add one that the console has no text for. */
+export function hasUnknownPermission(
+  permissions: PlatformPermission[],
+): boolean {
+  return permissions.some(
+    (permission) => !PlatformPermission.options.includes(permission),
+  );
+}
+
 export function permissionNames(
   intl: IntlShape,
-  { permissions }: PlatformRole,
+  permissions: PlatformPermission[],
 ): string[] {
-  return PlatformPermission.options
+  const names = PlatformPermission.options
     .filter((permission) => permissions.includes(permission))
     .map((permission) => permissionName(intl, permission));
+  return hasUnknownPermission(permissions)
+    ? [...names, intl.formatMessage(unknownMessage)]
+    : names;
 }
 
 /** What a person can do in one role and no longer in the other. */
@@ -47,9 +62,11 @@ export function lostPermissionNames(
   from: PlatformRole,
   to: PlatformRole,
 ): string[] {
-  const kept = permissionNames(intl, to);
-  const lost = permissionNames(intl, from).filter(
-    (name) => !kept.includes(name),
+  const lost = permissionNames(
+    intl,
+    from.permissions.filter(
+      (permission) => !to.permissions.includes(permission),
+    ),
   );
   return from.isOwner && !to.isOwner
     ? [...lost, intl.formatMessage(manageMessage)]
