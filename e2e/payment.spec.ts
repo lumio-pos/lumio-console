@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { invoice, paidInvoice } from "../src/testing/invoices.ts";
 import { session } from "../src/testing/session.ts";
 import { fail, held, ok } from "./answers.ts";
@@ -121,3 +122,47 @@ test("the dialog and its calendar fit in a narrow window", async ({
   await expect(date).toHaveAccessibleDescription("Pilih tanggal transfernya.");
   await checkPage();
 });
+
+test("the list fits in a window 1280 wide with a long name and a late payment", async ({
+  page,
+  api,
+}) => {
+  const name = "Bakso Pak Kumis Cabang Samarinda Ulu";
+  const { tenant } = invoice();
+  api.answer(
+    "listPlatformInvoices",
+    ok([invoice({ tenant: { ...tenant, name } })]),
+  );
+  // Without the 16 that a scrollbar takes on Windows.
+  await page.setViewportSize({ width: 1264, height: 700 });
+  await page.goto("/invoices");
+  const shop = page.getByRole("link", { name });
+  await expect(shop).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await shop.evaluate(cutOff), "pixels of the name").toBe(0);
+
+  api.answer(
+    "listPlatformInvoices",
+    ok([paidInvoice({ paidAt: "2027-12-22T17:00:00.000Z" })], { total: 1234 }),
+  );
+  await page.goto("/invoices?status=all");
+  const paidOn = page.getByText("Dibayar 23 Des 2027");
+  await expect(paidOn).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await paidOn.evaluate(cutOff), "pixels of the date").toBe(0);
+
+  await page.goto("/invoices?status=paid");
+  const order = page.getByRole("button", { name: /Urutan tagihan/ });
+  await expect(order).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const top = async (locator: Locator) => (await locator.boundingBox())?.y;
+  expect(await top(page.getByRole("searchbox")), "the line of the search").toBe(
+    await top(order),
+  );
+});
+
+/** How much of a text the line in its cell hides. */
+function cutOff(text: Element): number {
+  const line = text.closest("div")!;
+  return line.scrollWidth - line.clientWidth;
+}
