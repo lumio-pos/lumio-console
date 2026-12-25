@@ -12,6 +12,7 @@ import type {
   PlatformStaff,
   PlatformStaffUpdate,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { ApiError } from "../../lib/api/request.ts";
 import { lostPermissionNames } from "./roles/permissions.ts";
 import { StaffForm, type StaffValues } from "./staff-form.tsx";
 import { useTeamChange } from "./use-team-change.ts";
@@ -60,7 +61,7 @@ export function EditStaffDialog({
 }: EditStaffDialogProps) {
   const intl = useIntl();
   const showToast = useToast();
-  const { change, isPending, error, lostTries } = useTeamChange({
+  const { change, isPending, error, failed, lostTries } = useTeamChange({
     record: person,
     send: (data: PlatformStaffUpdate) => updatePlatformStaff(person.id, data),
     onDone: ({ result }) => {
@@ -82,6 +83,9 @@ export function EditStaffDialog({
   }
 
   function describeRole(roleId: string): string | undefined {
+    // The API has just refused this role, so nothing is lost.
+    const isRefused = error instanceof ApiError && error.hasCode("E-700005");
+    if (isRefused && roleId === failed?.roleId) return undefined;
     const from = roles.find(({ id }) => id === person.role.id);
     const to = roles.find(({ id }) => id === roleId);
     const lost = from && to ? lostPermissionNames(intl, from, to) : [];

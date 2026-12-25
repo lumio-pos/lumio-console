@@ -21,6 +21,7 @@ import type {
 import { ApiError } from "../../lib/api/request.ts";
 import { displayName } from "./display-name.ts";
 import { StaffFailure } from "./staff-failure.tsx";
+import styles from "./staff-form.module.css";
 
 const messages = defineMessages({
   name: { id: "staff.form.name", defaultMessage: "Nama" },
@@ -90,7 +91,10 @@ function staffSchema(intl: IntlShape) {
     }),
     email: v.pipe(
       v.string(),
-      v.trim(),
+      // An address out of a chat or a document can bring marks that nobody
+      // sees, which the API refuses. A tab stays: without it two cells of a
+      // spreadsheet would become one address of somebody else.
+      v.transform((text) => text.replaceAll(/\p{Cf}/gu, "").trim()),
       v.nonEmpty(intl.formatMessage(messages.emailEmpty)),
     ),
     roleId: v.pipe(
@@ -195,45 +199,47 @@ export function StaffForm({
       {refusedField(failure) === undefined && (
         <StaffFailure error={failure} action="changeRole" />
       )}
-      <form.Field name="name">
-        {(field) => (
-          <TextField
-            label={intl.formatMessage(messages.name)}
-            placeholder={intl.formatMessage(messages.nameExample)}
-            autoComplete="off"
-            autoFocus
-            {...fieldProps(field)}
-            isReadOnly={isPending}
-          />
-        )}
-      </form.Field>
-      <form.Field name="email">
-        {(field) => (
-          <TextField
-            type="email"
-            label={intl.formatMessage(messages.email)}
-            placeholder={intl.formatMessage(messages.emailExample)}
-            description={intl.formatMessage(
-              person ? messages.emailFixed : messages.emailHelper,
-            )}
-            autoComplete="off"
-            {...fieldProps(field)}
-            isReadOnly={isPending || person !== undefined}
-          />
-        )}
-      </form.Field>
-      <form.Field name="roleId">
-        {(field) => (
-          <SelectField
-            label={intl.formatMessage(messages.role)}
-            placeholder={intl.formatMessage(messages.rolePlaceholder)}
-            options={roles.map(({ id, name }) => ({ value: id, name }))}
-            description={describeRole?.(field.state.value)}
-            {...fieldProps(field)}
-            isReadOnly={isPending}
-          />
-        )}
-      </form.Field>
+      <div className={styles.fields}>
+        <form.Field name="name">
+          {(field) => (
+            <TextField
+              label={intl.formatMessage(messages.name)}
+              placeholder={intl.formatMessage(messages.nameExample)}
+              autoComplete="off"
+              autoFocus
+              {...fieldProps(field)}
+              isReadOnly={isPending}
+            />
+          )}
+        </form.Field>
+        <form.Field name="email">
+          {(field) => (
+            <TextField
+              type="email"
+              label={intl.formatMessage(messages.email)}
+              placeholder={intl.formatMessage(messages.emailExample)}
+              description={intl.formatMessage(
+                person ? messages.emailFixed : messages.emailHelper,
+              )}
+              autoComplete="off"
+              {...fieldProps(field)}
+              isReadOnly={isPending || person !== undefined}
+            />
+          )}
+        </form.Field>
+        <form.Field name="roleId">
+          {(field) => (
+            <SelectField
+              label={intl.formatMessage(messages.role)}
+              placeholder={intl.formatMessage(messages.rolePlaceholder)}
+              options={roles.map(({ id, name }) => ({ value: id, name }))}
+              description={describeRole?.(field.state.value)}
+              {...fieldProps(field)}
+              isReadOnly={isPending}
+            />
+          )}
+        </form.Field>
+      </div>
       <DialogFooter>
         <Button variant="secondary" isDisabled={isPending} onPress={onCancel}>
           <FormattedMessage {...messages.cancel} />

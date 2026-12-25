@@ -46,7 +46,7 @@ const messages = defineMessages<{
   lossOfLink: {
     id: "staff.newLink.lossOfLink",
     defaultMessage:
-      "Link yang lama langsung tidak berlaku lagi. Link baru dikirim ke {email}.",
+      "Link baru dikirim ke {email}. Link sebelumnya, kalau ada, tidak berlaku lagi.",
   },
   unknown: {
     id: "staff.newLink.unknown",
