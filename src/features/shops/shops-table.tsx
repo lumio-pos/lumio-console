@@ -13,10 +13,7 @@ import type { PaginationProps } from "../../components/ui/table/pagination.tsx";
 import { RowLink } from "../../components/ui/table/row-link.tsx";
 import { Table } from "../../components/ui/table/table.tsx";
 import { TwoLines } from "../../components/ui/table/two-lines.tsx";
-import type {
-  PlatformTenant,
-  SubscriptionStatus,
-} from "../../lib/api/generated/model/index.valibot.ts";
+import type { PlatformTenant } from "../../lib/api/generated/model/index.valibot.ts";
 import { lastMoment } from "../../lib/wib.ts";
 import styles from "./shops-table.module.css";
 
@@ -34,6 +31,10 @@ const messages = defineMessages({
 const stoppedMessage = defineMessage<{ date: Date }>({
   id: "shops.table.stopped",
   defaultMessage: "Berhenti {date, date, medium}",
+});
+const suspendedMessage = defineMessage<{ date: Date }>({
+  id: "shops.table.suspended",
+  defaultMessage: "Dibekukan {date, date, medium}",
 });
 
 type ShopsTableProps = {
@@ -82,10 +83,14 @@ export function ShopsTable({ shops, isOutdated, pagination }: ShopsTableProps) {
               </RowLink>
             </th>
             <td>
-              <SubscriptionState state={shop.subscriptionStatus.state} />
+              <SubscriptionState
+                state={
+                  shop.suspendedAt ? "suspended" : shop.subscriptionStatus.state
+                }
+              />
             </td>
             <td>
-              <StateEnd status={shop.subscriptionStatus} />
+              <StateEnd shop={shop} />
             </td>
             <td>
               <FormattedDate value={shop.createdAt} dateStyle="medium" />
@@ -103,16 +108,28 @@ export function ShopsTable({ shops, isOutdated, pagination }: ShopsTableProps) {
   );
 }
 
-function StateEnd({ status }: { status: SubscriptionStatus }) {
+function StateEnd({
+  shop: { subscriptionStatus: status, suspendedAt },
+}: {
+  shop: PlatformTenant;
+}) {
+  const suspended = suspendedAt !== null && (
+    <FormattedMessage
+      {...suspendedMessage}
+      values={{ date: new Date(suspendedAt) }}
+    />
+  );
   // What ended has no end, so the start of that state takes its place.
   if (status.stateEndsAt === null) {
     return (
       <TwoLines
         detail={
-          <FormattedMessage
-            {...stoppedMessage}
-            values={{ date: new Date(status.changedAt) }}
-          />
+          suspended || (
+            <FormattedMessage
+              {...stoppedMessage}
+              values={{ date: new Date(status.changedAt) }}
+            />
+          )
         }
       >
         —
@@ -121,7 +138,7 @@ function StateEnd({ status }: { status: SubscriptionStatus }) {
   }
   const lastDay = lastMoment(status.stateEndsAt);
   return (
-    <TwoLines detail={<DaysLeft date={lastDay} />}>
+    <TwoLines detail={suspended || <DaysLeft date={lastDay} />}>
       <FormattedDate value={lastDay} dateStyle="medium" />
     </TwoLines>
   );

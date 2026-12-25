@@ -8,14 +8,17 @@ import {
 import emptyCustomers from "../../assets/empty-customers.svg";
 import { LastPageRedirect } from "../../components/last-page-redirect.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
-import { Page } from "../../components/layout/page.tsx";
+import { focusContent, Page } from "../../components/layout/page.tsx";
 import { StateCard } from "../../components/layout/state-card.tsx";
 import { RowCount, Toolbar } from "../../components/layout/toolbar.tsx";
 import { LoadedContent } from "../../components/loaded-content.tsx";
 import { NothingFound } from "../../components/nothing-found.tsx";
+import { stateNames } from "../../components/subscription-state.tsx";
+import { Button } from "../../components/ui/button/button.tsx";
 import { SearchField } from "../../components/ui/search-field/search-field.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
 import { useListPlatformTenants } from "../../lib/api/generated/endpoints.ts";
+import { PlatformTenantState } from "../../lib/api/generated/model/index.valibot.ts";
 import { keepRows, PAGE_SIZE } from "../../lib/paged-list.ts";
 import styles from "./shops-page.module.css";
 import { ShopsSort } from "./shops-search.ts";
@@ -40,6 +43,9 @@ const messages = defineMessages({
     id: "shops.list.clearSearch",
     defaultMessage: "Hapus pencarian",
   },
+  state: { id: "shops.list.state", defaultMessage: "Status toko" },
+  anyState: { id: "shops.list.state.any", defaultMessage: "Semua status" },
+  clearFilter: { id: "shops.list.clearFilter", defaultMessage: "Hapus filter" },
   sort: { id: "shops.list.sort", defaultMessage: "Urutan toko" },
   failed: {
     id: "shops.list.failed",
@@ -78,22 +84,41 @@ const notFoundMessage = defineMessage<{ search: string }>({
     "Tidak ada nama toko atau nomor tagihan yang cocok dengan “{search}”.",
 });
 
+const noneInStateMessage = defineMessage<{ state: string }>({
+  id: "shops.list.noneInState",
+  defaultMessage: "Tidak ada toko dengan status {state}.",
+});
+const notFoundInStateMessage = defineMessage<{ search: string; state: string }>(
+  {
+    id: "shops.list.notFoundInState",
+    defaultMessage:
+      "Tidak ada toko dengan status {state} yang cocok dengan “{search}”.",
+  },
+);
+
+/** The value of the choice that filters nothing. */
+const ANY = "all";
+
 const route = getRouteApi("/_signed-in/shops/");
 
 export function ShopsPage() {
   const intl = useIntl();
-  const { search, page, sort } = route.useSearch();
+  const { search, page, state, sort } = route.useSearch();
   const navigate = route.useNavigate();
   const shops = useListPlatformTenants(
-    { search, page, pageSize: PAGE_SIZE, sort },
+    { search, page, pageSize: PAGE_SIZE, state, sort },
     { query: { placeholderData: keepRows } },
   );
   const total = shops.data?.meta.total ?? 0;
   const count = intl.formatMessage(countMessage, { total });
-  const hasNoShops = shops.data && total === 0 && search === "";
+  const hasNoShops = shops.data && total === 0 && search === "" && !state;
 
-  /** A list in another order or with another search starts at its first page. */
-  function changeList(change: { search: string } | { sort: ShopsSort }) {
+  /** Another list starts at its first page. */
+  function changeList(change: {
+    search?: string;
+    state?: PlatformTenantState;
+    sort?: ShopsSort;
+  }) {
     void navigate({
       search: (last) => ({ ...last, ...change, page: undefined }),
       replace: true,
@@ -116,6 +141,22 @@ export function ShopsPage() {
               onSearch={(text) => changeList({ search: text })}
             />
           </div>
+          <div className={styles.state}>
+            <Select
+              label={intl.formatMessage(messages.state)}
+              options={[
+                { value: ANY, name: intl.formatMessage(messages.anyState) },
+                ...PlatformTenantState.options.map((value) => ({
+                  value,
+                  name: intl.formatMessage(stateNames[value]),
+                })),
+              ]}
+              value={state ?? ANY}
+              onChange={(value) =>
+                changeList({ state: value === ANY ? undefined : value })
+              }
+            />
+          </div>
           <div className={styles.sort}>
             <Select
               label={intl.formatMessage(messages.sort)}
@@ -127,6 +168,19 @@ export function ShopsPage() {
               onChange={(value) => changeList({ sort: value })}
             />
           </div>
+          {state && (
+            <Button
+              variant="ghost"
+              size="small"
+              onPress={() => {
+                // The button goes away with the filter.
+                focusContent();
+                changeList({ state: undefined });
+              }}
+            >
+              <FormattedMessage {...messages.clearFilter} />
+            </Button>
+          )}
           <RowCount>{shops.data && count}</RowCount>
         </Toolbar>
       )}
@@ -154,6 +208,28 @@ export function ShopsPage() {
             );
           }
           if (total > 0) return <LastPageRedirect total={total} />;
+          if (state) {
+            const name = intl.formatMessage(stateNames[state]);
+            return (
+              <NothingFound
+                title={intl.formatMessage(messages.notFoundTitle)}
+                actionLabel={intl.formatMessage(messages.clearFilter)}
+                onReset={() => changeList({ state: undefined })}
+              >
+                {search === "" ? (
+                  <FormattedMessage
+                    {...noneInStateMessage}
+                    values={{ state: name }}
+                  />
+                ) : (
+                  <FormattedMessage
+                    {...notFoundInStateMessage}
+                    values={{ search, state: name }}
+                  />
+                )}
+              </NothingFound>
+            );
+          }
           if (search !== "") {
             return (
               <NothingFound

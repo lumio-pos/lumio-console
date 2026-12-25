@@ -1,0 +1,5 @@
+.effects {
+  padding: var(--lumio-space-16);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
+}

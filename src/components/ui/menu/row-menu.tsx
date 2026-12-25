@@ -15,12 +15,19 @@ type RowMenuProps = {
   /** What the row is about. */
   name: string;
   actions: { id: string; label: string; onAction: () => void }[];
+  /** Not at the end of a row it has a border, like the buttons beside it. */
+  variant?: "ghost" | "secondary";
   /** For the time that an action of this row is being sent. */
   isPending?: boolean;
 };
 
 /** What a person can do with a row, behind the three dots at its end. */
-export function RowMenu({ name, actions, isPending }: RowMenuProps) {
+export function RowMenu({
+  name,
+  actions,
+  variant = "ghost",
+  isPending,
+}: RowMenuProps) {
   const intl = useIntl();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -38,7 +45,7 @@ export function RowMenu({ name, actions, isPending }: RowMenuProps) {
     <div ref={ref}>
       <MenuTrigger>
         <Button
-          variant="ghost"
+          variant={variant}
           size="small"
           isIconOnly
           icon={<DotsThreeIcon />}

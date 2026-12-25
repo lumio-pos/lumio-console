@@ -24,6 +24,15 @@
   margin: 0;
 }
 
+/* The button goes below the text where both do not fit. */
+.withAction {
+  flex-wrap: wrap;
+}
+
+.withAction .text {
+  flex: 1 1 180px;
+}
+
 .error {
   background-color: var(--lumio-color-status-error-bg);
 }

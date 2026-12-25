@@ -1,0 +1,20 @@
+.button[aria-disabled="true"] {
+  --background-hover: var(--background-disabled);
+  --background-pressed: var(--background-disabled);
+}
+
+.tooltip {
+  max-width: 320px;
+  padding: var(--lumio-space-8) var(--lumio-space-12);
+  border-radius: var(--lumio-radius-8);
+  background-color: var(--lumio-color-bg-inverse);
+  box-shadow: var(--lumio-elevation-overlay);
+  color: var(--lumio-color-text-on-inverse);
+}
+
+/* Windows takes the background away. */
+@media (forced-colors: active) {
+  .tooltip {
+    border: 1px solid;
+  }
+}

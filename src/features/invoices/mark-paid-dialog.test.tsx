@@ -620,6 +620,25 @@ test("a shop that stopped selling gets a period from the day of the transfer, bu
   expect(period()).toMatch(/^27 Nov–26 Des 2026, bulanan$/);
 });
 
+test("a payment does not promise that a suspended shop sells again", async () => {
+  stored = invoice({
+    tenant: {
+      ...invoice().tenant,
+      subscriptionStatus: {
+        state: "read_only",
+        sellingAllowed: false,
+        stateEndsAt: null,
+        changedAt: "2026-12-03T17:30:00.000Z",
+      },
+      suspendedAt: "2026-12-10T03:00:00.000Z",
+    },
+  });
+
+  await openDialog();
+
+  expect(dialog().queryByRole("alert")).not.toBeInTheDocument();
+});
+
 test("a payment on the page of a shop also brings its new state", async () => {
   const active = shopDetail().subscription;
   let currentPeriodEnd = "2026-12-31T17:00:00.000Z";

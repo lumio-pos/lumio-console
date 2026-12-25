@@ -6,6 +6,7 @@
   "packageManager": "bun@1.5.0",
   "scripts": {
     "dev": "vite",
+    "dev:draft": "vite --mode draft",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",

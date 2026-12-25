@@ -28,6 +28,11 @@ function ShopRoute() {
   return (
     <ShopPage
       tenantId={tenantId}
+      isOwner={session?.role.isOwner === true}
+      canExtend={
+        permissions.includes("invoices.view") &&
+        permissions.includes("tenants.extend")
+      }
       action={
         session && canReadLog(session) && <ShopLogLink tenantId={tenantId} />
       }

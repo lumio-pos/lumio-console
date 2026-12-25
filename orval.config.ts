@@ -1,4 +1,5 @@
 import { defineConfig } from "orval";
+import { mergeDrafts } from "./draft/merge.ts";
 
 export default defineConfig({
   api: {
@@ -6,6 +7,8 @@ export default defineConfig({
       target: "./openapi.json",
       // The contract also has the routes of shops, which this app never calls.
       filters: { mode: "include", tags: ["platform"] },
+      // What the screens need before a release of the API has it.
+      override: { transformer: mergeDrafts },
     },
     output: {
       target: "./src/lib/api/generated/endpoints.ts",

@@ -1,0 +1,37 @@
+.change {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-16);
+  padding: var(--lumio-space-16);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.date {
+  flex: 1;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+}
+
+.date > p {
+  margin: 0;
+}
+
+.detail {
+  color: var(--lumio-color-text-secondary);
+}
+
+.arrow {
+  flex: none;
+  width: var(--lumio-icon-24);
+  height: var(--lumio-icon-24);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-16);
+}

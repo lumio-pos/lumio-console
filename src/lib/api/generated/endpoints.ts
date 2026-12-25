@@ -51,7 +51,10 @@ import type {
   PlatformStaffListBody,
   PlatformStaffUpdate,
   PlatformTenantDetailBody,
+  PlatformTenantExtend,
   PlatformTenantListBody,
+  PlatformTenantSuspend,
+  PlatformTenantUnsuspend,
   RateLimitedOrBusyResponse,
   RateLimitedResponse,
 } from "./model/index.valibot.ts";
@@ -3532,3 +3535,381 @@ export function useGetPlatformTenant<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getExtendPlatformTenantUrl = (tenantId: string) => {
+  return `/api/platform/tenants/${tenantId}/extend`;
+};
+
+/**
+ * Moves the end of the running trial or grace period `days` later, at the same hour. It needs `invoices.view` and `tenants.extend`. A role with them extends a shop once, by up to 30 days on a trial or 14 on a grace period. The Owner role may do it again and longer. On a trial the first paid period starts at the new end, and the open invoice follows with its period and its due date. On a grace period no invoice changes, and the paid period still starts at the end of the last one. The checks run in this order, and a request that fails one of them changes nothing: 404 `E-700011`, 409 `E-700022`, 409 `E-700018`, 403 `E-700020`, 409 `E-700019`, 403 `E-700021`. The write is recorded in the log as `tenant.extend`.
+ * @summary Extend a trial or a grace period
+ */
+export const extendPlatformTenant = async (
+  tenantId: string,
+  platformTenantExtend: PlatformTenantExtend,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformTenantDetailBody> => {
+  return request<PlatformTenantDetailBody>(
+    getExtendPlatformTenantUrl(tenantId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(platformTenantExtend),
+    },
+  );
+};
+
+export const getExtendPlatformTenantMutationKey = () =>
+  ["extendPlatformTenant"] as const;
+
+export const getExtendPlatformTenantMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof extendPlatformTenant>>,
+    TError,
+    ExtendPlatformTenantMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof extendPlatformTenant>>,
+  TError,
+  ExtendPlatformTenantMutationVariables,
+  TContext
+> => {
+  const mutationKey = getExtendPlatformTenantMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof extendPlatformTenant>>,
+    ExtendPlatformTenantMutationVariables
+  > = (props) => {
+    const { tenantId, data } = props ?? {};
+
+    return extendPlatformTenant(tenantId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ExtendPlatformTenantMutationResult = NonNullable<
+  Awaited<ReturnType<typeof extendPlatformTenant>>
+>;
+export type ExtendPlatformTenantMutationBody = PlatformTenantExtend;
+export type ExtendPlatformTenantMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type ExtendPlatformTenantMutationVariables = {
+  tenantId: string;
+  data: PlatformTenantExtend;
+};
+
+/**
+ * Moves the end of the running trial or grace period `days` later, at the same hour. It needs `invoices.view` and `tenants.extend`. A role with them extends a shop once, by up to 30 days on a trial or 14 on a grace period. The Owner role may do it again and longer. On a trial the first paid period starts at the new end, and the open invoice follows with its period and its due date. On a grace period no invoice changes, and the paid period still starts at the end of the last one. The checks run in this order, and a request that fails one of them changes nothing: 404 `E-700011`, 409 `E-700022`, 409 `E-700018`, 403 `E-700020`, 409 `E-700019`, 403 `E-700021`. The write is recorded in the log as `tenant.extend`.
+ * @summary Extend a trial or a grace period
+ */
+export const useExtendPlatformTenant = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof extendPlatformTenant>>,
+      TError,
+      ExtendPlatformTenantMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof extendPlatformTenant>>,
+  TError,
+  ExtendPlatformTenantMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getExtendPlatformTenantMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getSuspendPlatformTenantUrl = (tenantId: string) => {
+  return `/api/platform/tenants/${tenantId}/suspend`;
+};
+
+/**
+ * Suspends a shop in any state of its subscription. Owner role only, and no permission stands for it. The shop cannot sell or change data from the next sync of each till, and it gets no new invoice. Sales that a till already made are still accepted. Reports and export stay open, and the dates of the subscription run on. The write is recorded in the log as `tenant.suspend`, with the reason.
+ * @summary Suspend a shop
+ */
+export const suspendPlatformTenant = async (
+  tenantId: string,
+  platformTenantSuspend: PlatformTenantSuspend,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformTenantDetailBody> => {
+  return request<PlatformTenantDetailBody>(
+    getSuspendPlatformTenantUrl(tenantId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(platformTenantSuspend),
+    },
+  );
+};
+
+export const getSuspendPlatformTenantMutationKey = () =>
+  ["suspendPlatformTenant"] as const;
+
+export const getSuspendPlatformTenantMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof suspendPlatformTenant>>,
+    TError,
+    SuspendPlatformTenantMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof suspendPlatformTenant>>,
+  TError,
+  SuspendPlatformTenantMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSuspendPlatformTenantMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof suspendPlatformTenant>>,
+    SuspendPlatformTenantMutationVariables
+  > = (props) => {
+    const { tenantId, data } = props ?? {};
+
+    return suspendPlatformTenant(tenantId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SuspendPlatformTenantMutationResult = NonNullable<
+  Awaited<ReturnType<typeof suspendPlatformTenant>>
+>;
+export type SuspendPlatformTenantMutationBody = PlatformTenantSuspend;
+export type SuspendPlatformTenantMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type SuspendPlatformTenantMutationVariables = {
+  tenantId: string;
+  data: PlatformTenantSuspend;
+};
+
+/**
+ * Suspends a shop in any state of its subscription. Owner role only, and no permission stands for it. The shop cannot sell or change data from the next sync of each till, and it gets no new invoice. Sales that a till already made are still accepted. Reports and export stay open, and the dates of the subscription run on. The write is recorded in the log as `tenant.suspend`, with the reason.
+ * @summary Suspend a shop
+ */
+export const useSuspendPlatformTenant = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof suspendPlatformTenant>>,
+      TError,
+      SuspendPlatformTenantMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof suspendPlatformTenant>>,
+  TError,
+  SuspendPlatformTenantMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getSuspendPlatformTenantMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getUnsuspendPlatformTenantUrl = (tenantId: string) => {
+  return `/api/platform/tenants/${tenantId}/unsuspend`;
+};
+
+/**
+ * Ends a suspension, and the shop returns to the state that its dates give. Owner role only. The write is recorded in the log as `tenant.unsuspend`, with the reason.
+ * @summary End the suspension of a shop
+ */
+export const unsuspendPlatformTenant = async (
+  tenantId: string,
+  platformTenantUnsuspend: PlatformTenantUnsuspend,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformTenantDetailBody> => {
+  return request<PlatformTenantDetailBody>(
+    getUnsuspendPlatformTenantUrl(tenantId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(platformTenantUnsuspend),
+    },
+  );
+};
+
+export const getUnsuspendPlatformTenantMutationKey = () =>
+  ["unsuspendPlatformTenant"] as const;
+
+export const getUnsuspendPlatformTenantMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unsuspendPlatformTenant>>,
+    TError,
+    UnsuspendPlatformTenantMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unsuspendPlatformTenant>>,
+  TError,
+  UnsuspendPlatformTenantMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUnsuspendPlatformTenantMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unsuspendPlatformTenant>>,
+    UnsuspendPlatformTenantMutationVariables
+  > = (props) => {
+    const { tenantId, data } = props ?? {};
+
+    return unsuspendPlatformTenant(tenantId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UnsuspendPlatformTenantMutationResult = NonNullable<
+  Awaited<ReturnType<typeof unsuspendPlatformTenant>>
+>;
+export type UnsuspendPlatformTenantMutationBody = PlatformTenantUnsuspend;
+export type UnsuspendPlatformTenantMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type UnsuspendPlatformTenantMutationVariables = {
+  tenantId: string;
+  data: PlatformTenantUnsuspend;
+};
+
+/**
+ * Ends a suspension, and the shop returns to the state that its dates give. Owner role only. The write is recorded in the log as `tenant.unsuspend`, with the reason.
+ * @summary End the suspension of a shop
+ */
+export const useUnsuspendPlatformTenant = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof unsuspendPlatformTenant>>,
+      TError,
+      UnsuspendPlatformTenantMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof unsuspendPlatformTenant>>,
+  TError,
+  UnsuspendPlatformTenantMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUnsuspendPlatformTenantMutationOptions(options),
+    queryClient,
+  );
+};

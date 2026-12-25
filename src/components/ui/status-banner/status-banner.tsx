@@ -18,10 +18,18 @@ type StatusBannerProps = {
   tone: "error" | "warning" | "success" | "neutral";
   title?: string;
   id?: string;
+  /** A button at its end. */
+  action?: ReactNode;
   children: ReactNode;
 };
 
-export function StatusBanner({ tone, title, id, children }: StatusBannerProps) {
+export function StatusBanner({
+  tone,
+  title,
+  id,
+  action,
+  children,
+}: StatusBannerProps) {
   const Icon = icons[tone];
   const bannerRef = useRef<HTMLDivElement>(null);
 
@@ -35,13 +43,14 @@ export function StatusBanner({ tone, title, id, children }: StatusBannerProps) {
       ref={bannerRef}
       role="alert"
       id={id}
-      className={`${styles.banner} ${styles[tone]}`}
+      className={`${styles.banner} ${styles[tone]} ${action ? styles.withAction : ""}`}
     >
       <Icon className={styles.icon} aria-hidden />
       <div className={styles.text}>
         {title && <p className={`lumio-text-label ${styles.title}`}>{title}</p>}
         <div className="lumio-text-body-m">{children}</div>
       </div>
+      {action}
     </div>
   );
 }

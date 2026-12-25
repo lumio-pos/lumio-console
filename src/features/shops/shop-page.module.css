@@ -1,3 +1,9 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-8);
+}
+
 .columns {
   display: grid;
   gap: var(--lumio-space-24);

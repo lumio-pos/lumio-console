@@ -512,6 +512,33 @@ const everyAction: [Partial<PlatformAuditEntry>, string][] = [
     "Menandai INV-100083 lunas",
   ],
   [
+    {
+      action: "tenant.extend",
+      details: {
+        state: "grace",
+        days: 7,
+        endsAt: "2027-01-03T03:00:00.000Z",
+        reason: "Transfer tertahan di bank",
+      },
+    },
+    "Memperpanjang masa tenggang 7 hariSampai 3 Jan 2027 · Transfer tertahan di bank",
+  ],
+  [
+    {
+      action: "tenant.extend",
+      details: { state: "trial", days: 14, endsAt: null, reason: "Tablet" },
+    },
+    "Memperpanjang masa coba 14 hariTablet",
+  ],
+  [
+    { action: "tenant.suspend", details: { reason: "Laporan penipuan" } },
+    "Membekukan tokoLaporan penipuan",
+  ],
+  [
+    { action: "tenant.unsuspend", details: { reason: "Sudah selesai" } },
+    "Mengaktifkan lagi tokoSudah selesai",
+  ],
+  [
     { action: "tenant.deleted", actorStaffId: null, actorName: "system" },
     "Menghapus data toko12 bulan setelah toko tidak aktif",
   ],

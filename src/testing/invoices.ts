@@ -5,12 +5,12 @@ import { shop } from "./shops.ts";
 export function invoice(
   changes: Partial<PlatformInvoice> = {},
 ): PlatformInvoice {
-  const { id, name, subscriptionStatus } = shop();
+  const { id, name, subscriptionStatus, suspendedAt } = shop();
   return {
     id: "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8f01",
     number: "INV-100112",
     status: "open",
-    tenant: { id, name, subscriptionStatus },
+    tenant: { id, name, subscriptionStatus, suspendedAt },
     buyerName: name,
     billingInterval: "monthly",
     periodStart: "2026-12-31T17:00:00.000Z",

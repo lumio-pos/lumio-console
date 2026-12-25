@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -10,9 +11,13 @@ import {
   Detail,
   DetailList,
 } from "../../components/ui/detail-list/detail-list.tsx";
-import type { Subscription } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  PlatformTenantDetail,
+  Subscription,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { formatPeriod } from "../../lib/period.ts";
 import { daysUntil, lastDayOfPeriod, lastMoment } from "../../lib/wib.ts";
+import { describeExtension } from "./extension.ts";
 import { Section } from "./section.tsx";
 import sectionStyles from "./section.module.css";
 
@@ -48,6 +53,14 @@ const messages = defineMessages({
   deletion: {
     id: "shops.subscription.deletion",
     defaultMessage: "Data dihapus",
+  },
+  extended: {
+    id: "shops.subscription.extended",
+    defaultMessage: "Diperpanjang",
+  },
+  suspended: {
+    id: "shops.subscription.suspended",
+    defaultMessage: "Tidak ada tagihan baru selama toko dibekukan.",
   },
   issued: {
     id: "shops.subscription.issued",
@@ -117,6 +130,25 @@ const stateMessages = defineMessages<{
     defaultMessage: "Tidak aktif sejak {date, date, medium}",
   },
 });
+/** The dates of a suspended shop run on. */
+const suspendedStateMessages = defineMessages<{
+  trial: DateValues;
+  active: DateValues;
+  grace: DateValues;
+}>({
+  trial: {
+    id: "shops.subscription.suspended.trial",
+    defaultMessage: "Masa coba tetap berjalan sampai {date, date, medium}",
+  },
+  active: {
+    id: "shops.subscription.suspended.active",
+    defaultMessage: "Masa aktif tetap berjalan sampai {date, date, medium}",
+  },
+  grace: {
+    id: "shops.subscription.suspended.grace",
+    defaultMessage: "Masa tenggang tetap berjalan sampai {date, date, medium}",
+  },
+});
 const paidMessage = defineMessage<DateValues>({
   id: "shops.subscription.paid",
   defaultMessage: "Sudah dibayar sampai {date, date, medium}.",
@@ -134,9 +166,16 @@ const deletionMessage = defineMessage<DateValues>({
   defaultMessage: "{date, date, medium}, kalau tetap tidak dibayar",
 });
 
-type ShopSubscriptionProps = { subscription: Subscription };
+type ShopSubscriptionProps = {
+  shop: PlatformTenantDetail;
+  /** The button that extends it. */
+  action?: ReactNode;
+};
 
-export function ShopSubscription({ subscription }: ShopSubscriptionProps) {
+export function ShopSubscription({
+  shop: { subscription, lastExtension, suspension },
+  action,
+}: ShopSubscriptionProps) {
   const intl = useIntl();
   const {
     status,
@@ -147,11 +186,14 @@ export function ShopSubscription({ subscription }: ShopSubscriptionProps) {
   } = subscription;
   const interval = billingInterval ?? "notChosen";
   return (
-    <Section title={intl.formatMessage(messages.title)}>
+    <Section title={intl.formatMessage(messages.title)} action={action}>
       <div className={`lumio-text-body-m ${sectionStyles.lead}`}>
         {/* A newer API can have more states and intervals. */}
         {status.state in stateMessages ? (
-          <State subscription={subscription} />
+          <State
+            subscription={subscription}
+            isSuspended={suspension !== null}
+          />
         ) : (
           <UnknownState sellingAllowed={status.sellingAllowed} />
         )}
@@ -177,7 +219,12 @@ export function ShopSubscription({ subscription }: ShopSubscriptionProps) {
             values={{ count: billableOutlets }}
           />
         </Detail>
-        {deletionScheduledAt !== null && (
+        {lastExtension && (
+          <Detail name={intl.formatMessage(messages.extended)}>
+            {describeExtension(intl, lastExtension)}
+          </Detail>
+        )}
+        {deletionScheduledAt !== null && suspension === null && (
           <Detail name={intl.formatMessage(messages.deletion)}>
             <FormattedMessage
               {...deletionMessage}
@@ -190,7 +237,12 @@ export function ShopSubscription({ subscription }: ShopSubscriptionProps) {
   );
 }
 
-function State({ subscription }: ShopSubscriptionProps) {
+type SubscriptionProps = { subscription: Subscription };
+
+function State({
+  subscription,
+  isSuspended,
+}: SubscriptionProps & { isSuspended: boolean }) {
   const { state, stateEndsAt, changedAt } = subscription.status;
   // What ended has no end, so the start of that state takes its place.
   const date =
@@ -198,10 +250,17 @@ function State({ subscription }: ShopSubscriptionProps) {
   return (
     <>
       <p>
-        <FormattedMessage {...stateMessages[state]} values={{ date }} />
+        <FormattedMessage
+          {...(isSuspended && state !== "read_only"
+            ? suspendedStateMessages[state]
+            : stateMessages[state])}
+          values={{ date }}
+        />
       </p>
       <p>
-        {state === "read_only" ? (
+        {isSuspended ? (
+          <FormattedMessage {...messages.suspended} />
+        ) : state === "read_only" ? (
           <FormattedMessage {...messages.readOnly} />
         ) : (
           <>
@@ -230,7 +289,7 @@ function UnknownState({ sellingAllowed }: { sellingAllowed: boolean }) {
 }
 
 /** The time that the shop has paid for without a gap. */
-function PaidRun({ subscription }: ShopSubscriptionProps) {
+function PaidRun({ subscription }: SubscriptionProps) {
   const intl = useIntl();
   const {
     status: { state },
@@ -264,7 +323,7 @@ function PaidRun({ subscription }: ShopSubscriptionProps) {
   );
 }
 
-type NextStepProps = ShopSubscriptionProps & { stateEnd: Date };
+type NextStepProps = SubscriptionProps & { stateEnd: Date };
 
 /** What comes when the state ends, as a sentence after the days until then. */
 function NextStep({ subscription, stateEnd }: NextStepProps) {

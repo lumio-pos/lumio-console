@@ -19,6 +19,7 @@ export function shop(changes: Partial<PlatformTenant> = {}): PlatformTenant {
     createdAt: "2026-09-30T18:30:00.000Z",
     subscriptionStatus,
     activeOutletCount: 2,
+    suspendedAt: null,
     ...changes,
   };
 }
@@ -54,6 +55,8 @@ export function shopDetail(
       },
     ],
     owners: [{ name: "Dewi", email: "dewi@example.com" }],
+    lastExtension: null,
+    suspension: null,
     ...changes,
   };
 }

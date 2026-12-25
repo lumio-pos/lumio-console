@@ -3,6 +3,10 @@
   max-width: 100%;
 }
 
+.state {
+  width: 176px;
+}
+
 .sort {
   width: 216px;
 }

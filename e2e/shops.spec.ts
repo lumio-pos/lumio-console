@@ -111,7 +111,12 @@ for (const width of [1440, 320]) {
       "/invoices?status=all",
     ]) {
       await page.goto(path);
-      await expect(page.getByText(/^Rp|^Aktif$/).first()).toBeVisible();
+      await expect(
+        page
+          .getByText(/^Rp|^Aktif$/)
+          .filter({ visible: true })
+          .first(),
+      ).toBeVisible();
       await checkPage();
     }
   });
