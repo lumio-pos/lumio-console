@@ -11,7 +11,8 @@ import { Badge } from "../../components/ui/badge/badge.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { TwoLines } from "../../components/ui/table/two-lines.tsx";
 import type { PlatformInvoice } from "../../lib/api/generated/model/index.valibot.ts";
-import { dateInWib, lastDayOfPeriod, lastMoment } from "../../lib/wib.ts";
+import { formatPeriod } from "../../lib/period.ts";
+import { dateInWib, lastMoment } from "../../lib/wib.ts";
 
 const messages = defineMessages({
   open: { id: "invoices.state.open", defaultMessage: "Belum dibayar" },
@@ -47,17 +48,7 @@ export function InvoiceNumber({ invoice }: InvoiceProps) {
 
 /** "1–31 Jan 2027" */
 export function InvoicePeriod({ invoice }: InvoiceProps) {
-  const intl = useIntl();
-  return (
-    intl
-      .formatDateTimeRange(
-        new Date(invoice.periodStart),
-        lastDayOfPeriod(invoice.periodEnd),
-        { dateStyle: "medium" },
-      )
-      // Between two months some browsers put blanks around the dash.
-      .replace(/\s*–\s*/, "–")
-  );
+  return formatPeriod(useIntl(), invoice.periodStart, invoice.periodEnd);
 }
 
 /** The last day to pay, and how far it is or when the money came. */

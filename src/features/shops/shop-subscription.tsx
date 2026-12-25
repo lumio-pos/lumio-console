@@ -11,6 +11,7 @@ import {
   DetailList,
 } from "../../components/ui/detail-list/detail-list.tsx";
 import type { Subscription } from "../../lib/api/generated/model/index.valibot.ts";
+import { formatPeriod } from "../../lib/period.ts";
 import { daysUntil, lastDayOfPeriod, lastMoment } from "../../lib/wib.ts";
 import { Section } from "./section.tsx";
 import sectionStyles from "./section.module.css";
@@ -247,14 +248,7 @@ function PaidRun({ subscription }: ShopSubscriptionProps) {
   if (Date.parse(currentPeriodEnd) <= Date.now()) {
     return (
       <Detail name={intl.formatMessage(messages.lastPaid)}>
-        {intl
-          .formatDateTimeRange(
-            new Date(currentPeriodStart),
-            lastDayOfPeriod(currentPeriodEnd),
-            { dateStyle: "medium" },
-          )
-          // Between two months some browsers put blanks around the dash.
-          .replace(/\s*–\s*/, "–")}
+        {formatPeriod(intl, currentPeriodStart, currentPeriodEnd)}
       </Detail>
     );
   }
