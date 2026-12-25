@@ -15,12 +15,13 @@ import { RowCount, Toolbar } from "../../components/layout/toolbar.tsx";
 import { LoadedContent } from "../../components/loaded-content.tsx";
 import { NothingFound } from "../../components/nothing-found.tsx";
 import { SearchField } from "../../components/ui/search-field/search-field.tsx";
+import { Select } from "../../components/ui/select/select.tsx";
 import { TabLink, Tabs } from "../../components/ui/tabs/tabs.tsx";
 import { useListPlatformInvoices } from "../../lib/api/generated/endpoints.ts";
 import type { PlatformInvoice } from "../../lib/api/generated/model/index.valibot.ts";
 import { keepRows, PAGE_SIZE } from "../../lib/paged-list.ts";
 import styles from "./invoices-page.module.css";
-import { InvoicesView } from "./invoices-search.ts";
+import { InvoicesView, PaidSort } from "./invoices-search.ts";
 import { InvoicesTable } from "./invoices-table.tsx";
 import { MarkPaidDialog } from "./mark-paid-dialog.tsx";
 
@@ -44,6 +45,7 @@ const messages = defineMessages({
     id: "invoices.list.clearSearch",
     defaultMessage: "Hapus pencarian",
   },
+  sort: { id: "invoices.list.sort", defaultMessage: "Urutan tagihan" },
   failed: {
     id: "invoices.list.failed",
     defaultMessage: "Daftar tagihan belum bisa dibuka",
@@ -72,13 +74,27 @@ const orderMessages = defineMessages({
     id: "invoices.list.order.lastPaid",
     defaultMessage: "Tagihan semua toko, yang terakhir dibayar di atas.",
   },
+  paidAt: {
+    id: "invoices.list.order.firstPaid",
+    defaultMessage: "Tagihan semua toko, yang paling dulu dibayar di atas.",
+  },
   "-dueAt": {
     id: "invoices.list.order.latest",
     defaultMessage: "Tagihan semua toko, yang terakhir jatuh tempo di atas.",
   },
 });
 /** The open ones are a list of work, the others a history. */
-const sorts = { open: "dueAt", paid: "-paidAt", all: "-dueAt" } as const;
+const sorts = { open: "dueAt", all: "-dueAt" } as const;
+const paidSortMessages = defineMessages({
+  "-paidAt": {
+    id: "invoices.list.sort.lastPaid",
+    defaultMessage: "Pembayaran terbaru",
+  },
+  paidAt: {
+    id: "invoices.list.sort.firstPaid",
+    defaultMessage: "Pembayaran terlama",
+  },
+});
 const viewMessages = defineMessages({
   open: { id: "invoices.list.open", defaultMessage: "Belum dibayar" },
   paid: { id: "invoices.list.paid", defaultMessage: "Lunas" },
@@ -126,10 +142,10 @@ type InvoicesPageProps = { canMarkPaid: boolean };
 
 export function InvoicesPage({ canMarkPaid }: InvoicesPageProps) {
   const intl = useIntl();
-  const { search, page, status: view } = route.useSearch();
+  const { search, page, status: view, sort: paidSort } = route.useSearch();
   const navigate = route.useNavigate();
   const [paying, setPaying] = useState<PlatformInvoice | null>(null);
-  const sort = sorts[view];
+  const sort = view === "paid" ? paidSort : sorts[view];
   const invoices = useListPlatformInvoices(
     {
       status: view === "all" ? undefined : view,
@@ -153,10 +169,10 @@ export function InvoicesPage({ canMarkPaid }: InvoicesPageProps) {
 
   const onMarkPaid = canMarkPaid ? setPaying : undefined;
 
-  /** Another search starts at its first page. */
-  function changeSearch(text: string) {
+  /** A list in another order or with another search starts at its first page. */
+  function changeList(change: { search: string } | { sort: PaidSort }) {
     void navigate({
-      search: (last) => ({ ...last, search: text, page: undefined }),
+      search: (last) => ({ ...last, ...change, page: undefined }),
       replace: true,
       resetScroll: false,
     });
@@ -185,11 +201,24 @@ export function InvoicesPage({ canMarkPaid }: InvoicesPageProps) {
           ))}
         </Tabs>
         <RowCount>{invoices.data && count}</RowCount>
+        {view === "paid" && (
+          <div className={styles.sort}>
+            <Select
+              label={intl.formatMessage(messages.sort)}
+              options={PaidSort.options.map((value) => ({
+                value,
+                name: intl.formatMessage(paidSortMessages[value]),
+              }))}
+              value={paidSort}
+              onChange={(value) => changeList({ sort: value })}
+            />
+          </div>
+        )}
         <div className={styles.search}>
           <SearchField
             label={intl.formatMessage(messages.search)}
             value={search}
-            onSearch={changeSearch}
+            onSearch={(text) => changeList({ search: text })}
           />
         </div>
       </Toolbar>
@@ -224,7 +253,7 @@ export function InvoicesPage({ canMarkPaid }: InvoicesPageProps) {
               <NothingFound
                 title={intl.formatMessage(messages.notFound)}
                 actionLabel={intl.formatMessage(messages.clearSearch)}
-                onReset={() => changeSearch("")}
+                onReset={() => changeList({ search: "" })}
               >
                 <FormattedMessage
                   {...notFoundMessages[view]}

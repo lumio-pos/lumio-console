@@ -95,7 +95,10 @@ export function InvoicesTable({
               <FormattedMessage {...messages.shopState} />
             </th>
           )}
-          <th scope="col" className={styles.dueAt}>
+          <th
+            scope="col"
+            className={`${styles.dueAt} ${view === "all" ? styles.paidOn : ""}`}
+          >
             <FormattedMessage {...messages.dueAt} />
           </th>
           <th scope="col" className={styles.total}>

@@ -47,17 +47,30 @@
   }
 }
 
-/* A period over two years has to fit below the name. */
+/* A long name of a shop and a total of nine digits have to fit. */
 @media (max-width: 1365px) {
   .number {
     width: 128px;
   }
 
   .shopState {
-    width: 144px;
+    width: 142px;
   }
 
   .dueAt {
     width: 120px;
+  }
+
+  /* "Dibayar 23 Des 2027" */
+  .paidOn {
+    width: 134px;
+  }
+
+  .total:not(:last-child) {
+    width: 121px;
+  }
+
+  .state {
+    width: 158px;
   }
 }

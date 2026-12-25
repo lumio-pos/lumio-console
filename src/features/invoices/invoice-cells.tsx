@@ -11,11 +11,12 @@ import { Badge } from "../../components/ui/badge/badge.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { TwoLines } from "../../components/ui/table/two-lines.tsx";
 import type { PlatformInvoice } from "../../lib/api/generated/model/index.valibot.ts";
-import { lastDayOfPeriod, lastMoment } from "../../lib/wib.ts";
+import { dateInWib, lastDayOfPeriod, lastMoment } from "../../lib/wib.ts";
 
 const messages = defineMessages({
   open: { id: "invoices.state.open", defaultMessage: "Belum dibayar" },
   paid: { id: "invoices.state.paid", defaultMessage: "Lunas" },
+  unknown: { id: "invoices.state.unknown", defaultMessage: "Tidak dikenal" },
   markPaid: { id: "invoices.markPaid", defaultMessage: "Tandai lunas" },
 });
 const issuedMessage = defineMessage<{ date: Date }>({
@@ -47,35 +48,55 @@ export function InvoiceNumber({ invoice }: InvoiceProps) {
 /** "1–31 Jan 2027" */
 export function InvoicePeriod({ invoice }: InvoiceProps) {
   const intl = useIntl();
-  return intl.formatDateTimeRange(
-    new Date(invoice.periodStart),
-    lastDayOfPeriod(invoice.periodEnd),
-    { dateStyle: "medium" },
+  return (
+    intl
+      .formatDateTimeRange(
+        new Date(invoice.periodStart),
+        lastDayOfPeriod(invoice.periodEnd),
+        { dateStyle: "medium" },
+      )
+      // Between two months some browsers put blanks around the dash.
+      .replace(/\s*–\s*/, "–")
   );
 }
 
 /** The last day to pay, and how far it is or when the money came. */
-export function DueDate({ invoice: { dueAt, paidAt } }: InvoiceProps) {
-  const intl = useIntl();
-  const lastDay = lastMoment(dueAt);
+export function DueDate({ invoice }: InvoiceProps) {
+  const lastDay = lastMoment(invoice.dueAt);
   return (
-    <TwoLines
-      detail={
-        paidAt === null ? (
-          <DaysLeft date={lastDay} />
-        ) : (
-          <FormattedMessage
-            {...paidOnMessage}
-            values={{
-              date: intl.formatDate(paidAt, { day: "numeric", month: "short" }),
-            }}
-          />
-        )
-      }
-    >
+    <TwoLines detail={<DueDetail invoice={invoice} lastDay={lastDay} />}>
       <FormattedDate value={lastDay} dateStyle="medium" />
     </TwoLines>
   );
+}
+
+function DueDetail({
+  invoice: { status, paidAt },
+  lastDay,
+}: InvoiceProps & { lastDay: Date }) {
+  const intl = useIntl();
+  if (paidAt !== null) {
+    // A shop that is not active can pay a year late.
+    const isSameYear = yearInWib(new Date(paidAt)) === yearInWib(lastDay);
+    return (
+      <FormattedMessage
+        {...paidOnMessage}
+        values={{
+          date: intl.formatDate(
+            paidAt,
+            isSameYear
+              ? { day: "numeric", month: "short" }
+              : { dateStyle: "medium" },
+          ),
+        }}
+      />
+    );
+  }
+  return status === "open" ? <DaysLeft date={lastDay} /> : null;
+}
+
+function yearInWib(instant: Date): string {
+  return dateInWib(instant).slice(0, 4);
 }
 
 export type MarkPaid = (invoice: PlatformInvoice) => void;
@@ -91,6 +112,14 @@ export function InvoiceState({ invoice, onMarkPaid }: InvoiceStateProps) {
     return (
       <Badge tone="success">
         <FormattedMessage {...messages.paid} />
+      </Badge>
+    );
+  }
+  // The API can add a status, which is not one to pay.
+  if (invoice.status !== "open") {
+    return (
+      <Badge tone="neutral">
+        <FormattedMessage {...messages.unknown} />
       </Badge>
     );
   }

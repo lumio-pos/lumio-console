@@ -239,7 +239,7 @@ const unclearAnswers = [
   },
   {
     answer: "an error of the server",
-    respond: () => fail(500, "E-100008"),
+    respond: () => fail(500, "E-100001"),
   },
 ];
 
@@ -391,22 +391,28 @@ test("as long as nobody knows whether the payment arrived, it cannot be sent", a
   expect(screen.getByRole("button", { name: /23 Desember/ })).toHaveFocus();
 });
 
-test.each<{ code: ErrorCode; error: string }>([
-  { code: "E-700015", error: "Tanggal tidak boleh setelah hari ini." },
+test.each<{ status: number; code: ErrorCode; error: string }>([
   {
+    status: 400,
+    code: "E-700015",
+    error: "Tanggal tidak boleh setelah hari ini.",
+  },
+  {
+    status: 400,
     code: "E-700016",
     error: "Tanggal ini sebelum tagihan terbit, 17 Des 2026.",
   },
   {
+    status: 409,
     code: "E-700017",
     error: "Periode dari tanggal ini sudah lewat. Cek lagi tanggalnya.",
   },
 ])(
   "a date that is refused with $code can be corrected",
-  async ({ code, error }) => {
+  async ({ status, code, error }) => {
     const { user } = await openDialog();
     await fillIn(user);
-    answerPayment(() => fail(400, code));
+    answerPayment(() => fail(status, code));
 
     await user.click(submit());
 
@@ -558,7 +564,7 @@ test("a shop that stopped selling gets a period from the day of the transfer, bu
   await user.click(dateField());
   await user.click(screen.getByRole("button", { name: "Bulan sebelumnya" }));
   await user.click(screen.getByRole("button", { name: /26 November/ }));
-  expect(period()).toMatch(/^27 Nov\s*–\s*26 Des 2026, bulanan$/);
+  expect(period()).toMatch(/^27 Nov–26 Des 2026, bulanan$/);
 });
 
 test("a payment on the page of a shop also brings its new state", async () => {
