@@ -123,6 +123,38 @@ test("the paid invoices show when the money came and its reference", async () =>
   expect(asked).toMatchObject([{ status: "paid", sort: "-paidAt" }]);
 });
 
+test("a payment in another year than the due date shows its year", async () => {
+  openPage("/invoices?status=all", {
+    invoices: [
+      paidInvoice({ paidAt: "2027-12-31T16:00:00.000Z" }),
+      // Already 1 January 2027 in WIB, where the due date is 31 December.
+      paidInvoice({ id: "1", paidAt: "2026-12-31T17:00:00.000Z" }),
+      paidInvoice({ id: "2" }),
+    ],
+  });
+
+  const rows = await readRows();
+  expect(rows.map((cells) => cells[3])).toEqual([
+    "31 Des 2026Dibayar 31 Des 2027",
+    "31 Des 2026Dibayar 1 Jan 2027",
+    "31 Des 2026Dibayar 23 Des",
+  ]);
+});
+
+test.each(["/invoices?status=all", `/shops/${shop().id}`])(
+  "an invoice with a status that a newer API adds cannot be paid on %s",
+  async (url) => {
+    openPage(url, {
+      invoices: [invoice({ status: "cancelled" as PlatformInvoice["status"] })],
+    });
+
+    const [row] = await readRows();
+    expect(row.at(-1)).toBe("Tidak dikenal");
+    expect(row).toContain("31 Des 2026");
+    expect(screen.queryByRole("button", markPaid)).not.toBeInTheDocument();
+  },
+);
+
 test("another tab keeps the search and starts at its first page", async () => {
   const { asked, user } = openPage("/invoices?search=senja&page=2", {
     invoices: [invoice()],
