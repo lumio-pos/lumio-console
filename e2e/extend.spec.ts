@@ -115,6 +115,7 @@ test("extends a shop with the keyboard alone, and then says why not again", asyn
     page.getByText("Masa tenggang Kopi Senja sampai 3 Jan 2027"),
   ).toBeVisible();
   await expect(dialog).toBeHidden();
+  await expect(page.getByRole("main")).toBeFocused();
   await open.focus();
   await expect(page.getByRole("tooltip")).toHaveText(
     "Sudah pernah diperpanjang. Minta Owner kalau perlu lagi.",
@@ -131,7 +132,8 @@ test("suspends a shop with the keyboard alone, and ends it", async ({
   api.answer("getPlatformSession", ok(owner));
   api.answer("getPlatformTenant", ok(shopDetail()));
   await page.goto(`/shops/${shop().id}`);
-  await page.getByRole("button", { name: /^Aksi untuk/ }).focus();
+  const menu = page.getByRole("button", { name: /^Aksi untuk/ });
+  await menu.focus();
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("menuitem", { name: "Bekukan toko" }),
@@ -153,6 +155,7 @@ test("suspends a shop with the keyboard alone, and ends it", async ({
     "Toko dibekukan sejak hari ini, 12.00",
   );
   await expect(dialog).toBeHidden();
+  await expect(menu).toBeFocused();
   await checkPage();
   await page.getByRole("button", { name: "Aktifkan lagi" }).focus();
   await page.keyboard.press("Enter");
