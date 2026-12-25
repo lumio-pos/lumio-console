@@ -95,11 +95,14 @@ test("the end of a session leads to the sign-in, keeps nothing there, and leads 
 
 test("a session that ended goes on here after a sign-in in another tab", async () => {
   answerSession(() => ok(session()));
-  const { router } = renderApp("/toko/7");
+  const { router, queryClient } = renderApp("/toko/7");
   await screen.findByRole("heading", { name: "Halaman tidak ditemukan" });
   answerSession(() => fail(401, "E-110006"));
   await expect(getPlatformSession()).rejects.toThrow();
   await screen.findByRole("alert");
+  // The sign-in page reads the session as it opens, and the focus does not
+  // start a second read beside that one.
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 
   // A code signs in once, so a second tab could not use the same one.
   answerSession(() => ok(session()));

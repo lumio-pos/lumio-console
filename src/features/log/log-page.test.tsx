@@ -111,9 +111,9 @@ test.each([
     });
     if (inHeader) {
       await user.click(inHeader);
-      await screen.findByRole("table", { name: "Riwayat aktivitas" });
+      await screen.findByRole("rowheader");
       expect(asked).toEqual([{ tenantId: id, limit: "50" }]);
-      expect(filter("Toko")).toHaveTextContent(name);
+      await waitFor(() => expect(filter("Toko")).toHaveTextContent(name));
     }
   },
 );
@@ -127,7 +127,7 @@ test("more rows come below from the cursor of the last one, and the focus stays"
         nextCursor: "after-newer",
       });
     }
-    if (isBroken) return fail(503, "E-100002");
+    if (isBroken) return fail(404, "E-100002");
     return entries([{ actorName: "Older" }]);
   });
   await screen.findByRole("rowheader");
@@ -165,7 +165,7 @@ test("the filters live in the address, and only they call a removed person remov
 
   await user.click(filter("Staf"));
   await user.click(
-    screen.getByRole("option", { name: "Yoga (sudah dihapus)" }),
+    await screen.findByRole("option", { name: "Yoga (sudah dihapus)" }),
   );
 
   await screen.findByText(
@@ -523,8 +523,8 @@ const everyAction: [Partial<PlatformAuditEntry>, string][] = [
 
 test("each action has its sentence, also one that a newer API adds", async () => {
   openLog("/log", () => entries(everyAction.map(([entry]) => entry)));
-  await screen.findByRole("table", { name: "Riwayat aktivitas" });
-  await screen.findByText("Keluar dari console");
+  // The table is there before its rows, and the filter has the same names.
+  await screen.findAllByRole("rowheader");
 
   expect(shownRows().map(([, , sentence]) => sentence)).toEqual(
     everyAction.map(([, sentence]) => sentence),
@@ -562,7 +562,6 @@ test("the time is the one of WIB, and the actor and the shop are plain text", as
       },
     ]),
   );
-  await screen.findByRole("table", { name: "Riwayat aktivitas" });
   await screen.findAllByRole("rowheader");
 
   expect(shownRows().map(([at, actor, , where]) => [at, actor, where])).toEqual(

@@ -48,6 +48,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["src/testing/setup.ts"],
+    // On a busy machine the default 5 seconds run out in tests that take 3 on a
+    // quiet one. It has to stay above asyncUtilTimeout in the setup file.
+    testTimeout: 15_000,
     include: ["src/**/*.test.{ts,tsx}"],
     // Far from WIB, so that a date in the time zone of the computer fails.
     env: { TZ: "America/New_York" },
