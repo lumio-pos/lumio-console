@@ -207,6 +207,23 @@ test("a total that changed meanwhile is shown and needs a second confirmation", 
   ]);
 });
 
+test("the dialog also shows the name on the invoice of a shop that was renamed", async () => {
+  stored = invoice({ buyerName: "Warung Senja" });
+  await openDialog();
+
+  expect(dialog().getByText("Toko").nextElementSibling).toHaveTextContent(
+    /^Kopi SenjaDi tagihan: Warung Senja$/,
+  );
+});
+
+test("the dialog shows one name of a shop that kept it", async () => {
+  await openDialog();
+
+  expect(dialog().getByText("Toko").nextElementSibling).toHaveTextContent(
+    /^Kopi Senja$/,
+  );
+});
+
 test("an invoice that somebody else has marked paid shows that payment", async () => {
   const { user } = await openDialog();
   await pickDate(user, /24 Desember/);

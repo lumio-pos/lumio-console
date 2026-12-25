@@ -1,0 +1,6 @@
+/* In full, because no other page has this name. It can have no place to break. */
+.buyerName {
+  color: var(--lumio-color-text-secondary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

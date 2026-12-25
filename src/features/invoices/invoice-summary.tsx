@@ -6,6 +6,7 @@ import {
 } from "../../components/ui/detail-list/detail-list.tsx";
 import type { PlatformInvoice } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/rupiah.ts";
+import { BuyerName } from "./invoice-cells.tsx";
 import styles from "./invoice-summary.module.css";
 
 const messages = defineMessages({
@@ -33,6 +34,7 @@ export function InvoiceSummary({ invoice, children }: InvoiceSummaryProps) {
       <DetailList>
         <Detail name={intl.formatMessage(messages.shop)}>
           {invoice.tenant.name}
+          <BuyerName invoice={invoice} />
         </Detail>
         {children}
       </DetailList>

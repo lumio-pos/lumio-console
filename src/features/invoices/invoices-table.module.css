@@ -2,6 +2,12 @@
   width: 168px;
 }
 
+/* An old name can take more lines than the row is high. The pixel is the one
+   that every cell of the table has. */
+.shop {
+  padding-block: calc(1px + var(--lumio-space-4)) var(--lumio-space-4);
+}
+
 .shopState {
   width: 168px;
 }
