@@ -48,6 +48,7 @@ export function AuthenticatorKey({
           value={`otpauth://totp/Lumio%20Console:${encodeURIComponent(email)}?secret=${secret}&issuer=Lumio%20Console`}
           size={144}
           marginSize={4}
+          fgColor="var(--lumio-color-text-primary)"
           aria-label={intl.formatMessage(messages.qrCode)}
           className={styles.qrCode}
         />
