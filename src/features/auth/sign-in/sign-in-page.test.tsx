@@ -388,7 +388,7 @@ test("a new account signs in after the set-up, also where somebody else is signe
   void router.navigate({ to: "/sign-in" });
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Akunmu aktif. Masuk dengan kata sandi barumu.",
+    "Akunmu aktif. Tunggu kode berikutnya di aplikasi autentikator, lalu masuk dengan kata sandi barumu.",
   );
   expect(email()).toHaveValue(credentials.email);
   expect(password()).toHaveFocus();
