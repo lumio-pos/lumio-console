@@ -4,6 +4,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { expect, onTestFinished, test, vi } from "vitest";
+import { sessionQuery } from "../features/auth/session.ts";
 import type { PlatformSession } from "../lib/api/generated/model/index.valibot.ts";
 import type { createAppRouter } from "../router.tsx";
 import { apiServer, fail, ok } from "../testing/api-server.ts";
@@ -121,6 +122,22 @@ test("a page closes when the API refuses to read it", async () => {
   renderApp("/invoices");
 
   expect(await screen.findByRole("heading", noAccess)).toBeInTheDocument();
+});
+
+test("a check of the session that failed in the background does not close the console", async () => {
+  const { user, queryClient } = await openUnknownPage();
+  answerSession(() => fail(404, "E-100002"));
+  window.dispatchEvent(new Event("visibilitychange"));
+  await waitFor(() =>
+    expect(queryClient.getQueryState(sessionQuery.queryKey)?.status).toBe(
+      "error",
+    ),
+  );
+
+  await user.click(screen.getByRole("link", { name: "Ke halaman utama" }));
+
+  expect(await findStartPage()).toBeInTheDocument();
+  expect(signOutButton()).toBeInTheDocument();
 });
 
 test("a sign-out with an old token is refused at once, and then the frame says who is signed in", async () => {
