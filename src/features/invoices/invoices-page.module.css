@@ -1,4 +1,11 @@
+/* Gives way before the order of the paid ones needs a second line. */
 .search {
-  width: 320px;
-  max-width: 100%;
+  flex: 1 1 256px;
+  /* Firefox would keep the width of the input. */
+  min-width: 0;
+  max-width: 320px;
+}
+
+.sort {
+  width: 216px;
 }

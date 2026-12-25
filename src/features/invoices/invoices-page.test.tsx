@@ -123,6 +123,31 @@ test("the paid invoices show when the money came and its reference", async () =>
   expect(asked).toMatchObject([{ status: "paid", sort: "-paidAt" }]);
 });
 
+test("the paid invoices can start with the oldest payment, which another tab forgets", async () => {
+  const { asked, user } = openPage("/invoices?status=paid&page=2", {
+    invoices: [paidInvoice()],
+    total: 58,
+    permissions: ["invoices.view"],
+  });
+  await readRows();
+
+  await user.click(screen.getByRole("button", { name: /Urutan tagihan/ }));
+  await user.click(screen.getByRole("option", { name: "Pembayaran terlama" }));
+
+  await waitFor(() =>
+    expect(asked.at(-1)).toMatchObject({ page: "1", sort: "paidAt" }),
+  );
+  expect(
+    screen.getByText("Tagihan semua toko, yang paling dulu dibayar di atas."),
+  ).toBeInTheDocument();
+
+  await user.click(screen.getByRole("link", { name: "Semua" }));
+  await waitFor(() => expect(asked.at(-1)).toMatchObject({ sort: "-dueAt" }));
+  expect(
+    screen.queryByRole("button", { name: /Urutan tagihan/ }),
+  ).not.toBeInTheDocument();
+});
+
 test("a payment in another year than the due date shows its year", async () => {
   openPage("/invoices?status=all", {
     invoices: [
