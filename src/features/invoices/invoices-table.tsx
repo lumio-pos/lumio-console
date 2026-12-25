@@ -14,6 +14,7 @@ import type { PlatformInvoice } from "../../lib/api/generated/model/index.valibo
 import { formatRupiah } from "../../lib/rupiah.ts";
 import { lastMoment } from "../../lib/wib.ts";
 import {
+  BuyerName,
   DueDate,
   InvoiceNumber,
   InvoicePeriod,
@@ -119,7 +120,7 @@ export function InvoicesTable({
             <th scope="row">
               <InvoiceNumber invoice={invoice} />
             </th>
-            <td>
+            <td className={styles.shop}>
               <TwoLines
                 detail={
                   <>
@@ -137,6 +138,7 @@ export function InvoicesTable({
                 >
                   {invoice.tenant.name}
                 </RowLink>
+                <BuyerName invoice={invoice} />
               </TwoLines>
             </td>
             <td>

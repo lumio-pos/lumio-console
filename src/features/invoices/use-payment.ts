@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { defineMessage, useIntl } from "react-intl";
+import { defineMessage, type IntlShape, useIntl } from "react-intl";
 import { useToast } from "../../components/ui/toast/use-toast.ts";
 import {
   useGetPlatformInvoice,
@@ -13,6 +13,7 @@ import type {
   PlatformInvoiceMarkPaid,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError, type ErrorCode } from "../../lib/api/request.ts";
+import { formatPeriod } from "../../lib/period.ts";
 import { dateInWib } from "../../lib/wib.ts";
 import {
   readAgain,
@@ -27,6 +28,14 @@ const goneMessage = defineMessage({
 const paidMessage = defineMessage<{ number: string; shop: string }>({
   id: "invoices.payment.paid",
   defaultMessage: "{number} dari {shop} sudah lunas",
+});
+const paidAndMovedMessage = defineMessage<{
+  number: string;
+  shop: string;
+  period: string;
+}>({
+  id: "invoices.payment.paidAndMoved",
+  defaultMessage: "{number} dari {shop} sudah lunas. Periode menjadi {period}.",
 });
 
 /** The refusals after which the invoice is not the one on the screen. */
@@ -53,6 +62,18 @@ function isRecorded(
     dateInWib(new Date(paidAt)) === paidOn &&
     paymentReference === reference
   );
+}
+
+/** The period after the payment, or null when it is still the one from before. */
+function movedPeriod(
+  intl: IntlShape,
+  before: PlatformInvoice,
+  after: PlatformInvoice,
+): string | null {
+  const period = formatPeriod(intl, after.periodStart, after.periodEnd);
+  return period === formatPeriod(intl, before.periodStart, before.periodEnd)
+    ? null
+    : period;
 }
 
 /**
@@ -83,7 +104,8 @@ export function usePayment(listed: PlatformInvoice, onClose: () => void) {
   const [failure, setFailure] = useState<Error | null>(null);
   // Each can still arrive, even after the invoice was read as open.
   const [lostTries, setLostTries] = useState<Transfer[]>([]);
-  const [seenTotal, setSeenTotal] = useState(listed.total);
+  // As it was before it was last read.
+  const [seen, setSeen] = useState(listed);
   const invoice = data?.result;
 
   async function pay(transfer: Transfer): Promise<Error | null> {
@@ -91,7 +113,7 @@ export function usePayment(listed: PlatformInvoice, onClose: () => void) {
     isSent.current = true;
     setIsPaying(true);
     setFailure(null);
-    setSeenTotal(invoice.total);
+    setSeen(invoice);
     const payment: PlatformInvoiceMarkPaid = {
       ...transfer,
       total: invoice.total,
@@ -102,11 +124,12 @@ export function usePayment(listed: PlatformInvoice, onClose: () => void) {
         data: payment,
       });
       showPaidInvoice(queryClient, result);
+      const names = { number: result.number, shop: result.tenant.name };
+      const period = movedPeriod(intl, invoice, result);
       showToast(
-        intl.formatMessage(paidMessage, {
-          number: result.number,
-          shop: result.tenant.name,
-        }),
+        period === null
+          ? intl.formatMessage(paidMessage, names)
+          : intl.formatMessage(paidAndMovedMessage, { ...names, period }),
       );
       onClose();
       return null;
@@ -168,8 +191,10 @@ export function usePayment(listed: PlatformInvoice, onClose: () => void) {
     isLostTryRecorded:
       invoice !== undefined &&
       lostTries.some((transfer) => isRecorded(transfer, invoice)),
+    /** The new period, when the invoice has another one than before. */
+    movedPeriod: invoice ? movedPeriod(intl, seen, invoice) : null,
     /** The total before the invoice was last read. */
-    seenTotal,
+    seenTotal: seen.total,
     close,
   };
 }

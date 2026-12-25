@@ -13,6 +13,7 @@ import { TwoLines } from "../../components/ui/table/two-lines.tsx";
 import type { PlatformInvoice } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatPeriod } from "../../lib/period.ts";
 import { dateInWib, lastMoment } from "../../lib/wib.ts";
+import styles from "./invoice-cells.module.css";
 
 const messages = defineMessages({
   open: { id: "invoices.state.open", defaultMessage: "Belum dibayar" },
@@ -27,6 +28,10 @@ const issuedMessage = defineMessage<{ date: Date }>({
 const paidOnMessage = defineMessage<{ date: string }>({
   id: "invoices.paidOn",
   defaultMessage: "Dibayar {date}",
+});
+const buyerNameMessage = defineMessage<{ name: string }>({
+  id: "invoices.buyerName",
+  defaultMessage: "Di tagihan: {name}",
 });
 
 type InvoiceProps = { invoice: PlatformInvoice };
@@ -43,6 +48,16 @@ export function InvoiceNumber({ invoice }: InvoiceProps) {
     >
       {invoice.number}
     </TwoLines>
+  );
+}
+
+/** The name of a shop on its invoice, when the shop has another one by now. */
+export function BuyerName({ invoice: { buyerName, tenant } }: InvoiceProps) {
+  if (buyerName === tenant.name) return null;
+  return (
+    <div className={`lumio-text-caption ${styles.buyerName}`}>
+      <FormattedMessage {...buyerNameMessage} values={{ name: buyerName }} />
+    </div>
   );
 }
 

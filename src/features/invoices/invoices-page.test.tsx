@@ -70,6 +70,7 @@ test("the open invoices come first, the earliest due date on top", async () => {
         id: crypto.randomUUID(),
         number: "INV-100089",
         tenant: stopped,
+        buyerName: stopped.name,
         billingInterval: "yearly",
         // From 01:00 on 27 November in WIB, the hour of the sign-up.
         periodStart: "2026-11-26T18:00:00.000Z",
@@ -103,6 +104,17 @@ test("the open invoices come first, the earliest due date on top", async () => {
   expect(asked).toEqual([
     { status: "open", search: "", page: "1", pageSize: "50", sort: "dueAt" },
   ]);
+});
+
+test("a shop that was renamed also shows the name on its invoice", async () => {
+  openPage("/invoices", {
+    invoices: [invoice({ buyerName: "Warung Senja" })],
+  });
+
+  const [row] = await readRows();
+  expect(row?.[1]).toBe(
+    "Kopi SenjaDi tagihan: Warung SenjaBulanan · 1–31 Jan 2027",
+  );
 });
 
 test("the paid invoices show when the money came and its reference", async () => {

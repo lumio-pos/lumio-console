@@ -68,6 +68,11 @@ const messages = defineMessages({
   close: { id: "invoices.dialog.close", defaultMessage: "Tutup" },
   readAgain: { id: "invoices.dialog.readAgain", defaultMessage: "Cek lagi" },
 });
+const paidAfterAllAndMovedMessage = defineMessage<{ period: string }>({
+  id: "invoices.dialog.paidAfterAllAndMoved",
+  defaultMessage:
+    "Jawaban server tadi tidak sampai, tapi pembayarannya sudah tercatat. Periode menjadi {period}.",
+});
 type NumberValues = { number: string };
 const titleMessage = defineMessage<NumberValues>({
   id: "invoices.dialog.title",
@@ -135,14 +140,17 @@ export function MarkPaidDialog({
   }
 
   if (invoice?.status === "paid") {
+    const { isLostTryRecorded, movedPeriod: period } = payment;
     return (
       <Dialog
         title={intl.formatMessage(paidTitleMessage, number)}
-        description={intl.formatMessage(
-          payment.isLostTryRecorded
-            ? messages.paidAfterAll
-            : messages.paidBefore,
-        )}
+        description={
+          !isLostTryRecorded
+            ? intl.formatMessage(messages.paidBefore)
+            : period === null
+              ? intl.formatMessage(messages.paidAfterAll)
+              : intl.formatMessage(paidAfterAllAndMovedMessage, { period })
+        }
         onClose={close}
       >
         <InvoiceSummary invoice={invoice}>

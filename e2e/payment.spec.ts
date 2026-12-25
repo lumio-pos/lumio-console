@@ -162,6 +162,38 @@ test("the list fits in a window 1280 wide with a long name and a late payment", 
   );
 });
 
+test("an old name of 100 characters shows in full and widens nothing", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  const renamed = invoice({ buyerName: "W".repeat(100) });
+  api.answer("listPlatformInvoices", ok([renamed]));
+  api.answer("getPlatformInvoice", ok(renamed));
+  // Without the 16 that a scrollbar takes on Windows.
+  await page.setViewportSize({ width: 1264, height: 700 });
+  await page.goto("/invoices");
+  const oldName = page.getByText(`Di tagihan: ${renamed.buyerName}`);
+  await expect(oldName).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await oldName.evaluate(cutOff), "pixels in the list").toBe(0);
+  const table = page
+    .getByRole("region")
+    .filter({ has: page.getByRole("table") });
+  expect(await table.evaluate(hiddenWidth), "pixels of the table").toBe(0);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByRole("button", { name: /^Tandai lunas/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(renamed.buyerName)).toBeVisible();
+  expect(await dialog.evaluate(hiddenWidth), "pixels of the dialog").toBe(0);
+  await checkPage();
+});
+
+function hiddenWidth({ scrollWidth, clientWidth }: Element): number {
+  return scrollWidth - clientWidth;
+}
+
 /** How much of a text the line in its cell hides. */
 function cutOff(text: Element): number {
   const line = text.closest("div")!;
