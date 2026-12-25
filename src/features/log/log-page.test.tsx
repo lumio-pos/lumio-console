@@ -245,7 +245,7 @@ test("the names for the filters can be read again after a failure", async () => 
   let isBroken = true;
   const { user } = openLog("/log", () => entries([{}]));
   const answer = (result: PlatformAuditActor[]) =>
-    isBroken ? fail(400, "E-100011") : ok(result);
+    isBroken ? fail(400, "E-100008") : ok(result);
   apiServer.use(
     http.get("/api/platform/audit-actors", () =>
       answer([
@@ -292,6 +292,38 @@ test("an answer from before is not shown as the log of now", async () => {
   expect(await screen.findByRole("rowheader")).toBeInTheDocument();
 });
 
+test("a failure to add rows stays beside its button while the log is read again", async () => {
+  onTestFinished(() => focusManager.setFocused(undefined));
+  const newest = () =>
+    entries([{ actorName: "Newer" }], { hasMore: true, nextCursor: "older" });
+  const later = heldAnswer();
+  let reread: Response | Promise<Response> = newest();
+  const { user } = openLog("/log", ({ cursor }) =>
+    cursor ? fail(404, "E-100002") : reread,
+  );
+  await screen.findByRole("rowheader");
+  await user.click(loadMore());
+  await screen.findByRole("alert");
+
+  reread = later.promise;
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+
+  await screen.findByRole("img", { name: "Memuat" });
+  expect(screen.getByText("Muat lebih banyak")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Coba lagi" }),
+  ).not.toBeInTheDocument();
+
+  later.resolve(newest());
+  await waitFor(() =>
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+  );
+  expect(loadMore()).toBeInTheDocument();
+});
+
 test("older rows are added only below a first page that is up to date", async () => {
   onTestFinished(() => focusManager.setFocused(undefined));
   const comeBack = () => {
@@ -325,6 +357,10 @@ test("older rows are added only below a first page that is up to date", async ()
 const staff = { name: "Dimas", email: "dimas@example.com" };
 const everyAction: [Partial<PlatformAuditEntry>, string][] = [
   [
+    { action: "staff.sign_in", details: { factor: "totp" } },
+    "Masuk ke consoleKode autentikator",
+  ],
+  [
     {
       action: "staff.sign_in",
       details: { factor: "recovery_code", clientAddress: "192.0.2.7" },
@@ -337,6 +373,14 @@ const everyAction: [Partial<PlatformAuditEntry>, string][] = [
       details: { factor: "both", clientAddress: "192.0.2.7" },
     },
     "Gagal masukKata sandi dan kode salah · 192.0.2.7",
+  ],
+  [
+    { action: "staff.sign_in_failed", details: { factor: "password" } },
+    "Gagal masukKata sandi salah",
+  ],
+  [
+    { action: "staff.sign_in_failed", details: { factor: "code" } },
+    "Gagal masukKode salah",
   ],
   [{ action: "staff.sign_out" }, "Keluar dari console"],
   [
@@ -362,12 +406,23 @@ const everyAction: [Partial<PlatformAuditEntry>, string][] = [
     {
       action: "staff.update",
       details: {
-        name: "Raka N",
+        name: "Raka",
         before: { name: "Raka" },
         after: { name: "Raka N" },
       },
     },
-    "Mengubah nama Raka NNama dari Raka jadi Raka N",
+    "Mengubah nama RakaNama dari Raka jadi Raka N",
+  ],
+  [
+    {
+      action: "staff.update",
+      details: {
+        name: "Raka",
+        before: { name: "Raka", roleName: "Keuangan" },
+        after: { name: "Raka N", roleName: "Auditor" },
+      },
+    },
+    "Mengubah peran RakaDari Keuangan jadi Auditor · Nama dari Raka jadi Raka N",
   ],
   [
     { action: "staff.delete", details: { ...staff, roleName: "Dukungan" } },
@@ -404,6 +459,28 @@ const everyAction: [Partial<PlatformAuditEntry>, string][] = [
   ],
   [
     {
+      action: "role.update",
+      details: {
+        name: "Auditor",
+        before: { name: "Auditor" },
+        after: { name: "Pemeriksa" },
+      },
+    },
+    "Mengubah nama peran AuditorNama dari Auditor jadi Pemeriksa",
+  ],
+  [
+    {
+      action: "role.update",
+      details: {
+        name: "Auditor",
+        before: { name: "Auditor", permissions: ["invoices.view"] },
+        after: { name: "Pemeriksa", permissions: [] },
+      },
+    },
+    "Mengubah izin peran AuditorDicabut: melihat tagihan · Nama dari Auditor jadi Pemeriksa",
+  ],
+  [
+    {
       action: "role.delete",
       details: { name: "Sementara", permissions: [] },
     },
@@ -420,6 +497,14 @@ const everyAction: [Partial<PlatformAuditEntry>, string][] = [
       },
     },
     "Menandai INV-100105 lunasRp\u00a0199.000 · diterima 24 Des 2026 · TRF 2412",
+  ],
+  [
+    {
+      action: "invoice.mark_paid",
+      invoiceNumber: "INV-100106",
+      details: { total: 199000, paidOn: "2026-12-24", reference: null },
+    },
+    "Menandai INV-100106 lunasRp\u00a0199.000 · diterima 24 Des 2026",
   ],
   // From before the console.
   [

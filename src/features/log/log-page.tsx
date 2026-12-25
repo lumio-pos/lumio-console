@@ -4,6 +4,7 @@ import {
   useInfiniteQuery,
 } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
+import { useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -122,7 +123,15 @@ export function LogPage({ isOwner }: { isOwner: boolean }) {
     // empty answer from then, would pass for the log of now.
     gcTime: 0,
   });
-  const nextPageError = entries.isFetchNextPageError ? entries.error : null;
+  // When the focus of the window reads the log again, the query keeps the error
+  // but forgets that it came from the next page.
+  const [lastNextPageError, setLastNextPageError] = useState<ApiError | null>(
+    null,
+  );
+  const nextPageError =
+    entries.isFetchNextPageError || entries.error === lastNextPageError
+      ? entries.error
+      : null;
   const actors = useListPlatformAuditActors({ pageSize: FILTER_SIZE });
   const shopList = useListPlatformTenants({
     pageSize: FILTER_SIZE,
@@ -164,6 +173,11 @@ export function LogPage({ isOwner }: { isOwner: boolean }) {
       tenantId: undefined,
       action: undefined,
     });
+  }
+
+  async function loadMore() {
+    const { isFetchNextPageError, error } = await entries.fetchNextPage();
+    if (isFetchNextPageError) setLastNextPageError(error);
   }
 
   const listsError = actors.error ?? shopList.error;
@@ -245,12 +259,12 @@ export function LogPage({ isOwner }: { isOwner: boolean }) {
                   // would hide that the newest entries are missing.
                   entries.hasNextPage &&
                   !entries.isPlaceholderData &&
-                  !entries.isRefetchError
+                  (!entries.isRefetchError || nextPageError)
                     ? {
                         // A press would cancel the read of the newest entries.
                         isPending: entries.isFetching,
                         error: nextPageError,
-                        onPress: () => void entries.fetchNextPage(),
+                        onPress: () => void loadMore(),
                       }
                     : undefined
                 }
