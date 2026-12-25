@@ -178,6 +178,34 @@ test("a lost answer and a double click invite a person once", async () => {
   expect(others).toEqual([first]);
 });
 
+test.each([
+  {
+    what: "without the marks that nobody sees",
+    pasted: "\u202a\u200bfitri@example.com\u202c",
+    email: "fitri@example.com",
+  },
+  {
+    what: "with a tab inside it, so that the API refuses it",
+    pasted: "Fitri\tfitri@example.com",
+    email: "Fitri\tfitri@example.com",
+  },
+])("a pasted email is sent $what", async ({ pasted, email }) => {
+  answerChange("POST /staff", () => ok(fitri));
+  const { user } = await openStaff();
+  await fillInFitri(user);
+  const field = dialog().getByRole("textbox", { name: "Email" });
+  await user.clear(field);
+  await user.click(field);
+  await user.paste(pasted);
+  await user.click(sendInvitation());
+
+  await screen.findByText(/^Fitri Handayani sudah diundang\./);
+  expect(sent).toHaveBeenCalledWith(
+    "POST /staff",
+    expect.objectContaining({ email }),
+  );
+});
+
 test("an invitation that was saved is not sent again with another name", async () => {
   const { user } = await openStaff();
   await fillInFitri(user);

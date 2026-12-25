@@ -90,7 +90,10 @@ function staffSchema(intl: IntlShape) {
     }),
     email: v.pipe(
       v.string(),
-      v.trim(),
+      // An address out of a chat or a document can bring marks that nobody
+      // sees, which the API refuses. A tab stays: without it two cells of a
+      // spreadsheet would become one address of somebody else.
+      v.transform((text) => text.replaceAll(/\p{Cf}/gu, "").trim()),
       v.nonEmpty(intl.formatMessage(messages.emailEmpty)),
     ),
     roleId: v.pipe(
