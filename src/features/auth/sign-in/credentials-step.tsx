@@ -48,7 +48,9 @@ const noticeMessages = defineMessages({
   },
   "account-ready": {
     id: "auth.signIn.notice.accountReady",
-    defaultMessage: "Akunmu aktif. Masuk dengan kata sandi barumu.",
+    // The code of the set-up counts as used, so the API refuses it here.
+    defaultMessage:
+      "Akunmu aktif. Tunggu kode berikutnya di aplikasi autentikator, lalu masuk dengan kata sandi barumu.",
   },
 });
 

@@ -2,7 +2,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -33,6 +33,13 @@ const messages = defineMessages({
   refused: {
     id: "auth.signIn.refused",
     defaultMessage: "Email, kata sandi, atau kode salah",
+  },
+  // The API locks an account for this long after five failures and does not say
+  // so. The text stands after every refusal, so that it gives no lock away.
+  stillRefused: {
+    id: "auth.signIn.stillRefused",
+    defaultMessage:
+      "Masih gagal? Cek email dan kata sandi, atau tunggu 15 menit, lalu coba lagi.",
   },
   back: {
     id: "auth.signIn.back",
@@ -188,6 +195,13 @@ export function CodeStep({
     return () => window.removeEventListener("mousedown", keepFocus, options);
   }, [isRecoveryCode]);
 
+  // On a small screen the banner pushes the field, which has the focus already,
+  // out of sight. Before the banner scrolls to itself, so that the banner wins
+  // where the two do not fit.
+  useLayoutEffect(() => {
+    if (failure) codeRef.current?.scrollIntoView({ block: "nearest" });
+  }, [failure]);
+
   // Not a wait, which goes on whatever the person changes.
   function forgetFailure() {
     if (!isWaiting) onFailure(null);
@@ -229,7 +243,8 @@ export function CodeStep({
               tone="error"
               title={intl.formatMessage(messages.refused)}
             >
-              <FormattedMessage {...shown.tryAgain} />
+              <FormattedMessage {...shown.tryAgain} />{" "}
+              <FormattedMessage {...messages.stillRefused} />
             </StatusBanner>
           ) : (
             <FailureBanner error={failure} />

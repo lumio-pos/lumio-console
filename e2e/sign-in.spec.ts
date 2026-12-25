@@ -143,6 +143,14 @@ test("shows every message of both pages on a small screen", async ({
   await expect(appCodeField(page)).toBeInViewport({ ratio: 1 });
   await checkPage();
 
+  // A window zoomed to 400 %, too short for both. What went wrong comes first.
+  await page.setViewportSize({ width: 320, height: 180 });
+  await appCodeField(page).fill("482913");
+  await page.keyboard.press("Enter");
+  await expect(appCodeField(page)).toHaveValue("");
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 320, height: 480 });
+
   api.answer(
     "createPlatformSession",
     fail(429, "E-100007", { retryAfterSeconds: 480 }),

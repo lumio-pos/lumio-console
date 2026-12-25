@@ -223,6 +223,38 @@ test("a refusal asks for a new code, and the email stays for whoever goes back",
   });
 });
 
+test.each([
+  {
+    kind: "app code",
+    open: () => Promise.resolve(),
+    code: "482913",
+    text: "Coba lagi dengan kode terbaru. Masih gagal? Cek email dan kata sandi, atau tunggu 15 menit, lalu coba lagi.",
+  },
+  {
+    kind: "recovery code",
+    open: (user: User) => user.click(button("Pakai kode pemulihan")),
+    code: "7hj2k-m4pqr",
+    text: "Cek lagi, atau pakai kode lain. Masih gagal? Cek email dan kata sandi, atau tunggu 15 menit, lalu coba lagi.",
+  },
+])(
+  "every refusal of the $kind says the same, so that none gives a lock away",
+  async ({ open, code, text }) => {
+    const { user } = await openCodePage();
+    await open(user);
+
+    // The API locks the account after the fifth.
+    for (let count = 1; count <= 6; count += 1) {
+      await enter(user, code);
+      await waitFor(() => expect(sent).toHaveBeenCalledTimes(count));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      await answer(fail(401, "E-700001"));
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        `Email, kata sandi, atau kode salah${text}`,
+      );
+    }
+  },
+);
+
 test("too many tries block the button until the wait is over, whatever the person changes", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   onTestFinished(() => void vi.useRealTimers());
@@ -287,7 +319,9 @@ test.each([
     await user.click(submit());
     await answer(response());
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(text);
+    expect(alert).not.toHaveTextContent("15 menit");
     expect(appCode()).toHaveValue("");
     expect(appCode()).toHaveFocus();
     expect(submit()).toBeEnabled();
@@ -388,7 +422,7 @@ test("a new account signs in after the set-up, also where somebody else is signe
   void router.navigate({ to: "/sign-in" });
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Akunmu aktif. Masuk dengan kata sandi barumu.",
+    "Akunmu aktif. Tunggu kode berikutnya di aplikasi autentikator, lalu masuk dengan kata sandi barumu.",
   );
   expect(email()).toHaveValue(credentials.email);
   expect(password()).toHaveFocus();
