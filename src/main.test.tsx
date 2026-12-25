@@ -2,6 +2,10 @@ import { http } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { apiServer, fail } from "./testing/api-server.ts";
 import { findSignInPage } from "./testing/signed-in.ts";
+// Loading what main.tsx needs takes many seconds on a busy machine. Here it does
+// not count towards the time limit of the test.
+import "./providers.tsx";
+import "./router.tsx";
 
 test("a page that the browser kept is hidden and loads again on Back", async () => {
   apiServer.use(
@@ -29,5 +33,4 @@ test("a page that the browser kept is hidden and loads again on Back", async () 
   );
   expect(reload).toHaveBeenCalledOnce();
   expect(document.body).not.toBeVisible();
-  // The import loads the whole app, which takes seconds on a busy machine.
-}, 20_000);
+});
