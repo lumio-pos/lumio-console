@@ -16,7 +16,7 @@ export const SearchText = v.optional(
 );
 
 export const PageNumber = v.optional(
-  v.fallback(v.pipe(v.number(), v.integer(), v.minValue(1)), 1),
+  v.fallback(v.pipe(v.number(), v.safeInteger(), v.minValue(1)), 1),
   1,
 );
 

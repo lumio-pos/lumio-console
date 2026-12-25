@@ -3,6 +3,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--lumio-space-12);
+  min-height: var(--lumio-control-40);
 }
 
 .count {

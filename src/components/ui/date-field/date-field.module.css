@@ -23,6 +23,12 @@
   border: 2px solid var(--lumio-color-border-focus);
 }
 
+/* Next to a red border of the same width, another colour alone is too faint. */
+[data-invalid] > .button:is(:focus, [aria-expanded="true"]) {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: var(--lumio-space-2);
+}
+
 .button:disabled > :last-child {
   border-color: var(--lumio-color-border-default);
 }

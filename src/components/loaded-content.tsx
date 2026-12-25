@@ -3,7 +3,7 @@ import { type ReactNode, useRef } from "react";
 import { defineMessages, FormattedMessage } from "react-intl";
 import statusError from "../assets/status-error.svg";
 import type { ApiError } from "../lib/api/request.ts";
-import { FailureBanner } from "./failure-banner.tsx";
+import { FailureBanner, useFailure } from "./failure-banner.tsx";
 import { StateCard } from "./layout/state-card.tsx";
 import styles from "./loaded-content.module.css";
 import { Button } from "./ui/button/button.tsx";
@@ -38,6 +38,7 @@ export function LoadedContent<Data>({
   children,
 }: LoadedContentProps<Data>) {
   const contentRef = useRef<HTMLDivElement>(null);
+  const failure = useFailure(error);
 
   function retry() {
     // The pressed button goes away with the failure.
@@ -61,7 +62,11 @@ export function LoadedContent<Data>({
             </Button>
           }
         >
-          <FormattedMessage {...messages.failed} />
+          {error.status === null || failure === null ? (
+            <FormattedMessage {...messages.failed} />
+          ) : (
+            failure.text
+          )}
         </StateCard>
       </div>
     );

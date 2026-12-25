@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { defineMessages, FormattedMessage } from "react-intl";
 import { ApiError } from "../lib/api/request.ts";
 import { useWaitMinutes } from "../lib/use-wait-minutes.ts";
@@ -37,25 +38,32 @@ const rateLimitMessages = defineMessages<{
 
 /** Says what to do after a request that failed for a reason any page can meet. */
 export function FailureBanner({ error }: { error: Error | null }) {
+  const failure = useFailure(error);
+  return (
+    failure && <StatusBanner tone={failure.tone}>{failure.text}</StatusBanner>
+  );
+}
+
+type Failure = { tone: "warning" | "error"; text: ReactNode };
+
+/** The words of the banner. Null without an error, and once a wait is over. */
+export function useFailure(error: Error | null): Failure | null {
   const waitMinutes = useWaitMinutes(error);
 
   if (error === null || waitMinutes === 0) return null;
   if (waitMinutes !== null) {
-    return (
-      <StatusBanner tone="warning">
+    return {
+      tone: "warning",
+      text: (
         <FormattedMessage
           {...rateLimitMessages.tooManyAttempts}
           values={{ minutes: waitMinutes }}
         />
-      </StatusBanner>
-    );
+      ),
+    };
   }
   const { tone, message } = describeFailure(error);
-  return (
-    <StatusBanner tone={tone}>
-      <FormattedMessage {...message} />
-    </StatusBanner>
-  );
+  return { tone, text: <FormattedMessage {...message} /> };
 }
 
 function describeFailure(error: Error) {
