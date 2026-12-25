@@ -475,19 +475,19 @@ test.each([
     action: "Ubah staf",
     change: `PATCH ${own}`,
     button: "Simpan perubahan",
-    next: "Jadikan staf lain Owner dulu, baru ganti peranmu.",
+    next: "Jadikan staf aktif lain Owner dulu, baru ganti peranmu.",
   },
   {
     action: "Kirim link baru",
     change: `POST ${own}/setup-link`,
     button: "Kirim link",
-    next: "Jadikan staf lain Owner dulu, baru kirim link baru.",
+    next: "Jadikan staf aktif lain Owner dulu, baru kirim link baru.",
   },
   {
     action: "Hapus staf",
     change: `DELETE ${own}`,
     button: "Hapus staf",
-    next: "Jadikan staf lain Owner dulu, baru hapus akunmu.",
+    next: "Jadikan staf aktif lain Owner dulu, baru hapus akunmu.",
   },
 ] as const)(
   "the last Owner reads why this is refused: $action",

@@ -15,15 +15,15 @@ const lastOwnerMessage = defineMessage({
 const nextMessages = defineMessages({
   changeRole: {
     id: "staff.failure.lastOwner.changeRole",
-    defaultMessage: "Jadikan staf lain Owner dulu, baru ganti peranmu.",
+    defaultMessage: "Jadikan staf aktif lain Owner dulu, baru ganti peranmu.",
   },
   sendLink: {
     id: "staff.failure.lastOwner.sendLink",
-    defaultMessage: "Jadikan staf lain Owner dulu, baru kirim link baru.",
+    defaultMessage: "Jadikan staf aktif lain Owner dulu, baru kirim link baru.",
   },
   remove: {
     id: "staff.failure.lastOwner.remove",
-    defaultMessage: "Jadikan staf lain Owner dulu, baru hapus akunmu.",
+    defaultMessage: "Jadikan staf aktif lain Owner dulu, baru hapus akunmu.",
   },
 });
 
@@ -36,6 +36,7 @@ type StaffFailureProps = {
 /** Why a change of a person failed. */
 export function StaffFailure({ error, action }: StaffFailureProps) {
   const intl = useIntl();
+  // An invited Owner does not count, so the text asks for an active one.
   // Whoever reads this is an active Owner, so the last one can be nobody else.
   if (error instanceof ApiError && error.hasCode("E-700005")) {
     return (
