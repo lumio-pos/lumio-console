@@ -9,6 +9,8 @@ export type SignInNotice =
 
 // In memory only: the email must not reach the URL, the history or web storage.
 const notices = new WeakMap<QueryClient, SignInNotice>();
+// Beside the notices, because a sign-out that failed leaves none.
+const idleEnds = new WeakSet<QueryClient>();
 
 /** Leaves a notice for the next visit of the sign-in page. */
 export function leaveSignInNotice(
@@ -18,15 +20,27 @@ export function leaveSignInNotice(
   notices.set(queryClient, notice);
 }
 
-/** The notice of this visit. The next visit starts without it. */
-export function useSignInNotice(): SignInNotice | undefined {
+/** Says that the next visit of the sign-in page may start with nobody there. */
+export function leaveIdleEnd(queryClient: QueryClient): void {
+  idleEnds.add(queryClient);
+}
+
+/** What was left for this visit. The next visit starts without it. */
+export function useSignInArrival(): {
+  notice: SignInNotice | undefined;
+  isAfterIdleEnd: boolean;
+} {
   const queryClient = useQueryClient();
-  const [notice] = useState(() => notices.get(queryClient));
+  const [arrival] = useState(() => ({
+    notice: notices.get(queryClient),
+    isAfterIdleEnd: idleEnds.has(queryClient),
+  }));
 
   // Not while rendering, because React may render a page twice before it shows.
   useEffect(() => {
     notices.delete(queryClient);
+    idleEnds.delete(queryClient);
   }, [queryClient]);
 
-  return notice;
+  return arrival;
 }
