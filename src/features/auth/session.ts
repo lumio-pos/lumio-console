@@ -59,6 +59,9 @@ export async function requireSession(
     if (isError(error, "E-110006")) {
       redirect({ to: "/sign-in", state: { returnTo: href }, throw: true });
     }
+    // A check in the background failed before this one. The API still refuses
+    // what the session no longer allows, and the page says what is wrong.
+    if (queryClient.getQueryData(sessionQuery.queryKey)) return;
     throw error;
   }
 }
