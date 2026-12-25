@@ -1,4 +1,5 @@
 import { CaretDownIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import {
   Button,
   Select as AriaSelect,
@@ -13,6 +14,8 @@ type SelectProps<Value extends string> = {
   options: SelectOption<Value>[];
   value: Value;
   onChange: (value: Value) => void;
+  /** Stands before the value. */
+  icon?: ReactNode;
 };
 
 /** One choice out of a few, such as the order of a list. */
@@ -21,6 +24,7 @@ export function Select<Value extends string>({
   options,
   value,
   onChange,
+  icon,
 }: SelectProps<Value>) {
   return (
     <AriaSelect
@@ -32,6 +36,11 @@ export function Select<Value extends string>({
       }}
     >
       <Button className={`lumio-text-body-l ${styles.button}`}>
+        {icon && (
+          <span aria-hidden className={styles.leading}>
+            {icon}
+          </span>
+        )}
         <SelectValue className={styles.value} />
         <CaretDownIcon aria-hidden className={styles.icon} />
       </Button>

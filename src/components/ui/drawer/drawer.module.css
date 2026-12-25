@@ -1,0 +1,84 @@
+.overlay {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background-color: var(--lumio-color-overlay-scrim);
+}
+
+.panel {
+  width: 480px;
+  max-width: 100%;
+  background-color: var(--lumio-color-bg-surface);
+  box-shadow: var(--lumio-elevation-overlay);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  outline: none;
+  /* A name can have no place to break. */
+  overflow-wrap: anywhere;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-16);
+  /* Figma draws the border inside the padding. */
+  padding: var(--lumio-space-24) var(--lumio-space-16)
+    calc(var(--lumio-space-16) - 1px) var(--lumio-space-24);
+  border-bottom: 1px solid var(--lumio-color-border-default);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+}
+
+.title,
+.description {
+  margin: 0;
+}
+
+.description {
+  color: var(--lumio-color-text-secondary);
+}
+
+.close > button {
+  min-width: var(--lumio-control-48);
+}
+
+.close svg {
+  width: var(--lumio-icon-24);
+  height: var(--lumio-icon-24);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--lumio-space-24);
+  min-height: 0;
+  padding: var(--lumio-space-24);
+  overflow-y: auto;
+}
+
+/* Inside, because the edges of the window would cut it off. */
+.body:focus-visible {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: calc(-1 * var(--lumio-space-2));
+}
+
+/* Windows takes the scrim and the shadow away. */
+@media (forced-colors: active) {
+  .panel {
+    border-left: 1px solid;
+  }
+}
