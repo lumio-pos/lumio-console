@@ -39,7 +39,12 @@ export function LoadMore({
   return (
     <div ref={ref} className={styles.more}>
       <FailureBanner error={error} />
-      <Button variant="secondary" isPending={isPending} onPress={onPress}>
+      <Button
+        size="small"
+        variant="secondary"
+        isPending={isPending}
+        onPress={onPress}
+      >
         <FormattedMessage {...loadMoreMessage} />
       </Button>
     </div>
