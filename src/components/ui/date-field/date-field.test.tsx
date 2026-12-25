@@ -56,3 +56,19 @@ test("the day that is picked is the day that is shown and sent", async () => {
   expect(field).toHaveAccessibleName("Tanggal transfer 24 Des 2026");
   expect(field).toHaveFocus();
 });
+
+test.each(["{Enter}", "[Space]"])(
+  "%s on a day gives the field the focus before the next frame",
+  async (key) => {
+    const field = renderForm();
+    await userEvent.click(field);
+    // The dialog around a field can take a focus that is lost for one frame.
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame"] });
+    onTestFinished(() => void vi.useRealTimers());
+    await userEvent.keyboard(key);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(field).toHaveFocus();
+    expect(field).not.toHaveAccessibleName("Tanggal transfer Pilih tanggal");
+  },
+);

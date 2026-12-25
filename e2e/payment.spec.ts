@@ -28,17 +28,19 @@ test("marks an invoice paid with the keyboard alone, after a date that was refus
   await expect(date).toBeFocused();
   await checkPage();
 
-  // The calendar opens on today. A week up and a day back is 16 December.
+  // The calendar opens on today. Three weeks up and three days back is
+  // 30 November.
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("button", { name: "Hari ini, Kamis, 24 Desember 2026" }),
   ).toBeFocused();
   await checkPage();
-  await page.keyboard.press("ArrowUp");
-  await page.keyboard.press("ArrowLeft");
+  for (const key of ["ArrowUp", "ArrowLeft"]) {
+    for (let press = 0; press < 3; press++) await page.keyboard.press(key);
+  }
   await page.keyboard.press("Enter");
   await expect(date).toBeFocused();
-  await expect(date).toHaveText("16 Des 2026");
+  await expect(date).toHaveText("30 Nov 2026");
 
   await page.keyboard.press(tab);
   await page.keyboard.type("BCA 2312 0450");
@@ -51,10 +53,12 @@ test("marks an invoice paid with the keyboard alone, after a date that was refus
   await checkPage();
 
   await page.keyboard.press("Enter");
-  await page.keyboard.press("ArrowDown");
+  for (let press = 0; press < 3; press++) {
+    await page.keyboard.press("ArrowDown");
+  }
   await page.keyboard.press("Enter");
   await expect(date).toBeFocused();
-  await expect(date).toHaveText("23 Des 2026");
+  await expect(date).toHaveText("21 Des 2026");
   api.answer("markPlatformInvoicePaid", [ok(paidInvoice())]);
   api.answer("listPlatformInvoices", ok([]));
   await page.keyboard.press(tab);
