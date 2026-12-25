@@ -15,7 +15,7 @@ import type {
   PlatformTenantSuspend,
 } from "../src/lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../src/lib/api/request.ts";
-import { addDays, addMonths, daysBetween, todayInWib } from "../src/lib/wib.ts";
+import { addDays, addMonths, dateInWib, daysBetween } from "../src/lib/wib.ts";
 
 type Shop = Omit<PlatformTenantDetail, "id"> & { id: string };
 
@@ -34,7 +34,7 @@ export const draftShops = {
   newTrial: id("0005"),
 };
 
-function ok(result: unknown, init: ResponseInit = {}) {
+export function ok(result: unknown, init: ResponseInit = {}) {
   const meta = Array.isArray(result)
     ? { total: result.length, hasMore: false }
     : {};
@@ -44,7 +44,7 @@ function ok(result: unknown, init: ResponseInit = {}) {
   );
 }
 
-function fail(status: number, code: ErrorCode, field = "_root") {
+export function fail(status: number, code: ErrorCode, field = "_root") {
   const message = "The request failed.";
   return HttpResponse.json(
     {
@@ -60,12 +60,18 @@ function fail(status: number, code: ErrorCode, field = "_root") {
 
 type Draft = {
   /** Who is signed in without a cookie, for tests. */
-  signedInAs?: "Maya Kartika" | "Bagas Prakoso";
+  signedInAs?: "Maya Kartika" | "Bagas Prakoso" | "Intan Permata";
+  /** Another clock, for a browser test that fixes the time of its page. */
+  now?: () => Date;
 };
 
-/** The example data and the operations on it. Each call starts afresh. */
-export function createHandlers({ signedInAs }: Draft = {}) {
-  const shift = daysBetween(DRAWN_ON, todayInWib());
+/**
+ * The example data and the operations on it. Each call starts afresh. Another
+ * draft adds its shops, people and permissions to the lists, so that both show
+ * the same ones.
+ */
+export function createExample({ signedInAs, now = () => new Date() }: Draft) {
+  const shift = daysBetween(DRAWN_ON, dateInWib(now()));
   /** A time in WIB as the design has it. */
   const at = (time: string) =>
     addDays(new Date(`${time}:00+07:00`), shift).toISOString();
@@ -304,8 +310,8 @@ export function createHandlers({ signedInAs }: Draft = {}) {
       permissions:
         roles.find(({ id: roleId }) => roleId === role.id)?.permissions ?? [],
       csrfToken: "d".repeat(64),
-      idleExpiresAt: addDays(new Date(), 1).toISOString(),
-      expiresAt: addDays(new Date(), 1).toISOString(),
+      idleExpiresAt: addDays(now(), 1).toISOString(),
+      expiresAt: addDays(now(), 1).toISOString(),
     };
   }
 
@@ -380,9 +386,10 @@ export function createHandlers({ signedInAs }: Draft = {}) {
       record: (action, details, invoiceNumber) =>
         log.unshift({
           id: crypto.randomUUID(),
-          at: new Date().toISOString(),
+          at: now().toISOString(),
           actorStaffId: session.staffId,
           actorName: session.name,
+          actorKind: "staff",
           action,
           tenantId: shop.id,
           tenantName: shop.name,
@@ -394,7 +401,7 @@ export function createHandlers({ signedInAs }: Draft = {}) {
 
   const isOwner = ({ role }: PlatformSession) => role.isOwner;
 
-  return [
+  const handlers = [
     http.get("*/api/platform/auth/get-session", ({ request }) => {
       const session = readSession(request);
       return session ? ok(session) : fail(401, "E-110006");
@@ -493,7 +500,7 @@ export function createHandlers({ signedInAs }: Draft = {}) {
         }
         shop.lastExtension = {
           days: body.days,
-          at: new Date().toISOString(),
+          at: now().toISOString(),
           actorName: session.name,
         };
         record("tenant.extend", {
@@ -514,7 +521,7 @@ export function createHandlers({ signedInAs }: Draft = {}) {
         if (shop.suspension) return fail(409, "E-700022");
         const { reason } = (await request.json()) as PlatformTenantSuspend;
         shop.suspension = {
-          at: new Date().toISOString(),
+          at: now().toISOString(),
           actorName: session.name,
           reason,
         };
@@ -636,7 +643,7 @@ export function createHandlers({ signedInAs }: Draft = {}) {
       const role = {
         ...body,
         isOwner: false,
-        createdAt: new Date().toISOString(),
+        createdAt: now().toISOString(),
       };
       roles.push(role);
       return ok(role, { status: 201 });
@@ -648,6 +655,13 @@ export function createHandlers({ signedInAs }: Draft = {}) {
       return ok(role);
     }),
   ];
+  return { handlers, now, at, roles, staff, shops, invoices, log, readSession };
 }
+export type Example = ReturnType<typeof createExample>;
 
-export const handlers = createHandlers();
+export const createHandlers = (draft: Draft = {}) =>
+  createExample(draft).handlers;
+
+/** The one that the dev server shows. */
+export const example = createExample({});
+export const { handlers } = example;

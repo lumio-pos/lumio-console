@@ -1,0 +1,1766 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Till health and support access, a proposal for the Lumio API (LUM-347)",
+    "version": "0.0.0"
+  },
+  "paths": {
+    "/platform/tenants/{tenantId}/tills": {
+      "get": {
+        "tags": ["platform"],
+        "summary": "List the tills of a shop",
+        "description": "Returns every till of the shop that is not revoked, by the name of the outlet and then of the till, in one piece without pages. It needs `tills.view` and no consent of the shop, because it holds no content. An empty list means that the shop never connected a till, or revoked all of them.",
+        "operationId": "listPlatformTills",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "description": "The shop.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9e"
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tills.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTillListBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is missing, malformed or out of range (`E-100008`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "description": "A request from another site (`E-110007`), or a staff member whose role lacks the permission the operation needs (`E-110011`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The shop does not exist, or is deleted (`E-700011`), or the request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "platformSession": []
+          }
+        ]
+      }
+    },
+    "/platform/tenants/{tenantId}/tills/{deviceId}/failed-operations": {
+      "get": {
+        "tags": ["platform"],
+        "summary": "List the failed operations of a till",
+        "description": "Returns one page of the operations of a till that the server put aside, newest first, by `failedAt` and then `id`. It needs `tills.view` and no consent of the shop: it gives the time and the error code, never the content. The page holds no total: `meta.hasMore` says whether rows follow.",
+        "operationId": "listPlatformTillFailedOperations",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "description": "The shop.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9e"
+          },
+          {
+            "name": "deviceId",
+            "in": "path",
+            "description": "The till.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d10"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged. Absent starts at the first row.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1797674400000000~0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9b01"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many operations a page holds, 1 to 200. Default 50.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 1
+            },
+            "example": 50
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The failed operations of the page.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformFailedOperationListBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is missing, malformed or out of range (`E-100008`), or the cursor is malformed (`E-100011`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "description": "A request from another site (`E-110007`), or a staff member whose role lacks the permission the operation needs (`E-110011`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The shop does not exist, or is deleted (`E-700011`), the till is not one of the shop (`E-170001`), or the request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "platformSession": []
+          }
+        ]
+      }
+    },
+    "/platform/tenants/{tenantId}/support-access": {
+      "get": {
+        "tags": ["platform"],
+        "summary": "Get the own support access to a shop",
+        "description": "Returns the latest support request of the caller for the shop, or null when they never asked. It needs `support-access.request`. The request of a colleague is not shown, because every reader needs one of their own.",
+        "operationId": "getPlatformSupportAccess",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "description": "The shop.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9e"
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest request, or null.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportAccessBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is missing, malformed or out of range (`E-100008`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "description": "A request from another site (`E-110007`), or a staff member whose role lacks the permission the operation needs (`E-110011`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The shop does not exist, or is deleted (`E-700011`), or the request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "platformSession": []
+          }
+        ]
+      },
+      "post": {
+        "tags": ["platform"],
+        "summary": "Ask a shop for support access",
+        "description": "Asks the owner of the shop for access to its sales. It needs `support-access.request`. The owner answers in the web back office. Once allowed, the access runs for 24 hours, and the shop can end it earlier. A repeat with the same `id` and the same reason answers 200 with the request as it is now. After a refusal or an end the caller may ask again. It writes `support_access.request` to the log.",
+        "operationId": "createPlatformSupportAccess",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "description": "The shop.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9e"
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "description": "The request.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformSupportAccessCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request was made before with the same values.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportAccessBody"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The request is made.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportAccessBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not valid JSON, does not match the schema, or breaks a rule of one field (`E-100005`), or the path parameter is malformed (`E-100008`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "description": "A request from another site (`E-110007`), or a staff member whose role lacks the permission the operation needs (`E-110011`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The shop does not exist, or is deleted (`E-700011`), or the request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A request of the caller waits, or their access runs (`E-700031`), or the `id` belongs to a request with other values (`E-100009`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "platformSession": [],
+            "csrf": []
+          }
+        ]
+      }
+    },
+    "/platform/tenants/{tenantId}/support-access/sales": {
+      "get": {
+        "tags": ["platform"],
+        "summary": "List sales of a shop under support access",
+        "description": "Returns one page of the sales of the shop, newest first, by `soldAt` and then `id`, in the shape of `listSales`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_sales` to the log and to the history of the shop, except for a page after the first.",
+        "operationId": "listPlatformSupportSales",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "description": "The shop.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9e"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged. Absent starts at the first row.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1797674400000000~0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9b01"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many sales a page holds, 1 to 200. Default 50.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 1
+            },
+            "example": 50
+          },
+          {
+            "name": "outletId",
+            "in": "query",
+            "description": "Only this outlet. One that the shop does not have gives an empty page.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8ca0"
+          },
+          {
+            "name": "businessDateFrom",
+            "in": "query",
+            "description": "Only the sales whose business date is this day or later, written `YYYY-MM-DD`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-01"
+          },
+          {
+            "name": "businessDateTo",
+            "in": "query",
+            "description": "Only the sales whose business date is this day or earlier, written `YYYY-MM-DD`. Left out, the list goes up to the business date of today of the outlet that is furthest ahead, and the entry in the log names that day.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-31"
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sales of the page.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleListBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is missing, malformed or out of range (`E-100008`), or the cursor is malformed (`E-100011`), or the first business date is after the last (`E-600001`), or the range is longer than 93 days (`E-600002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "description": "A request from another site (`E-110007`), or a staff member whose role lacks the permission the operation needs (`E-110011`), or no support access of the caller runs (`E-700030`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The shop does not exist, or is deleted (`E-700011`), or the request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "platformSession": []
+          }
+        ]
+      }
+    },
+    "/platform/tenants/{tenantId}/support-access/sales/{saleId}": {
+      "get": {
+        "tags": ["platform"],
+        "summary": "Get a sale of a shop under support access",
+        "description": "Returns one sale in the shape of `getSale`, with `costAmount` null on every line, because no support case needs what the shop pays. It holds no PIN. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_sale` to the log and to the history of the shop.",
+        "operationId": "getPlatformSupportSale",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "description": "The shop.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9e"
+          },
+          {
+            "name": "saleId",
+            "in": "path",
+            "description": "The sale.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9a01"
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sale.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is missing, malformed or out of range (`E-100008`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "description": "A request from another site (`E-110007`), or a staff member whose role lacks the permission the operation needs (`E-110011`), or no support access of the caller runs (`E-700030`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The shop does not exist, or is deleted (`E-700011`), the sale is not one of the shop (`E-400001`), or the request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "platformSession": []
+          }
+        ]
+      }
+    },
+    "/platform/tenants/{tenantId}/support-access/failed-operations": {
+      "get": {
+        "tags": ["platform"],
+        "summary": "List the failed operations of a shop under support access",
+        "description": "Returns one page of the failed operations of every till of the shop, newest first, by `failedAt` and then `id`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_failed_operations` to the log and to the history of the shop, except for a page after the first.",
+        "operationId": "listPlatformSupportFailedOperations",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "description": "The shop.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9e"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged. Absent starts at the first row.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1797674400000000~0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9b01"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many operations a page holds, 1 to 200. Default 50.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 1
+            },
+            "example": 50
+          },
+          {
+            "name": "outletId",
+            "in": "query",
+            "description": "Only this outlet. One that the shop does not have gives an empty page.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8ca0"
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The failed operations of the page.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformFailedOperationListBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is missing, malformed or out of range (`E-100008`), or the cursor is malformed (`E-100011`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "description": "A request from another site (`E-110007`), or a staff member whose role lacks the permission the operation needs (`E-110011`), or no support access of the caller runs (`E-700030`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The shop does not exist, or is deleted (`E-700011`), or the request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "platformSession": []
+          }
+        ]
+      }
+    },
+    "/platform/tenants/{tenantId}/support-access/failed-operations/{operationId}": {
+      "get": {
+        "tags": ["platform"],
+        "summary": "Get a failed operation under support access",
+        "description": "Returns one failed operation with what the server could read of its content. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_failed_operation` to the log and to the history of the shop.",
+        "operationId": "getPlatformSupportFailedOperation",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "description": "The shop.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8c9e"
+          },
+          {
+            "name": "operationId",
+            "in": "path",
+            "description": "The failed operation.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9b01"
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The failed operation.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformFailedOperationBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is missing, malformed or out of range (`E-100008`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "description": "A request from another site (`E-110007`), or a staff member whose role lacks the permission the operation needs (`E-110011`), or no support access of the caller runs (`E-700030`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The shop does not exist, or is deleted (`E-700011`), the operation is not one of the shop (`E-700032`), or the request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "platformSession": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "enum": ["E-700030", "E-700031", "E-700032"],
+            "description": "- `E-700030`: status 403. No support access of the signed-in staff member runs for this shop: none was asked for, the shop has not answered or has refused, the shop ended it, or its 24 hours are over. The causes are told apart by `getPlatformSupportAccess`.\n- `E-700031`: status 409. A support request of the signed-in staff member for this shop waits for its answer, or their support access runs.\n- `E-700032`: status 404. The failed operation is not found. One of another shop is not found either."
+          }
+        }
+      },
+      "PlatformPermission": {
+        "enum": ["tills.view", "support-access.request"],
+        "description": "- `tills.view`: See the health of the tills of every shop: last contact, lock, and the count, time and error code of failed operations. It shows no content, so it needs no consent of the shop.\n- `support-access.request`: Ask a shop for support access, and read its sales and failed operations while that access runs. Without the consent of the shop it shows nothing, also to the Owner role."
+      },
+      "PlatformAuditEntry": {
+        "required": ["actorKind"],
+        "properties": {
+          "actorKind": {
+            "type": "string",
+            "description": "Who acted.\n\n- `staff`: an account of the Lumio staff.\n- `shop`: a person of the shop, who has no account here. `actorStaffId` is null and `actorName` is their name at that time.\n- `server`: a server command or a job of the server. `actorStaffId` is null.",
+            "enum": ["staff", "shop", "server"],
+            "examples": ["staff"]
+          },
+          "action": {
+            "description": "From slice 3 on also `support_access.request`, `support_access.allow`, `support_access.refuse`, `support_access.end`, `support_access.list_sales`, `support_access.open_sale`, `support_access.list_failed_operations` and `support_access.open_failed_operation`. No entry is written when the 24 hours are over, because nobody acted."
+          },
+          "details": {
+            "description": "Of the actions of support access: `reason` for `support_access.request`; `staffName` and `expiresAt` for `support_access.allow`; `staffName` for `support_access.refuse` and `support_access.end`; `outletName`, which is null for all outlets, `businessDateFrom` and `businessDateTo` for `support_access.list_sales`; `receiptNumber` for `support_access.open_sale`; `outletName` for `support_access.list_failed_operations`; `errorCode`, `deviceName` and `outletName` for `support_access.open_failed_operation`. Never what the page showed."
+          }
+        }
+      },
+      "PlatformTill": {
+        "type": "object",
+        "description": "The health of one till of a shop. It holds nothing that the till sold.",
+        "required": [
+          "id",
+          "name",
+          "outletId",
+          "outletName",
+          "state",
+          "lastContactAt",
+          "locksAt",
+          "failedOperationCount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The till.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d10"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the till.",
+            "examples": ["Till A"],
+            "minLength": 1
+          },
+          "outletId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The outlet the till is enrolled to.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8ca0"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "outletName": {
+            "type": "string",
+            "description": "The name of that outlet.",
+            "examples": ["Main street"],
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "description": "Worked out on every read, as `state` of a `Device`. A revoked till is not listed.\n\n- `active`: the till may sell.\n- `locked`: `locksAt` is over. The till sells nothing until it reaches the server again.",
+            "enum": ["active", "locked"],
+            "examples": ["active"]
+          },
+          "lastContactAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last sync call of the till that counted as contact.",
+            "examples": ["2026-12-20T14:10:00.000Z"]
+          },
+          "locksAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the till locks, or since when it is locked: 7 days after `lastContactAt`.",
+            "examples": ["2026-12-27T14:10:00.000Z"]
+          },
+          "failedOperationCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many operations of the till the server put aside because it could not take them.",
+            "examples": [3],
+            "minimum": 0
+          }
+        }
+      },
+      "PlatformTillListBody": {
+        "type": "object",
+        "description": "Body of a successful response that returns the tills of a shop.",
+        "required": ["success", "message", "meta", "errors", "result"],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "description": "Always empty on a success response.",
+            "examples": [[]],
+            "maxItems": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "Explanation in English for developers. Not meant to be shown to end users.",
+            "examples": ["OK."],
+            "minLength": 1
+          },
+          "meta": {
+            "type": "object",
+            "description": "Metadata about the response. An empty object unless a field below says otherwise.",
+            "properties": {
+              "hasMore": {
+                "type": "boolean",
+                "description": "Only on a list that pages by cursor. True when rows follow the page.",
+                "examples": [true]
+              },
+              "nextCursor": {
+                "type": "string",
+                "description": "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+                "examples": [
+                  "1797674400000000~0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cb0"
+                ],
+                "minLength": 1
+              },
+              "page": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The page returned, counted from 1.",
+                "examples": [1],
+                "minimum": 1
+              },
+              "pageSize": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The most rows a page holds.",
+                "examples": [50],
+                "maximum": 200,
+                "minimum": 1
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "description": "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+                "examples": [30],
+                "minimum": 1
+              },
+              "total": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. How many rows match, over all pages.",
+                "examples": [3],
+                "minimum": 0
+              }
+            },
+            "examples": [{}]
+          },
+          "result": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformTill"
+            },
+            "description": "The tills."
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Always `true` on a success response.",
+            "enum": [true],
+            "examples": [true]
+          }
+        }
+      },
+      "PlatformFailedOperation": {
+        "type": "object",
+        "description": "An operation of a till that the server put aside. It says nothing about its content.",
+        "required": [
+          "id",
+          "deviceId",
+          "deviceName",
+          "outletId",
+          "outletName",
+          "failedAt",
+          "errorCode"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The operation, with the id the till gave it.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9b01"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The till that sent it.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d10"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "deviceName": {
+            "type": "string",
+            "description": "The name of the till now.",
+            "examples": ["Till A"],
+            "minLength": 1
+          },
+          "outletId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The outlet the till was enrolled to when it made the operation.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8ca0"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "outletName": {
+            "type": "string",
+            "description": "The name of the outlet now.",
+            "examples": ["Main street"],
+            "minLength": 1
+          },
+          "failedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the server put it aside.",
+            "examples": ["2026-12-20T14:08:00.000Z"]
+          },
+          "errorCode": {
+            "type": "string",
+            "description": "Why the server put it aside: `E-200002`, the type or the version of the operation is unknown; `E-200003`, its content cannot be read; `E-200004`, its id or its sequence is held already with other content. A client reads any other code as unknown.",
+            "examples": ["E-200003"],
+            "minLength": 1
+          }
+        }
+      },
+      "PlatformFailedOperationListBody": {
+        "type": "object",
+        "description": "Body of a successful response that returns a page of failed operations.",
+        "required": ["success", "message", "meta", "errors", "result"],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "description": "Always empty on a success response.",
+            "examples": [[]],
+            "maxItems": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "Explanation in English for developers. Not meant to be shown to end users.",
+            "examples": ["OK."],
+            "minLength": 1
+          },
+          "meta": {
+            "type": "object",
+            "description": "Metadata about the response. An empty object unless a field below says otherwise.",
+            "properties": {
+              "hasMore": {
+                "type": "boolean",
+                "description": "Only on a list that pages by cursor. True when rows follow the page.",
+                "examples": [true]
+              },
+              "nextCursor": {
+                "type": "string",
+                "description": "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+                "examples": [
+                  "1797674400000000~0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cb0"
+                ],
+                "minLength": 1
+              },
+              "page": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The page returned, counted from 1.",
+                "examples": [1],
+                "minimum": 1
+              },
+              "pageSize": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The most rows a page holds.",
+                "examples": [50],
+                "maximum": 200,
+                "minimum": 1
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "description": "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+                "examples": [30],
+                "minimum": 1
+              },
+              "total": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. How many rows match, over all pages.",
+                "examples": [3],
+                "minimum": 0
+              }
+            },
+            "examples": [{}]
+          },
+          "result": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformFailedOperation"
+            },
+            "description": "The failed operations of the page."
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Always `true` on a success response.",
+            "enum": [true],
+            "examples": [true]
+          }
+        }
+      },
+      "PlatformFailedOperationDetail": {
+        "type": "object",
+        "description": "A failed operation with what the server could read of its content. A part that it could not read is null, and the list of payments is then empty. It never holds a PIN, a password or a token.",
+        "required": [
+          "id",
+          "deviceId",
+          "deviceName",
+          "outletId",
+          "outletName",
+          "failedAt",
+          "errorCode",
+          "type",
+          "totalAmount",
+          "tenders",
+          "changeAmount",
+          "staffName",
+          "problemField"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The operation, with the id the till gave it.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9b01"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The till that sent it.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d10"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "deviceName": {
+            "type": "string",
+            "description": "The name of the till now.",
+            "examples": ["Till A"],
+            "minLength": 1
+          },
+          "outletId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The outlet the till was enrolled to when it made the operation.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8ca0"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "outletName": {
+            "type": "string",
+            "description": "The name of the outlet now.",
+            "examples": ["Main street"],
+            "minLength": 1
+          },
+          "failedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the server put it aside.",
+            "examples": ["2026-12-20T14:08:00.000Z"]
+          },
+          "errorCode": {
+            "type": "string",
+            "description": "Why the server put it aside: `E-200002`, the type or the version of the operation is unknown; `E-200003`, its content cannot be read; `E-200004`, its id or its sequence is held already with other content. A client reads any other code as unknown.",
+            "examples": ["E-200003"],
+            "minLength": 1
+          },
+          "type": {
+            "type": ["string", "null"],
+            "description": "What the till wanted to store, as `SyncOperationType`: `sale.create`, `refund.create`, `shift.open`, `shift.close`, `cash_movement.create` or `staff_lock.report`. A type that the server does not know is given as the till sent it. Null when the till sent none.",
+            "examples": ["sale.create"],
+            "minLength": 1
+          },
+          "totalAmount": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "The total of the sale or the refund, in rupiah.",
+            "examples": [48000]
+          },
+          "tenders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleTender"
+            },
+            "description": "How the sale was paid."
+          },
+          "changeAmount": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "The change that was given, in rupiah.",
+            "examples": [2000]
+          },
+          "staffName": {
+            "type": ["string", "null"],
+            "description": "The name the staff member of the shop has now.",
+            "examples": ["Budi"],
+            "minLength": 1
+          },
+          "problemField": {
+            "type": ["string", "null"],
+            "description": "The part of the operation that the server could not take, as `field` of an `ErrorDetail`. Null when it is the operation as a whole.",
+            "examples": ["saleCreate.lines.0.quantity"],
+            "minLength": 1
+          }
+        }
+      },
+      "PlatformFailedOperationBody": {
+        "type": "object",
+        "description": "Body of a successful response that returns one failed operation.",
+        "required": ["success", "message", "meta", "errors", "result"],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "description": "Always empty on a success response.",
+            "examples": [[]],
+            "maxItems": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "Explanation in English for developers. Not meant to be shown to end users.",
+            "examples": ["OK."],
+            "minLength": 1
+          },
+          "meta": {
+            "type": "object",
+            "description": "Metadata about the response. An empty object unless a field below says otherwise.",
+            "properties": {
+              "hasMore": {
+                "type": "boolean",
+                "description": "Only on a list that pages by cursor. True when rows follow the page.",
+                "examples": [true]
+              },
+              "nextCursor": {
+                "type": "string",
+                "description": "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+                "examples": [
+                  "1797674400000000~0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cb0"
+                ],
+                "minLength": 1
+              },
+              "page": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The page returned, counted from 1.",
+                "examples": [1],
+                "minimum": 1
+              },
+              "pageSize": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The most rows a page holds.",
+                "examples": [50],
+                "maximum": 200,
+                "minimum": 1
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "description": "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+                "examples": [30],
+                "minimum": 1
+              },
+              "total": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. How many rows match, over all pages.",
+                "examples": [3],
+                "minimum": 0
+              }
+            },
+            "examples": [{}]
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformFailedOperationDetail"
+              }
+            ],
+            "type": "object",
+            "description": "The failed operation."
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Always `true` on a success response.",
+            "enum": [true],
+            "examples": [true]
+          }
+        }
+      },
+      "PlatformSupportAccess": {
+        "type": "object",
+        "description": "The latest support request of the signed-in staff member for a shop, with its answer.",
+        "required": [
+          "id",
+          "reason",
+          "state",
+          "requestedAt",
+          "answeredAt",
+          "expiresAt",
+          "endedByShopAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The request.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9c01"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The reason that the owner of the shop reads.",
+            "examples": ["Till A failed to send 3 sales"],
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "description": "Worked out on every read.\n\n- `waiting`: the shop has not answered.\n- `refused`: the shop has refused.\n- `running`: the shop has allowed it, and `expiresAt` is ahead.\n- `ended`: the shop ended it, or `expiresAt` is over.",
+            "enum": ["waiting", "refused", "running", "ended"],
+            "examples": ["running"]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was asked for.",
+            "examples": ["2026-12-24T07:40:00.000Z"]
+          },
+          "answeredAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the shop allowed or refused it. Null while it waits.",
+            "examples": ["2026-12-24T07:56:00.000Z"]
+          },
+          "expiresAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "The latest end: 24 hours after the shop allowed it. Null unless the shop allowed it.",
+            "examples": ["2026-12-25T07:56:00.000Z"]
+          },
+          "endedByShopAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the shop ended it before `expiresAt`. Null otherwise.",
+            "examples": ["2026-12-24T11:02:00.000Z"]
+          }
+        }
+      },
+      "PlatformSupportAccessBody": {
+        "type": "object",
+        "description": "Body of a successful response that returns the support access of the signed-in staff member, or null.",
+        "required": ["success", "message", "meta", "errors", "result"],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "description": "Always empty on a success response.",
+            "examples": [[]],
+            "maxItems": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "Explanation in English for developers. Not meant to be shown to end users.",
+            "examples": ["OK."],
+            "minLength": 1
+          },
+          "meta": {
+            "type": "object",
+            "description": "Metadata about the response. An empty object unless a field below says otherwise.",
+            "properties": {
+              "hasMore": {
+                "type": "boolean",
+                "description": "Only on a list that pages by cursor. True when rows follow the page.",
+                "examples": [true]
+              },
+              "nextCursor": {
+                "type": "string",
+                "description": "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+                "examples": [
+                  "1797674400000000~0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cb0"
+                ],
+                "minLength": 1
+              },
+              "page": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The page returned, counted from 1.",
+                "examples": [1],
+                "minimum": 1
+              },
+              "pageSize": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The most rows a page holds.",
+                "examples": [50],
+                "maximum": 200,
+                "minimum": 1
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "description": "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+                "examples": [30],
+                "minimum": 1
+              },
+              "total": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. How many rows match, over all pages.",
+                "examples": [3],
+                "minimum": 0
+              }
+            },
+            "examples": [{}]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlatformSupportAccess"
+              }
+            ],
+            "description": "The latest request. Null when this staff member never asked this shop."
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Always `true` on a success response.",
+            "enum": [true],
+            "examples": [true]
+          }
+        }
+      },
+      "PlatformSupportAccessCreate": {
+        "type": "object",
+        "description": "Request body of `createPlatformSupportAccess`.",
+        "required": ["id", "reason"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the new request, made by the client. A UUID in its 36-character form.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b9c01"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why Support needs to see the sales. The owner of the shop reads it before the answer. 1 to 200 characters, no blank at either end and no control character.",
+            "examples": ["Till A failed to send 3 sales"],
+            "maxLength": 200,
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

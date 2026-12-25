@@ -6,6 +6,7 @@ import type {
   ErrorBody,
   PlatformAuditActorListBody,
   PlatformAuditEntryListBody,
+  PlatformFailedOperationBody,
   PlatformInvoiceBody,
   PlatformInvoiceListBody,
   PlatformRoleBody,
@@ -23,6 +24,7 @@ import type { ErrorCode } from "../lib/api/request.ts";
 type SuccessBody =
   | PlatformAuditActorListBody
   | PlatformAuditEntryListBody
+  | PlatformFailedOperationBody
   | PlatformInvoiceBody
   | PlatformInvoiceListBody
   | PlatformRoleBody

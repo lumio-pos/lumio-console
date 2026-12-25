@@ -601,3 +601,85 @@ test("the time is the one of WIB, and the actor and the shop are plain text", as
   );
   expect(document.querySelector("img[src=x]")).toBeNull();
 });
+
+test("support access names the outlet, the days and the end of the consent", async () => {
+  const bagus = { actorName: "Bagus", tenantName: "Kopi Senja" };
+  const owner = { ...bagus, actorKind: "shop", actorStaffId: null } as const;
+  openLog("/log", () =>
+    entries([
+      {
+        ...owner,
+        action: "support_access.end",
+        details: { staffName: "Intan" },
+      },
+      {
+        ...bagus,
+        action: "support_access.open_failed_operation",
+        details: {
+          errorCode: "E-200003",
+          deviceName: "Kasir A",
+          outletName: "Kemang",
+        },
+      },
+      {
+        ...bagus,
+        action: "support_access.list_failed_operations",
+        details: { outletName: null },
+      },
+      {
+        ...bagus,
+        action: "support_access.open_sale",
+        details: { receiptNumber: "SDR-A-000418" },
+      },
+      {
+        ...bagus,
+        action: "support_access.list_sales",
+        details: {
+          outletName: "Kemang",
+          businessDateFrom: "2026-12-18",
+          businessDateTo: "2026-12-24",
+        },
+      },
+      {
+        ...bagus,
+        action: "support_access.list_sales",
+        details: {
+          outletName: null,
+          businessDateFrom: "2026-12-24",
+          businessDateTo: "2026-12-24",
+        },
+      },
+      {
+        ...owner,
+        action: "support_access.refuse",
+        details: { staffName: "Intan" },
+      },
+      {
+        ...owner,
+        action: "support_access.allow",
+        details: { staffName: "Intan", expiresAt: "2026-12-25T07:56:00.000Z" },
+      },
+      {
+        ...bagus,
+        action: "support_access.request",
+        details: { reason: "Kasir A gagal mengirim" },
+      },
+    ]),
+  );
+
+  await screen.findByRole("rowheader", { name: "Mengakhiri akses dukungan" });
+  expect(shownRows().map(([, actor, entry]) => [actor, entry])).toEqual([
+    ["BagusPemilik toko", "Mengakhiri akses dukungan"],
+    ["BBagus", "Membuka operasi gagal E-200003Kasir A · Kemang"],
+    ["BBagus", "Membuka daftar operasi gagalSemua outlet"],
+    ["BBagus", "Membuka penjualan SDR-A-000418Lewat akses dukungan"],
+    ["BBagus", "Membuka daftar penjualanKemang, 18–24 Des 2026"],
+    ["BBagus", "Membuka daftar penjualanSemua outlet, 24 Des 2026"],
+    ["BagusPemilik toko", "Menolak akses dukunganUntuk Intan"],
+    [
+      "BagusPemilik toko",
+      "Mengizinkan akses dukunganUntuk Intan, sampai 25 Des 2026, 14.56",
+    ],
+    ["BBagus", "Meminta akses penjualanKasir A gagal mengirim"],
+  ]);
+});

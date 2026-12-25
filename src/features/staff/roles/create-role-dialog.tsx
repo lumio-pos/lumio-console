@@ -17,7 +17,7 @@ const messages = defineMessages({
   description: {
     id: "staff.role.create.description",
     defaultMessage:
-      "Semua peran bisa melihat toko. Mengelola staf dan peran hanya bisa dilakukan Owner.",
+      "Membekukan toko dan mengelola staf hanya bisa dilakukan Owner.",
   },
   submit: { id: "staff.role.create.submit", defaultMessage: "Buat peran" },
 });

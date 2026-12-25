@@ -19,6 +19,14 @@ export const LogAction = v.picklist([
   "tenant.suspend",
   "tenant.unsuspend",
   "tenant.deleted",
+  "support_access.request",
+  "support_access.allow",
+  "support_access.refuse",
+  "support_access.end",
+  "support_access.list_sales",
+  "support_access.open_sale",
+  "support_access.list_failed_operations",
+  "support_access.open_failed_operation",
 ]);
 export type LogAction = v.InferOutput<typeof LogAction>;
 

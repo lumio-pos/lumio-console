@@ -1,4 +1,4 @@
-import { GearIcon, MonitorIcon } from "@phosphor-icons/react";
+import { GearIcon, MonitorIcon, StorefrontIcon } from "@phosphor-icons/react";
 import {
   defineMessage,
   defineMessages,
@@ -32,6 +32,10 @@ const serverMessage = defineMessage({
 const systemMessage = defineMessage({
   id: "log.table.system",
   defaultMessage: "Sistem",
+});
+const shopOwnerMessage = defineMessage({
+  id: "log.table.shopOwner",
+  defaultMessage: "Pemilik toko",
 });
 const unnamedShopMessage = defineMessage({
   id: "log.table.unnamedShop",
@@ -121,10 +125,12 @@ function Shop({ entry: { tenantId, tenantName } }: LogEntryProps) {
 
 /** Who did it, with the name of that time. */
 function Actor({ entry }: LogEntryProps) {
-  // Without an account it was the server: its deletion job, or a command.
+  // Without an account it was a person of the shop, or the server: its deletion
+  // job, or a command.
   const isAccount = entry.actorStaffId !== null;
   const isSystem = !isAccount && entry.action === "tenant.deleted";
-  const Icon = isSystem ? GearIcon : MonitorIcon;
+  const isShop = entry.actorKind === "shop";
+  const Icon = isSystem ? GearIcon : isShop ? StorefrontIcon : MonitorIcon;
   return (
     <div className={styles.who}>
       {isAccount ? (
@@ -140,7 +146,13 @@ function Actor({ entry }: LogEntryProps) {
         ) : isAccount ? (
           entry.actorName
         ) : (
-          <TwoLines detail={<FormattedMessage {...serverMessage} />}>
+          <TwoLines
+            detail={
+              <FormattedMessage
+                {...(isShop ? shopOwnerMessage : serverMessage)}
+              />
+            }
+          >
             {entry.actorName}
           </TwoLines>
         )}

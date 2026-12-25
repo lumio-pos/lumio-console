@@ -21,6 +21,14 @@ const messages = defineMessages({
     id: "staff.permission.tenantsExtend",
     defaultMessage: "memperpanjang masa coba dan tenggang",
   },
+  "tills.view": {
+    id: "staff.permission.tillsView",
+    defaultMessage: "melihat kondisi perangkat",
+  },
+  "support-access.request": {
+    id: "staff.permission.supportAccessRequest",
+    defaultMessage: "meminta akses penjualan",
+  },
 });
 const unknownMessage = defineMessage({
   id: "staff.permission.unknown",
@@ -30,6 +38,25 @@ const manageMessage = defineMessage({
   id: "staff.permission.manage",
   defaultMessage: "mengelola staf dan peran",
 });
+
+/** In the order of the form. */
+export const permissionGroups = ["billing", "support", "oversight"] as const;
+export type PermissionGroup = (typeof permissionGroups)[number];
+
+const groups: Record<PlatformPermission, PermissionGroup> = {
+  "invoices.view": "billing",
+  "invoices.mark-paid": "billing",
+  "tenants.extend": "billing",
+  "tills.view": "support",
+  "support-access.request": "support",
+  "audit.view": "oversight",
+};
+
+export function permissionsOf(group: PermissionGroup): PlatformPermission[] {
+  return PlatformPermission.options.filter(
+    (permission) => groups[permission] === group,
+  );
+}
 
 /** Written for the middle of a sentence. */
 export function permissionName(
