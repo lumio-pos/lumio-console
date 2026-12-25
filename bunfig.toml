@@ -30,6 +30,9 @@ denyWarnings = true
     { target = "./src/features/shops", from = "./src/features", except = [
       "./shops",
     ] },
+    { target = "./src/features/support", from = "./src/features", except = [
+      "./support",
+    ] },
     { target = "./src/features/staff", from = "./src/features", except = [
       "./staff",
     ] },

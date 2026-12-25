@@ -1,0 +1,45 @@
+import { defineMessage, defineMessages, type IntlShape } from "react-intl";
+import type {
+  SaleTender,
+  SaleTenderSummary,
+} from "../../lib/api/generated/model/index.valibot.ts";
+import { formatRupiah } from "../../lib/rupiah.ts";
+
+const kindMessages = defineMessages({
+  cash: { id: "support.tender.cash", defaultMessage: "Tunai" },
+  edc_card: { id: "support.tender.card", defaultMessage: "Kartu" },
+  edc_qris: { id: "support.tender.edcQris", defaultMessage: "QRIS" },
+  static_qris: { id: "support.tender.staticQris", defaultMessage: "QRIS" },
+  bank_transfer: { id: "support.tender.transfer", defaultMessage: "Transfer" },
+});
+const changeMessage = defineMessage<{ paid: string; change: string }>({
+  id: "support.tender.change",
+  defaultMessage: "{paid}, kembali {change}",
+});
+
+/** "Tunai", or every kind once for a sale that was paid in parts. */
+export function tenderNames(
+  intl: IntlShape,
+  tenders: SaleTenderSummary[],
+): string {
+  const names = new Set(
+    tenders.map(({ kind }) => intl.formatMessage(kindMessages[kind])),
+  );
+  return [...names].join(", ") || "—";
+}
+
+/** "Tunai Rp 100.000, kembali Rp 38.000": what each payment brought. */
+export function describeTender(
+  intl: IntlShape,
+  { kind, amount, tenderedAmount }: SaleTender,
+): string {
+  const name = intl.formatMessage(kindMessages[kind]);
+  const handedOver = tenderedAmount ?? amount;
+  const paid = `${name} ${formatRupiah(handedOver)}`;
+  return handedOver > amount
+    ? intl.formatMessage(changeMessage, {
+        paid,
+        change: formatRupiah(handedOver - amount),
+      })
+    : paid;
+}

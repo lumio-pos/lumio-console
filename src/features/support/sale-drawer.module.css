@@ -1,0 +1,44 @@
+.order {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+}
+
+.title {
+  margin: 0;
+}
+
+.amounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+  margin: 0;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lumio-space-16);
+}
+
+.line > dt {
+  min-width: 0;
+}
+
+.line > dd {
+  flex: none;
+  margin: 0;
+}
+
+.modifiers {
+  display: block;
+  color: var(--lumio-color-text-secondary);
+}
+
+.total {
+  margin-top: var(--lumio-space-12);
+  padding-top: calc(var(--lumio-space-16) - 1px);
+  border-top: 1px solid var(--lumio-color-border-default);
+  /* Title/S of the design, which the tokens do not have. */
+  font-weight: 600;
+}

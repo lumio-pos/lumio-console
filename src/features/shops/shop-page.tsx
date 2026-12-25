@@ -72,6 +72,9 @@ type ShopPageProps = {
   /** What else a person can do with the shop, in the header. */
   action?: ReactNode;
   invoices: ReactNode;
+  tills?: ReactNode;
+  /** Whether the person may read the sales of the shop. */
+  supportAccess?: ReactNode;
 };
 
 export function ShopPage({
@@ -80,6 +83,8 @@ export function ShopPage({
   canExtend,
   action,
   invoices,
+  tills,
+  supportAccess,
 }: ShopPageProps) {
   const intl = useIntl();
   const [isSuspending, setIsSuspending] = useState(false);
@@ -165,8 +170,10 @@ export function ShopPage({
                 }
               />
               {invoices}
+              {tills}
             </div>
             <div className={styles.column}>
+              {supportAccess}
               <ShopOwners owners={result.owners} />
               <ShopOutlets outlets={result.outlets} />
             </div>

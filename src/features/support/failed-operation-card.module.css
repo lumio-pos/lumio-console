@@ -1,0 +1,35 @@
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-12) var(--lumio-space-16);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-16) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.text {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.title,
+.reason {
+  margin: 0;
+}
+
+.title {
+  /* Title/S of the design, which the tokens do not have. */
+  font-weight: 600;
+}
+
+.reason {
+  color: var(--lumio-color-text-secondary);
+}

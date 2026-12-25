@@ -1,20 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import * as v from "valibot";
 import { useSession } from "../../features/auth/session.ts";
 import { ShopInvoices } from "../../features/invoices/shop-invoices.tsx";
 import { canReadLog } from "../../features/log/can-read-log.ts";
 import { ShopLogLink } from "../../features/log/shop-log-link.tsx";
 import { ShopPage } from "../../features/shops/shop-page.tsx";
+import { ShopTills } from "../../features/support/shop-tills.tsx";
+import { SupportAccessCard } from "../../features/support/support-access-card.tsx";
 import { getGetPlatformTenantQueryOptions } from "../../lib/api/generated/endpoints.ts";
-
-const Uuid = v.pipe(v.string(), v.uuid());
+import { parseTenantId } from "./-tenant-id.ts";
 
 export const Route = createFileRoute("/_signed-in/shops/$tenantId")({
-  params: {
-    // Anything else is an address without a page. It must not get into the path
-    // of a request, where ".." would lead to another operation.
-    parse: ({ tenantId }) => (v.is(Uuid, tenantId) ? { tenantId } : false),
-  },
+  params: { parse: parseTenantId },
   // The page then opens with the name of the shop, which takes the focus.
   loader: ({ context: { queryClient }, params: { tenantId } }) =>
     queryClient.prefetchQuery(getGetPlatformTenantQueryOptions(tenantId)),
@@ -25,6 +21,7 @@ function ShopRoute() {
   const { tenantId } = Route.useParams();
   const session = useSession();
   const permissions = session?.permissions ?? [];
+  const canAsk = permissions.includes("support-access.request");
   return (
     <ShopPage
       tenantId={tenantId}
@@ -43,6 +40,12 @@ function ShopRoute() {
           canMarkPaid={permissions.includes("invoices.mark-paid")}
         />
       }
+      tills={
+        permissions.includes("tills.view") && (
+          <ShopTills tenantId={tenantId} canAsk={canAsk} />
+        )
+      }
+      supportAccess={canAsk && <SupportAccessCard tenantId={tenantId} />}
     />
   );
 }
