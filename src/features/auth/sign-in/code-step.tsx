@@ -184,15 +184,20 @@ export function CodeStep({
     },
   });
 
-  // That second click must not take the focus out of the code field either. It
-  // is the first that the mouse does here, and React Aria hides it from bubbling.
+  // That second click must not take the focus out of the code field or submit
+  // the form either. It is the first that the mouse does here, and React Aria
+  // hides it from bubbling.
   useEffect(() => {
-    function keepFocus(event: MouseEvent) {
+    function ignoreSecondClick(event: MouseEvent) {
       if (event.detail > 1) event.preventDefault();
     }
     const options = { capture: true, once: true };
-    window.addEventListener("mousedown", keepFocus, options);
-    return () => window.removeEventListener("mousedown", keepFocus, options);
+    window.addEventListener("mousedown", ignoreSecondClick, options);
+    window.addEventListener("click", ignoreSecondClick, options);
+    return () => {
+      window.removeEventListener("mousedown", ignoreSecondClick, options);
+      window.removeEventListener("click", ignoreSecondClick, options);
+    };
   }, [isRecoveryCode]);
 
   // On a small screen the banner pushes the field, which has the focus already,

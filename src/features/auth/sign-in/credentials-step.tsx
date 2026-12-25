@@ -17,10 +17,6 @@ import styles from "./sign-in-page.module.css";
 
 const messages = defineMessages({
   title: { id: "auth.signIn.title", defaultMessage: "Masuk ke Console" },
-  intro: {
-    id: "auth.signIn.intro",
-    defaultMessage: "Khusus tim Lumio. Pemilik toko masuk lewat back office.",
-  },
   email: { id: "auth.signIn.email", defaultMessage: "Email" },
   emailPlaceholder: {
     id: "auth.signIn.emailPlaceholder",
@@ -75,7 +71,6 @@ export function CredentialsStep({
   onNext,
 }: CredentialsStepProps) {
   const intl = useIntl();
-  const introId = useId();
   const noticeId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const schema = v.object({
@@ -92,14 +87,13 @@ export function CredentialsStep({
   });
 
   const isEmailKnown = email !== "";
-  // The focus skips the heading, so a screen reader reads its text here.
-  const describedBy = notice ? noticeId : introId;
+  // The focus skips the heading, so a screen reader reads the notice here.
+  const describedBy = notice && noticeId;
 
   return (
     <>
       <AuthHeading
         title={intl.formatMessage(messages.title)}
-        introId={introId}
         banner={
           notice && (
             <StatusBanner id={noticeId} tone={noticeTones[notice.kind]}>
@@ -107,9 +101,7 @@ export function CredentialsStep({
             </StatusBanner>
           )
         }
-      >
-        <FormattedMessage {...messages.intro} />
-      </AuthHeading>
+      />
       <form
         ref={formRef}
         // A script, for example of a password manager, can submit past onSubmit.
