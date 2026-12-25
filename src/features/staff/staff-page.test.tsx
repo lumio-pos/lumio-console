@@ -454,20 +454,40 @@ test("a removal says that it ends an access that came after the list", async () 
   );
 });
 
-test("somebody whom another Owner has removed closes the question", async () => {
-  const { user } = await openStaff();
-  await choose(user, intan, "Hapus staf");
-  answerChange(`DELETE /staff/${intan.id}`, () => fail(404, "E-700004"));
-  team.people = [bagas, dimas, ownRecord()];
+test.each([
+  {
+    action: "Ubah staf",
+    change: `PATCH /staff/${intan.id}`,
+    button: "Simpan perubahan",
+  },
+  {
+    action: "Kirim link baru",
+    change: `POST /staff/${intan.id}/setup-link`,
+    button: "Kirim link",
+  },
+  {
+    action: "Hapus staf",
+    change: `DELETE /staff/${intan.id}`,
+    button: "Hapus staf",
+  },
+] as const)(
+  "somebody whom another Owner has removed closes the dialog: $action",
+  async ({ action, change, button }) => {
+    const { user } = await openStaff();
+    await choose(user, intan, action);
+    answerChange(change, () => fail(404, "E-700004"));
+    team.people = [bagas, dimas, ownRecord()];
 
-  await user.click(question().getByRole("button", { name: "Hapus staf" }));
+    await user.click(screen.getByRole("button", { name: button }));
 
-  await screen.findByText("Data ini sudah tidak ada");
-  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-  await waitFor(() =>
-    expect(screen.queryByText(intan.email)).not.toBeInTheDocument(),
-  );
-});
+    await screen.findByText("Data ini sudah tidak ada");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText(intan.email)).not.toBeInTheDocument(),
+    );
+  },
+);
 
 const own = `/staff/${session().staffId}`;
 test.each([
@@ -504,26 +524,6 @@ test.each([
   },
 );
 
-test("another role names what the person loses, and is all that is sent", async () => {
-  answerChange(`PATCH /staff/${bagas.id}`, () => ok(bagas));
-  const { user } = await openStaff();
-  await choose(user, bagas, "Ubah staf");
-  const roleField = () => dialog().getByRole("button", { name: /Peran/ });
-  expect(roleField()).toHaveAccessibleDescription(/^Peran baru langsung /);
-
-  await user.click(roleField());
-  await user.click(screen.getByRole("option", { name: "Dukungan" }));
-  expect(roleField()).toHaveAccessibleDescription(
-    "Dia tidak bisa lagi melihat tagihan, menandai tagihan lunas, dan melihat riwayat aktivitas, mulai dari halaman berikutnya yang dia buka.",
-  );
-  await user.click(dialog().getByRole("button", { name: "Simpan perubahan" }));
-
-  await screen.findByText("Data Bagas Prakoso sudah disimpan");
-  expect(sent.mock.calls).toEqual([
-    [`PATCH /staff/${bagas.id}`, { roleId: supportRole.id }],
-  ]);
-});
-
 test("a role that was refused loses nothing, and the next one warns again", async () => {
   answerChange(`PATCH ${own}`, () => fail(409, "E-700005"));
   const { user } = await openStaff();
@@ -542,6 +542,26 @@ test("a role that was refused loses nothing, and the next one warns again", asyn
   expect(roleField()).toHaveAccessibleDescription(
     /^Kamu langsung tidak bisa lagi /,
   );
+});
+
+test("another role names what the person loses, and is all that is sent", async () => {
+  answerChange(`PATCH /staff/${bagas.id}`, () => ok(bagas));
+  const { user } = await openStaff();
+  await choose(user, bagas, "Ubah staf");
+  const roleField = () => dialog().getByRole("button", { name: /Peran/ });
+  expect(roleField()).toHaveAccessibleDescription(/^Peran baru langsung /);
+
+  await user.click(roleField());
+  await user.click(screen.getByRole("option", { name: "Dukungan" }));
+  expect(roleField()).toHaveAccessibleDescription(
+    "Dia tidak bisa lagi melihat tagihan, menandai tagihan lunas, dan melihat riwayat aktivitas, mulai dari halaman berikutnya yang dia buka.",
+  );
+  await user.click(dialog().getByRole("button", { name: "Simpan perubahan" }));
+
+  await screen.findByText("Data Bagas Prakoso sudah disimpan");
+  expect(sent.mock.calls).toEqual([
+    [`PATCH /staff/${bagas.id}`, { roleId: supportRole.id }],
+  ]);
 });
 
 test("a change that may be saved is taken back in full", async () => {
