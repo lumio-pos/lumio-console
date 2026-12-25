@@ -558,7 +558,7 @@ test("a shop that stopped selling gets a period from the day of the transfer, bu
   await user.click(dateField());
   await user.click(screen.getByRole("button", { name: "Bulan sebelumnya" }));
   await user.click(screen.getByRole("button", { name: /26 November/ }));
-  expect(period()).toMatch(/^27 Nov\s*–\s*26 Des 2026, bulanan$/);
+  expect(period()).toMatch(/^27 Nov–26 Des 2026, bulanan$/);
 });
 
 test("a payment on the page of a shop also brings its new state", async () => {

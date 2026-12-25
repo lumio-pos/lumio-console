@@ -47,10 +47,7 @@ async function readRows() {
   await screen.findAllByRole("rowheader");
   const [, ...rows] = screen.getAllByRole("row");
   return rows.map((row) =>
-    [...row.children].map((cell) =>
-      // The blanks around the dash differ between the versions of Node.
-      cell.textContent.replaceAll(/\s*–\s*/g, "–").replaceAll(/\s/g, " "),
-    ),
+    [...row.children].map((cell) => cell.textContent.replaceAll(/\s/g, " ")),
   );
 }
 

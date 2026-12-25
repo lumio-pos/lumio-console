@@ -47,10 +47,15 @@ export function InvoiceNumber({ invoice }: InvoiceProps) {
 /** "1–31 Jan 2027" */
 export function InvoicePeriod({ invoice }: InvoiceProps) {
   const intl = useIntl();
-  return intl.formatDateTimeRange(
-    new Date(invoice.periodStart),
-    lastDayOfPeriod(invoice.periodEnd),
-    { dateStyle: "medium" },
+  return (
+    intl
+      .formatDateTimeRange(
+        new Date(invoice.periodStart),
+        lastDayOfPeriod(invoice.periodEnd),
+        { dateStyle: "medium" },
+      )
+      // Between two months some browsers put blanks around the dash.
+      .replace(/\s*–\s*/, "–")
   );
 }
 
