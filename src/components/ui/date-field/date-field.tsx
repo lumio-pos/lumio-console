@@ -4,7 +4,7 @@ import {
   CalendarBlankIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
-import { useContext, useEffect, useEffectEvent, useId } from "react";
+import { useContext, useEffect, useEffectEvent, useId, useRef } from "react";
 import { flushSync } from "react-dom";
 import {
   Button,
@@ -88,6 +88,7 @@ export function DateField({
 }: DateFieldProps) {
   const intl = useIntl();
   const labelId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const buttonId = useId();
   const valueId = useId();
   const helperId = useId();
@@ -112,6 +113,7 @@ export function DateField({
       </label>
       <DialogTrigger>
         <Button
+          ref={buttonRef}
           id={buttonId}
           name={name}
           isDisabled={isDisabled}
@@ -142,7 +144,10 @@ export function DateField({
                   // Before the date changes, or React Aria says it in English.
                   // The button says it when it gets the focus back.
                   flushSync(close);
-                  onChange(day);
+                  flushSync(() => onChange(day));
+                  // React Aria waits a frame with it. A dialog around the field
+                  // takes a focus that is lost half a second after it opened.
+                  buttonRef.current?.focus();
                 }}
               >
                 <div className={styles.header}>
