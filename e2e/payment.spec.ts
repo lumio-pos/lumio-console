@@ -53,6 +53,7 @@ test("marks an invoice paid with the keyboard alone, after a date that was refus
   await page.keyboard.press("Enter");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
+  await expect(date).toBeFocused();
   await expect(date).toHaveText("23 Des 2026");
   api.answer("markPlatformInvoicePaid", [ok(paidInvoice())]);
   api.answer("listPlatformInvoices", ok([]));
