@@ -7,7 +7,16 @@ type RowButtonProps = { onPress: () => void; children: ReactNode };
 export function RowButton({ onPress, children }: RowButtonProps) {
   return (
     <span className={styles.cell}>
-      <button type="button" onClick={onPress} className={styles.button}>
+      <button
+        type="button"
+        onClick={(event) => {
+          // Safari gives a button no focus after a click, and the drawer gives
+          // the focus back to what had it.
+          event.currentTarget.focus();
+          onPress();
+        }}
+        className={styles.button}
+      >
         {children}
       </button>
     </span>
