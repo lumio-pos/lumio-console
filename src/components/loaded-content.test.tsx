@@ -76,6 +76,15 @@ test.each([
     failure: new ApiTimeoutError(),
     text: "Cek koneksi internet kamu",
   },
+  {
+    name: "a wait that is over",
+    failure: new ApiError(
+      429,
+      [{ code: "E-100007", field: "_root", message: "Not for people." }],
+      0,
+    ),
+    text: "Sekarang kamu bisa coba lagi.",
+  },
 ])("a first read says why it failed: $name", async ({ failure, text }) => {
   renderPage({ shops: null }, failure);
 

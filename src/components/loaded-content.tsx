@@ -14,6 +14,10 @@ const messages = defineMessages({
     defaultMessage:
       "Data belum sampai ke sini. Cek koneksi internet kamu, lalu coba lagi.",
   },
+  waitOver: {
+    id: "app.loadedContent.waitOver",
+    defaultMessage: "Sekarang kamu bisa coba lagi.",
+  },
   retry: { id: "app.loadedContent.retry", defaultMessage: "Coba lagi" },
 });
 
@@ -91,8 +95,6 @@ export function LoadedContent<Data>({
 function FailureReason({ error }: { error: ApiError }) {
   const failure = useFailure(error);
   // Without an answer the connection is the first thing to look at.
-  if (error.status === null || failure === null) {
-    return <FormattedMessage {...messages.failed} />;
-  }
-  return failure.text;
+  if (error.status === null) return <FormattedMessage {...messages.failed} />;
+  return failure?.text ?? <FormattedMessage {...messages.waitOver} />;
 }
