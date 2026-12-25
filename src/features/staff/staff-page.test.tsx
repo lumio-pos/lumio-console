@@ -524,6 +524,26 @@ test("another role names what the person loses, and is all that is sent", async 
   ]);
 });
 
+test("a role that was refused loses nothing, and the next one warns again", async () => {
+  answerChange(`PATCH ${own}`, () => fail(409, "E-700005"));
+  const { user } = await openStaff();
+  await choose(user, ownRecord(), "Ubah staf");
+  const roleField = () => dialog().getByRole("button", { name: /Peran/ });
+  const pick = async (name: string) => {
+    await user.click(roleField());
+    await user.click(screen.getByRole("option", { name }));
+  };
+  await pick("Keuangan");
+  await user.click(dialog().getByRole("button", { name: "Simpan perubahan" }));
+  await dialog().findByRole("alert");
+  expect(roleField()).not.toHaveAccessibleDescription();
+
+  await pick("Dukungan");
+  expect(roleField()).toHaveAccessibleDescription(
+    /^Kamu langsung tidak bisa lagi /,
+  );
+});
+
 test("a change that may be saved is taken back in full", async () => {
   const change = `PATCH /staff/${bagas.id}` as const;
   answerChange(change, () => HttpResponse.error());

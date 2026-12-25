@@ -121,6 +121,8 @@ export function useTeamChange<Variables, Result>({
     pending: isPending ? variables : undefined,
     isPending,
     error,
+    /** What `error` is about. */
+    failed: error ? variables : undefined,
     /** What the API may have done, although no clear answer came. */
     lostTries,
     /** Forgets the last failure. */
