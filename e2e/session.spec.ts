@@ -22,11 +22,17 @@ const comeBack = (page: Page) =>
 const notice = (page: Page) =>
   page.getByText("Sesimu berakhir. Masuk lagi untuk lanjut.");
 
-/** Reads the session now, as the last request before nobody is there. */
+/**
+ * Reads the session and the open list now, as the last requests before nobody
+ * is there. Only for a page with a list of shops or invoices.
+ */
 async function sendLastRequest(page: Page) {
-  const answer = page.waitForResponse("**/api/platform/auth/get-session");
+  const answers = [
+    /\/auth\/get-session$/,
+    /\/platform\/(tenants|invoices)\?/,
+  ].map((url) => page.waitForResponse(url));
   await comeBack(page);
-  await (await answer).finished();
+  for (const answer of answers) await (await answer).finished();
 }
 
 /** Counts the requests to the API from here on. */

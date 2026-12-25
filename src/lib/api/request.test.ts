@@ -7,6 +7,7 @@ import {
   createPlatformSession,
   deletePlatformSession,
   getPlatformSession,
+  listPlatformTenants,
 } from "./generated/endpoints.ts";
 import {
   ApiTimeoutError,
@@ -177,6 +178,23 @@ test("30 minutes after the last answer the session ends, once", async () => {
   await expectEndIn30Minutes();
   await vi.advanceTimersByTimeAsync(60 * MINUTE);
   expect(sessionEnded).toHaveBeenCalledOnce();
+});
+
+test("an answer without a session in it starts the 30 minutes again too", async () => {
+  await signInAt("2026-12-26T03:00:00Z");
+  const { released, release } = hold();
+  apiServer.use(
+    http.get("/api/platform/tenants", async () => {
+      await released;
+      return ok([], { total: 0 });
+    }),
+  );
+  const read = listPlatformTenants();
+  await vi.advanceTimersByTimeAsync(10_000);
+  release();
+  await read;
+
+  await expectEndIn30Minutes();
 });
 
 test("a request without an answer starts the 30 minutes again too", async () => {
