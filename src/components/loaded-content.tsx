@@ -38,7 +38,6 @@ export function LoadedContent<Data>({
   children,
 }: LoadedContentProps<Data>) {
   const contentRef = useRef<HTMLDivElement>(null);
-  const failure = useFailure(error);
 
   function retry() {
     // The pressed button goes away with the failure.
@@ -62,11 +61,7 @@ export function LoadedContent<Data>({
             </Button>
           }
         >
-          {error.status === null || failure === null ? (
-            <FormattedMessage {...messages.failed} />
-          ) : (
-            failure.text
-          )}
+          <FailureReason error={error} />
         </StateCard>
       </div>
     );
@@ -91,4 +86,13 @@ export function LoadedContent<Data>({
       {renderContent()}
     </div>
   );
+}
+
+function FailureReason({ error }: { error: ApiError }) {
+  const failure = useFailure(error);
+  // Without an answer the connection is the first thing to look at.
+  if (error.status === null || failure === null) {
+    return <FormattedMessage {...messages.failed} />;
+  }
+  return failure.text;
 }
