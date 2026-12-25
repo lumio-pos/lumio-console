@@ -3,11 +3,9 @@
   align-items: center;
   gap: var(--lumio-space-16);
   height: 64px;
-  padding: 0 var(--lumio-space-16);
-}
-
-.row + .row {
-  border-top: 1px solid var(--lumio-color-border-default);
+  /* In the middle, as the content of a table row. */
+  padding: 1px var(--lumio-space-16) 0;
+  border-bottom: 1px solid var(--lumio-color-border-default);
 }
 
 .bar {
