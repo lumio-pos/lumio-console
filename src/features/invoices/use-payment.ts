@@ -12,7 +12,7 @@ import type {
   PlatformInvoice,
   PlatformInvoiceMarkPaid,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { ApiError, type ErrorCode } from "../../lib/api/request.ts";
+import { ApiError, type ErrorCode, isUnclear } from "../../lib/api/request.ts";
 import { formatPeriod } from "../../lib/period.ts";
 import { dateInWib } from "../../lib/wib.ts";
 import {
@@ -40,14 +40,6 @@ const paidAndMovedMessage = defineMessage<{
 
 /** The refusals after which the invoice is not the one on the screen. */
 const outdatedInvoiceCodes: ErrorCode[] = ["E-700012", "E-700013", "E-700014"];
-
-/** The request may have been done, or the answer comes from no API at all. */
-export function isUnclear(error: Error | null): boolean {
-  return (
-    error !== null &&
-    (!(error instanceof ApiError) || error.isWithoutClearAnswer)
-  );
-}
 
 /** As the API takes it. The total is the one on the screen. */
 export type Transfer = { paidOn: string; reference: string };

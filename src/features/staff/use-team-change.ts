@@ -12,7 +12,7 @@ import {
   getListPlatformRolesQueryKey,
   getListPlatformStaffQueryKey,
 } from "../../lib/api/generated/endpoints.ts";
-import { ApiError } from "../../lib/api/request.ts";
+import { ApiError, isUnclear } from "../../lib/api/request.ts";
 
 const messages = defineMessages({
   gone: { id: "staff.change.gone", defaultMessage: "Data ini sudah tidak ada" },
@@ -76,7 +76,7 @@ export function useTeamChange<Variables, Result>({
       try {
         return await send(sent);
       } catch (thrown) {
-        if (isUnclear(thrown as Error)) keepLostTry(sent);
+        if (isUnclear(thrown)) keepLostTry(sent);
         const reason = await onFailure?.(thrown);
         if (reason !== undefined) return reason;
         throw thrown;
@@ -136,13 +136,6 @@ export function useTeamChange<Variables, Result>({
     /** Forgets the last failure. */
     reset,
   };
-}
-
-export function isUnclear(error: Error | null): boolean {
-  return (
-    error !== null &&
-    (!(error instanceof ApiError) || error.isWithoutClearAnswer)
-  );
 }
 
 /** The refusals after which another try has no sense. */

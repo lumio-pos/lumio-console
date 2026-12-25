@@ -54,6 +54,14 @@ export function isError(error: unknown, code: ErrorCode): boolean {
   return error instanceof ApiError && error.hasCode(code);
 }
 
+/** The API may have done it, or the answer comes from no API at all. */
+export function isUnclear(error: unknown): boolean {
+  return (
+    error !== null &&
+    (!(error instanceof ApiError) || error.isWithoutClearAnswer)
+  );
+}
+
 // Orval looks this name up in the mutator file and types the error of every hook with it.
 export type ErrorType<_Body> = ApiError;
 

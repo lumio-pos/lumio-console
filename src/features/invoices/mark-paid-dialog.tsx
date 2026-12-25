@@ -12,10 +12,10 @@ import { Detail } from "../../components/ui/detail-list/detail-list.tsx";
 import { Dialog, DialogFooter } from "../../components/ui/dialog/dialog.tsx";
 import { Spinner } from "../../components/ui/spinner/spinner.tsx";
 import type { PlatformInvoice } from "../../lib/api/generated/model/index.valibot.ts";
-import { ApiError } from "../../lib/api/request.ts";
+import { ApiError, isUnclear } from "../../lib/api/request.ts";
 import { InvoiceSummary } from "./invoice-summary.tsx";
 import { PaymentForm, type PaymentValues } from "./payment-form.tsx";
-import { isUnclear, usePayment } from "./use-payment.ts";
+import { usePayment } from "./use-payment.ts";
 
 const messages = defineMessages({
   intro: {
