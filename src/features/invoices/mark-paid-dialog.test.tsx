@@ -224,6 +224,43 @@ test("the dialog shows one name of a shop that kept it", async () => {
   );
 });
 
+/** From the day of the transfer, 28 December. */
+const moved = {
+  periodStart: "2026-12-27T17:00:00.000Z",
+  periodEnd: "2027-01-27T17:00:00.000Z",
+};
+
+test("a payment that moves the period says the new one", async () => {
+  const { user } = await openDialog();
+  await fillIn(user);
+  answerPayment(() => ok(paidInvoice(moved)));
+
+  await user.click(submit());
+
+  expect(
+    await screen.findByText(
+      "INV-100112 dari Kopi Senja sudah lunas. Periode menjadi 28 Des 2026–27 Jan 2027.",
+    ),
+  ).toBeInTheDocument();
+});
+
+test("a payment whose answer got lost says the new period too", async () => {
+  const { user } = await openDialog();
+  await fillIn(user);
+  answerPayment(() => {
+    stored = paidInvoice(moved);
+    return HttpResponse.error();
+  });
+
+  await user.click(submit());
+
+  expect(
+    await screen.findByRole("dialog", { name: "INV-100112 sudah lunas" }),
+  ).toHaveAccessibleDescription(
+    "Jawaban server tadi tidak sampai, tapi pembayarannya sudah tercatat. Periode menjadi 28 Des 2026–27 Jan 2027.",
+  );
+});
+
 test("an invoice that somebody else has marked paid shows that payment", async () => {
   const { user } = await openDialog();
   await pickDate(user, /24 Desember/);
