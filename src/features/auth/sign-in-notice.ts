@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 export type SignInNotice =
   // Unlike in lumio-web without the email, because nothing of a session may stay
   // on the page after its end.
-  | { kind: "session-ended"; email?: undefined }
+  | { kind: "session-ended"; isIdle: boolean; email?: undefined }
   | { kind: "account-ready"; email: string };
 
 // In memory only: the email must not reach the URL, the history or web storage.

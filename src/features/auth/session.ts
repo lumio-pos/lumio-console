@@ -1,4 +1,5 @@
 import {
+  focusManager,
   type QueryClient,
   queryOptions,
   useQuery,
@@ -8,7 +9,7 @@ import {
   type RegisteredRouter,
   useRouter,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   getGetPlatformSessionQueryKey,
   getPlatformSession,
@@ -113,11 +114,31 @@ export async function leaveSignIn(router: RegisteredRouter): Promise<void> {
   await router.navigate({ href: state.returnTo ?? "/", replace: true });
 }
 
-/** Reads the session beside the sign-in page and leaves it when there is one. */
-export function useLeaveWhenSignedIn({ enabled }: { enabled: boolean }): void {
+/**
+ * Reads the session beside the sign-in page and leaves it when there is one.
+ * With `waitsForPerson` the first read waits until somebody comes back to the
+ * window.
+ */
+export function useLeaveWhenSignedIn({
+  enabled,
+  waitsForPerson,
+}: {
+  enabled: boolean;
+  waitsForPerson: boolean;
+}): void {
   const router = useRouter();
-  const { data: session } = useQuery({ ...sessionQuery, enabled });
-  const isLeaving = enabled && session !== undefined;
+  const [hasComeBack, setHasComeBack] = useState(false);
+  const canRead = enabled && (!waitsForPerson || hasComeBack);
+  const { data: session } = useQuery({ ...sessionQuery, enabled: canRead });
+  const isLeaving = canRead && session !== undefined;
+
+  useEffect(
+    () =>
+      focusManager.subscribe((isFocused) => {
+        if (isFocused) setHasComeBack(true);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (isLeaving) void leaveSignIn(router);

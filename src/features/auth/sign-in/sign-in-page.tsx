@@ -33,7 +33,12 @@ export function SignInPage() {
   // Whoever has just set up an account signs in with it, also in a browser
   // where somebody else is signed in.
   const isAccountNew = notice?.kind === "account-ready";
-  useLeaveWhenSignedIn({ enabled: !isAccountNew && !hasTried });
+  useLeaveWhenSignedIn({
+    enabled: !isAccountNew && !hasTried,
+    // After 30 minutes nobody may be there. If the session still lives, a read
+    // would bring the data back.
+    waitsForPerson: notice?.kind === "session-ended" && notice.isIdle,
+  });
 
   return (
     <AuthLayout>

@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import type { ErrorDetail } from "./generated/model/index.valibot.ts";
+import { idleTimeLeft, noteRequest } from "./idle.ts";
 
 export type ErrorCode = ErrorDetail["code"];
 
@@ -75,17 +76,48 @@ const SessionResult = v.object({
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS", "TRACE"]);
 const TIMEOUT_MS = 30_000;
+const IDLE_CHECK_MS = 60_000;
+
+/** Refused by the API, or closed here after 30 minutes without a request. */
+export type SessionEnd = "refused" | "idle";
 
 // In memory only: the token must never reach web storage.
 let csrfToken: string | null = null;
-let handleSessionEnded = (): void => {};
+let handleSessionEnded = (_end: SessionEnd): void => {};
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
 
-export function setSessionEndedHandler(handler: () => void): void {
+export function setSessionEndedHandler(
+  handler: (end: SessionEnd) => void,
+): void {
   handleSessionEnded = handler;
 }
 
 export function forgetCsrfToken(): void {
   csrfToken = null;
+  clearTimeout(idleTimer);
+}
+
+function endSession(end: SessionEnd): void {
+  forgetCsrfToken();
+  handleSessionEnded(end);
+}
+
+function endSessionWhenIdle(): void {
+  if (csrfToken === null) return;
+  clearTimeout(idleTimer);
+  const timeLeft = idleTimeLeft();
+  if (timeLeft <= 0) {
+    endSession("idle");
+    return;
+  }
+  // Timers stand still while the computer sleeps, so none waits for long.
+  idleTimer = setTimeout(endSessionWhenIdle, Math.min(timeLeft, IDLE_CHECK_MS));
+}
+
+// After a sleep the timer can be late. TanStack Query reads the page again at
+// these two events, which would keep the session alive, so this comes first.
+for (const event of ["visibilitychange", "online"]) {
+  window.addEventListener(event, endSessionWhenIdle, { capture: true });
 }
 
 export async function request<T>(
@@ -93,6 +125,17 @@ export async function request<T>(
   options: RequestInit,
 ): Promise<T> {
   const tokenAtSend = csrfToken;
+  // A click can come before the late timer. Sent, it would hide the sleep.
+  endSessionWhenIdle();
+  if (tokenAtSend !== csrfToken) {
+    throw new ApiError(401, [
+      { code: "E-110006", field: "_root", message: "The session was idle." },
+    ]);
+  }
+  // Without a session here, such as on the sign-in page, a request must not
+  // keep the pages of another tab open.
+  if (tokenAtSend !== null) noteRequest();
+
   const isSafe = SAFE_METHODS.has(options.method ?? "GET");
   const headers = new Headers(options.headers);
   if (tokenAtSend !== null && !isSafe) {
@@ -100,6 +143,10 @@ export async function request<T>(
   }
 
   const { status, ok, body } = await send(url, { ...options, headers });
+  // The computer may have slept until this answer. Then it must not start the
+  // 30 minutes again, here or in another tab.
+  endSessionWhenIdle();
+  if (tokenAtSend !== null && tokenAtSend === csrfToken) noteRequest();
 
   const envelope = v.safeParse(Envelope, body);
   if (!envelope.success) throw new ApiError(status);
@@ -114,8 +161,7 @@ export async function request<T>(
       tokenAtSend !== null &&
       tokenAtSend === csrfToken
     ) {
-      forgetCsrfToken();
-      handleSessionEnded();
+      endSession("refused");
     }
     throw error;
   }
@@ -125,6 +171,8 @@ export async function request<T>(
   // sign-out must not bring its older token back.
   if (session.success && (!isSafe || tokenAtSend === csrfToken)) {
     csrfToken = session.output.result.csrfToken;
+    noteRequest();
+    endSessionWhenIdle();
   }
   return body as T;
 }

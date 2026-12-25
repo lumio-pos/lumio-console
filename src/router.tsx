@@ -23,14 +23,17 @@ export function createAppRouter(queryClient: QueryClient) {
     }
   });
 
-  setSessionEndedHandler(() => {
+  setSessionEndedHandler((end) => {
     // Also one that failed: only its answer may be lost, and the session over.
     const hasAskedSignOut =
       queryClient.getMutationCache().find({
         mutationKey: getDeletePlatformSessionMutationKey(),
       }) !== undefined;
     if (!hasAskedSignOut) {
-      leaveSignInNotice(queryClient, { kind: "session-ended" });
+      leaveSignInNotice(queryClient, {
+        kind: "session-ended",
+        isIdle: end === "idle",
+      });
     }
     forgetSession(queryClient);
     void router.navigate({
