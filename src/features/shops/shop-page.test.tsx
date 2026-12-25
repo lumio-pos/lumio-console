@@ -1,14 +1,17 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { http } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
 import type {
   PlatformTenantDetail,
   Subscription,
 } from "../../lib/api/generated/model/index.valibot.ts";
+import { createQueryClient } from "../../lib/query-client.ts";
+import { Providers } from "../../providers.tsx";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { renderApp } from "../../testing/render-app.tsx";
 import { session } from "../../testing/session.ts";
 import { shopDetail } from "../../testing/shops.ts";
+import { ShopSubscription } from "./shop-subscription.tsx";
 
 const SHOP = `/api/platform/tenants/${shopDetail().id}`;
 
@@ -35,6 +38,25 @@ function openShopWith(subscription: Partial<Subscription>) {
       ...subscription,
     },
   });
+}
+
+/** The card alone, because the badge beside the title knows no such state. */
+function renderNewState({ sellingAllowed }: { sellingAllowed: boolean }) {
+  render(
+    <Providers queryClient={createQueryClient()}>
+      <ShopSubscription
+        subscription={{
+          ...shopDetail().subscription,
+          status: {
+            state: "paused" as "active",
+            sellingAllowed,
+            stateEndsAt: null,
+            changedAt,
+          },
+        }}
+      />
+    </Providers>,
+  );
 }
 
 async function readSubscription() {
@@ -151,6 +173,73 @@ test("a shop that stopped says since when, and when its data goes", async () => 
   ]);
   expect(details["Data dihapus"]).toBe("4 Des 2027, kalau tetap tidak dibayar");
 });
+
+test("on the last day of a paid trial the paid period is still to come", async () => {
+  openShopWith({
+    // At 16:00 in WIB, four hours from now.
+    status: { ...trial, stateEndsAt: "2026-12-24T09:00:00.000Z" },
+    trialEndsAt: "2026-12-24T09:00:00.000Z",
+    currentPeriodStart: "2026-12-24T09:00:00.000Z",
+    currentPeriodEnd: "2027-01-24T09:00:00.000Z",
+  });
+
+  const { details } = await readSubscription();
+  expect(details).toHaveProperty("Berbayar mulai", "24 Des 2026");
+});
+
+test.each([
+  { state: "grace", stateEndsAt: "2026-12-27T17:00:00.000Z" },
+  { state: "read_only", stateEndsAt: null },
+] as const)(
+  "a paid run that is over does not read as one that goes on ($state)",
+  async ({ state, stateEndsAt }) => {
+    openShopWith({
+      status: {
+        state,
+        sellingAllowed: state === "grace",
+        stateEndsAt,
+        changedAt,
+      },
+      currentPeriodStart: "2026-10-31T17:00:00.000Z",
+      currentPeriodEnd: "2026-11-30T17:00:00.000Z",
+    });
+
+    const { details } = await readSubscription();
+    expect(details["Terakhir berbayar"]).toBe("1–30 Nov 2026");
+    expect(details).not.toHaveProperty("Berbayar sejak");
+  },
+);
+
+test("a paid run is over after its end, also in a state that a newer API adds", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-02-01T05:00:00Z") });
+  onTestFinished(() => void vi.useRealTimers());
+  renderNewState({ sellingAllowed: false });
+
+  const { details } = await readSubscription();
+  expect(details["Terakhir berbayar"]).toBe("1 Nov 2026–31 Jan 2027");
+});
+
+test("an interval that a newer API adds does not break the page", async () => {
+  openShopWith({ billingInterval: "quarterly" as "yearly" });
+
+  const { details } = await readSubscription();
+  expect(details["Cara bayar"]).toBe("Tidak dikenal");
+});
+
+test.each([
+  { sellingAllowed: true, selling: "Kasir bisa jualan." },
+  { sellingAllowed: false, selling: "Kasir tidak bisa jualan." },
+])(
+  "a state that a newer API adds still says: $selling",
+  async ({ sellingAllowed, selling }) => {
+    renderNewState({ sellingAllowed });
+
+    expect((await readSubscription()).texts).toEqual([
+      "Status tidak dikenal",
+      selling,
+    ]);
+  },
+);
 
 test("each owner has a button that copies the right email", async () => {
   const { user } = openShop({

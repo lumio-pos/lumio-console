@@ -32,6 +32,10 @@ const messages = defineMessages({
     id: "shops.subscription.paidFrom",
     defaultMessage: "Berbayar mulai",
   },
+  lastPaid: {
+    id: "shops.subscription.lastPaid",
+    defaultMessage: "Terakhir berbayar",
+  },
   neverPaid: {
     id: "shops.subscription.neverPaid",
     defaultMessage: "Belum pernah bayar",
@@ -58,6 +62,18 @@ const messages = defineMessages({
     defaultMessage:
       "Kasir tidak bisa jualan. Laporan dan ekspor tetap bisa dibuka pemiliknya.",
   },
+  unknownState: {
+    id: "shops.subscription.state.unknown",
+    defaultMessage: "Status tidak dikenal",
+  },
+  selling: {
+    id: "shops.subscription.selling",
+    defaultMessage: "Kasir bisa jualan.",
+  },
+  notSelling: {
+    id: "shops.subscription.notSelling",
+    defaultMessage: "Kasir tidak bisa jualan.",
+  },
 });
 const intervalMessages = defineMessages({
   monthly: {
@@ -71,6 +87,10 @@ const intervalMessages = defineMessages({
   notChosen: {
     id: "shops.subscription.interval.notChosen",
     defaultMessage: "Belum dipilih, ditagih bulanan",
+  },
+  unknown: {
+    id: "shops.subscription.interval.unknown",
+    defaultMessage: "Tidak dikenal",
   },
 });
 const stateMessages = defineMessages<{
@@ -121,42 +141,26 @@ export function ShopSubscription({ subscription }: ShopSubscriptionProps) {
     status,
     billingInterval,
     trialEndsAt,
-    currentPeriodStart,
     billableOutlets,
     deletionScheduledAt,
   } = subscription;
-  // What ended has no end, so the start of that state takes its place.
-  const date =
-    status.stateEndsAt === null
-      ? new Date(status.changedAt)
-      : lastMoment(status.stateEndsAt);
-  // Paid during the trial, which the paid period follows.
-  const isPaidAhead =
-    currentPeriodStart !== null && daysUntil(new Date(currentPeriodStart)) > 0;
+  const interval = billingInterval ?? "notChosen";
   return (
     <Section title={intl.formatMessage(messages.title)}>
       <div className={`lumio-text-body-m ${sectionStyles.lead}`}>
-        <p>
-          <FormattedMessage
-            {...stateMessages[status.state]}
-            values={{ date }}
-          />
-        </p>
-        <p>
-          {status.state === "read_only" ? (
-            <FormattedMessage {...messages.readOnly} />
-          ) : (
-            <>
-              <DaysLeft date={date} />.{" "}
-              <NextStep subscription={subscription} stateEnd={date} />
-            </>
-          )}
-        </p>
+        {/* A newer API can have more states and intervals. */}
+        {status.state in stateMessages ? (
+          <State subscription={subscription} />
+        ) : (
+          <UnknownState sellingAllowed={status.sellingAllowed} />
+        )}
       </div>
       <DetailList>
         <Detail name={intl.formatMessage(messages.interval)}>
           <FormattedMessage
-            {...intervalMessages[billingInterval ?? "notChosen"]}
+            {...intervalMessages[
+              interval in intervalMessages ? interval : "unknown"
+            ]}
           />
         </Detail>
         <Detail name={intl.formatMessage(messages.trial)}>
@@ -165,17 +169,7 @@ export function ShopSubscription({ subscription }: ShopSubscriptionProps) {
             values={{ date: lastMoment(trialEndsAt) }}
           />
         </Detail>
-        <Detail
-          name={intl.formatMessage(
-            isPaidAhead ? messages.paidFrom : messages.paidSince,
-          )}
-        >
-          {currentPeriodStart === null ? (
-            <FormattedMessage {...messages.neverPaid} />
-          ) : (
-            <FormattedDate value={currentPeriodStart} dateStyle="medium" />
-          )}
-        </Detail>
+        <PaidRun subscription={subscription} />
         <Detail name={intl.formatMessage(messages.outlets)}>
           <FormattedMessage
             {...outletsMessage}
@@ -192,6 +186,87 @@ export function ShopSubscription({ subscription }: ShopSubscriptionProps) {
         )}
       </DetailList>
     </Section>
+  );
+}
+
+function State({ subscription }: ShopSubscriptionProps) {
+  const { state, stateEndsAt, changedAt } = subscription.status;
+  // What ended has no end, so the start of that state takes its place.
+  const date =
+    stateEndsAt === null ? new Date(changedAt) : lastMoment(stateEndsAt);
+  return (
+    <>
+      <p>
+        <FormattedMessage {...stateMessages[state]} values={{ date }} />
+      </p>
+      <p>
+        {state === "read_only" ? (
+          <FormattedMessage {...messages.readOnly} />
+        ) : (
+          <>
+            <DaysLeft date={date} />.{" "}
+            <NextStep subscription={subscription} stateEnd={date} />
+          </>
+        )}
+      </p>
+    </>
+  );
+}
+
+function UnknownState({ sellingAllowed }: { sellingAllowed: boolean }) {
+  return (
+    <>
+      <p>
+        <FormattedMessage {...messages.unknownState} />
+      </p>
+      <p>
+        <FormattedMessage
+          {...(sellingAllowed ? messages.selling : messages.notSelling)}
+        />
+      </p>
+    </>
+  );
+}
+
+/** The time that the shop has paid for without a gap. */
+function PaidRun({ subscription }: ShopSubscriptionProps) {
+  const intl = useIntl();
+  const {
+    status: { state },
+    currentPeriodStart,
+    currentPeriodEnd,
+  } = subscription;
+  if (currentPeriodStart === null || currentPeriodEnd === null) {
+    return (
+      <Detail name={intl.formatMessage(messages.paidSince)}>
+        <FormattedMessage {...messages.neverPaid} />
+      </Detail>
+    );
+  }
+  // The API keeps the dates of a run that is over.
+  if (Date.parse(currentPeriodEnd) <= Date.now()) {
+    return (
+      <Detail name={intl.formatMessage(messages.lastPaid)}>
+        {intl
+          .formatDateTimeRange(
+            new Date(currentPeriodStart),
+            lastDayOfPeriod(currentPeriodEnd),
+            { dateStyle: "medium" },
+          )
+          // Between two months some browsers put blanks around the dash.
+          .replace(/\s*–\s*/, "–")}
+      </Detail>
+    );
+  }
+  return (
+    <Detail
+      name={intl.formatMessage(
+        // Paid during the trial, which the paid period follows.
+        state === "trial" ? messages.paidFrom : messages.paidSince,
+      )}
+    >
+      <FormattedDate value={currentPeriodStart} dateStyle="medium" />
+    </Detail>
   );
 }
 
