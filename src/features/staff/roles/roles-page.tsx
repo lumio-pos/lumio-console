@@ -61,6 +61,7 @@ export function RolesPage({ ownId }: { ownId: string | undefined }) {
   const roles = useListPlatformRoles(WHOLE_LIST);
   // The API gives no count of the people with a role.
   const staff = useListPlatformStaff(WHOLE_LIST);
+  const allRoles = roles.data?.result ?? [];
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const closeDialog = () => setDialog(null);
   const failed = intl.formatMessage(messages.failed);
@@ -135,11 +136,14 @@ export function RolesPage({ ownId }: { ownId: string | undefined }) {
           </LoadedContent>
         )}
       </LoadedContent>
-      {dialog?.kind === "create" && <CreateRoleDialog onClose={closeDialog} />}
+      {dialog?.kind === "create" && (
+        <CreateRoleDialog roles={allRoles} onClose={closeDialog} />
+      )}
       {dialog?.kind === "edit" && (
         <EditRoleDialog
           role={dialog.role}
           people={peopleWith(dialog.role)}
+          roles={allRoles}
           onClose={closeDialog}
         />
       )}
@@ -147,7 +151,7 @@ export function RolesPage({ ownId }: { ownId: string | undefined }) {
         <DeleteRoleDialog
           role={dialog.role}
           people={peopleWith(dialog.role)}
-          roles={roles.data?.result ?? []}
+          roles={allRoles}
           ownId={ownId}
           onClose={closeDialog}
         />

@@ -1,10 +1,15 @@
 .permissions {
   display: flex;
   flex-direction: column;
-  gap: var(--lumio-space-16);
+  gap: var(--lumio-space-8);
 }
 
 .heading {
   color: var(--lumio-color-text-primary);
   font-weight: 600;
+}
+
+.unknown {
+  margin: 0;
+  color: var(--lumio-color-text-secondary);
 }

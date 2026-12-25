@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import { beforeEach, expect, test } from "vitest";
 import type { PlatformRole } from "../../../lib/api/generated/model/index.valibot.ts";
-import { fail, ok } from "../../../testing/api-server.ts";
+import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import {
   ownerRole,
@@ -14,6 +14,8 @@ import {
 } from "../../../testing/staff.ts";
 import { answerChange, sent, serveTeam } from "../../../testing/team-api.ts";
 
+// Of an API that is newer than the console.
+const newer = "shops.suspend" as PlatformRole["permissions"][number];
 const finance = role();
 const bagas = staffMember();
 const dimas = staffMember({
@@ -103,8 +105,6 @@ test("the permissions that need the invoices come and go with them", async () =>
 });
 
 test("a changed role names who gets it, and keeps what this console does not know", async () => {
-  // Of an API that is newer than the console.
-  const newer = "shops.suspend" as PlatformRole["permissions"][number];
   const newerRole = role({ permissions: [...finance.permissions, newer] });
   team.roles = [supportRole, newerRole, ownerRole];
   answerChange(`PATCH /roles/${finance.id}`, () => ok(finance));
@@ -123,6 +123,44 @@ test("a changed role names who gets it, and keeps what this console does not kno
       `PATCH /roles/${finance.id}`,
       { permissions: ["invoices.view", "audit.view", newer] },
     ],
+  ]);
+});
+
+test("a permission that this console does not know is said and outlives the invoices", async () => {
+  const newerRole = role({ permissions: ["invoices.view", newer] });
+  team.roles = [{ ...supportRole, permissions: [newer] }, newerRole, ownerRole];
+  answerChange(`PATCH /roles/${finance.id}`, () => ok(finance));
+  const { user } = await openRoles();
+  expect(screen.getByRole("row", { name: /^Dukungan/ })).toHaveTextContent(
+    "Melakukan hal lain yang belum dikenal console ini",
+  );
+
+  await choose(user, finance, "Ubah peran");
+  expect(
+    dialog().getByText(/^Peran ini juga punya izin yang belum dikenal/),
+  ).toBeInTheDocument();
+  await user.click(box("Melihat tagihan"));
+  await user.click(dialog().getByRole("button", { name: "Simpan perubahan" }));
+
+  await screen.findByText("Peran Keuangan sudah disimpan");
+  expect(sent.mock.calls).toEqual([
+    [`PATCH /roles/${finance.id}`, { permissions: [newer] }],
+  ]);
+});
+
+test("a permission without the invoices it needs can be taken away", async () => {
+  team.roles = [supportRole, role({ permissions: ["audit.view"] }), ownerRole];
+  answerChange(`PATCH /roles/${finance.id}`, () => ok(finance));
+  const { user } = await openRoles();
+  await choose(user, finance, "Ubah peran");
+
+  await user.click(box("Melihat riwayat aktivitas"));
+  expect(box("Melihat riwayat aktivitas")).not.toBeChecked();
+  await user.click(dialog().getByRole("button", { name: "Simpan perubahan" }));
+
+  await screen.findByText("Peran Keuangan sudah disimpan");
+  expect(sent.mock.calls).toEqual([
+    [`PATCH /roles/${finance.id}`, { permissions: [] }],
   ]);
 });
 
@@ -201,13 +239,61 @@ test("a name that another role has is said beside the field", async () => {
 
   await waitFor(() =>
     expect(name).toHaveAccessibleDescription(
-      "Peran keuangan sudah ada. Pakai nama lain.",
+      "Peran Keuangan sudah ada. Pakai nama lain.",
     ),
   );
   expect(sent.mock.calls).toEqual([
     [`PATCH /roles/${supportRole.id}`, { name: "keuangan" }],
   ]);
 });
+
+test("a new role cannot take a name that is there or was just taken", async () => {
+  answerChange("POST /roles", () => fail(409, "E-700008"));
+  const { user } = await openRoles();
+  await user.click(screen.getByRole("button", { name: "Buat peran" }));
+  const name = dialog().getByRole("textbox");
+  await user.type(name, "KEUANGAN{Enter}");
+  await waitFor(() =>
+    expect(name).toHaveAccessibleDescription(
+      "Peran Keuangan sudah ada. Pakai nama lain.",
+    ),
+  );
+
+  // Another Owner made it after the list was read.
+  await user.clear(name);
+  await user.type(name, "Auditor{Enter}");
+  await waitFor(() =>
+    expect(name).toHaveAccessibleDescription(
+      "Peran Auditor sudah ada. Pakai nama lain.",
+    ),
+  );
+});
+
+test.each([
+  ["Ubah peran", "PATCH", "Simpan perubahan"],
+  ["Hapus peran", "DELETE", "Hapus peran"],
+] as const)(
+  "%s ends when the role is gone meanwhile",
+  async (action, method, send) => {
+    answerChange(`${method} /roles/${supportRole.id}`, () => {
+      team.roles = [finance, ownerRole];
+      return fail(404, "E-700007");
+    });
+    const { user } = await openRoles();
+    await choose(user, supportRole, action);
+    await user.click(screen.getByRole("button", { name: send }));
+
+    await screen.findByText("Data ini sudah tidak ada");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("rowheader", { name: "Dukungan" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole("button", { name: send }),
+    ).not.toBeInTheDocument();
+  },
+);
 
 test("a role in use shows who has it instead of the question", async () => {
   const { user } = await openRoles();
@@ -263,4 +349,82 @@ test("a role that somebody got meanwhile goes once nobody has it", async () => {
   await screen.findByText("Peran Dukungan sudah dihapus");
   // The button that opened the question went away with the row.
   await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
+});
+
+test("a refusal asks the API who has the role", async () => {
+  answerChange(`DELETE /roles/${supportRole.id}`, () => fail(409, "E-700009"));
+  // The list of the page ends before the person who has the role.
+  apiServer.use(
+    http.get("/api/platform/staff", ({ request }) => {
+      const roleId = new URL(request.url).searchParams.get("roleId");
+      return roleId === supportRole.id
+        ? ok([{ ...bagas, role: supportRole }], { total: 1 })
+        : ok([dimas, ownRecord()], { total: 201 });
+    }),
+  );
+  const { user } = await openRoles();
+  await choose(user, supportRole, "Hapus peran");
+  await user.click(screen.getByRole("button", { name: "Hapus peran" }));
+
+  await screen.findByRole("dialog", { name: "Dukungan masih dipakai 1 staf" });
+  expect(
+    dialog().getByRole("button", { name: "Ubah peran Bagas Prakoso" }),
+  ).toBeInTheDocument();
+
+  // The next dialog starts from the list of the page again.
+  await user.click(dialog().getByRole("button", { name: "Tutup" }));
+  await choose(user, supportRole, "Hapus peran");
+  expect(
+    screen.getByRole("alertdialog", { name: "Hapus peran Dukungan?" }),
+  ).toBeInTheDocument();
+});
+
+test("a refusal says when the people with the role cannot be read", async () => {
+  answerChange(`DELETE /roles/${supportRole.id}`, () => fail(409, "E-700009"));
+  apiServer.use(
+    http.get("/api/platform/staff", ({ request }) =>
+      new URL(request.url).searchParams.has("roleId")
+        ? fail(403, "E-110011")
+        : undefined,
+    ),
+  );
+  const { user } = await openRoles();
+  await choose(user, supportRole, "Hapus peran");
+  await user.click(screen.getByRole("button", { name: "Hapus peran" }));
+
+  const question = within(screen.getByRole("alertdialog"));
+  expect(
+    await question.findByText(/^Peranmu baru saja berubah/),
+  ).toBeInTheDocument();
+  expect(
+    question.getByText(/^Peran ini baru saja dipakai staf lain/),
+  ).toBeInTheDocument();
+});
+
+test("a lost change of a person is known after the refusal is closed", async () => {
+  answerChange(`DELETE /roles/${supportRole.id}`, () => fail(409, "E-700009"));
+  const { user } = await openRoles();
+  await choose(user, supportRole, "Hapus peran");
+  team.people = [{ ...bagas, role: supportRole }, dimas, ownRecord()];
+  await user.click(screen.getByRole("button", { name: "Hapus peran" }));
+  const edit = { name: "Ubah peran Bagas Prakoso" };
+  await user.click(await screen.findByRole("button", edit));
+
+  const change = `PATCH /staff/${bagas.id}` as const;
+  answerChange(change, () => HttpResponse.error());
+  await user.click(dialog().getByRole("button", { name: /Dukungan/ }));
+  await user.click(screen.getByRole("option", { name: "Keuangan" }));
+  const save = { name: "Simpan perubahan" };
+  await user.click(dialog().getByRole("button", save));
+  await dialog().findByRole("alert");
+  await user.click(dialog().getByRole("button", { name: "Batal" }));
+  await user.click(dialog().getByRole("button", { name: "Tutup" }));
+
+  // The lost change may still arrive, so the old role is sent again.
+  answerChange(change, () => ok({ ...bagas, role: supportRole }));
+  await choose(user, supportRole, "Hapus peran");
+  await user.click(await screen.findByRole("button", edit));
+  await user.click(dialog().getByRole("button", save));
+  await screen.findByText("Data Bagas Prakoso sudah disimpan");
+  expect(sent).toHaveBeenLastCalledWith(change, { roleId: supportRole.id });
 });

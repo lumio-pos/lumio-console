@@ -47,10 +47,16 @@ type EditRoleDialogProps = {
   role: PlatformRole;
   /** Who has the role. */
   people: PlatformStaff[];
+  roles: PlatformRole[];
   onClose: () => void;
 };
 
-export function EditRoleDialog({ role, people, onClose }: EditRoleDialogProps) {
+export function EditRoleDialog({
+  role,
+  people,
+  roles,
+  onClose,
+}: EditRoleDialogProps) {
   const intl = useIntl();
   const showToast = useToast();
   const [outdated, setOutdated] = useState<{
@@ -127,6 +133,7 @@ export function EditRoleDialog({ role, people, onClose }: EditRoleDialogProps) {
         // Starts again from the permissions that the role has now.
         key={known.permissions.join()}
         role={{ ...known, name: outdated?.typedName ?? known.name }}
+        roles={roles}
         failure={error}
         isPending={isPending}
         onSubmit={(values) => change(onlyNew(values))}

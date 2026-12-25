@@ -8,6 +8,7 @@ import {
 import { Dialog } from "../../../components/ui/dialog/dialog.tsx";
 import { useToast } from "../../../components/ui/toast/use-toast.ts";
 import { createPlatformRole } from "../../../lib/api/generated/endpoints.ts";
+import type { PlatformRole } from "../../../lib/api/generated/model/index.valibot.ts";
 import { useTeamChange } from "../use-team-change.ts";
 import { RoleForm } from "./role-form.tsx";
 
@@ -25,7 +26,12 @@ const doneMessage = defineMessage<{ name: string }>({
   defaultMessage: "Peran {name} sudah dibuat",
 });
 
-export function CreateRoleDialog({ onClose }: { onClose: () => void }) {
+type CreateRoleDialogProps = {
+  roles: PlatformRole[];
+  onClose: () => void;
+};
+
+export function CreateRoleDialog({ roles, onClose }: CreateRoleDialogProps) {
   const intl = useIntl();
   const showToast = useToast();
   // The same for every try, so that a try after a lost answer makes no second
@@ -49,6 +55,7 @@ export function CreateRoleDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
     >
       <RoleForm
+        roles={roles}
         failure={error}
         isPending={isPending}
         onSubmit={(values) => change({ id, ...values })}

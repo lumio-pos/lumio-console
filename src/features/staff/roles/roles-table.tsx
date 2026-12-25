@@ -54,7 +54,7 @@ export function RolesTable({
 
   function describePermissions(role: PlatformRole): string {
     if (role.isOwner) return intl.formatMessage(messages.ownerPermissions);
-    const names = permissionNames(intl, role);
+    const names = permissionNames(intl, role.permissions);
     if (names.length === 0) return "—";
     return capitalize(intl.formatList(names, { type: "unit" }));
   }
