@@ -1,3 +1,7 @@
+.owners {
+  gap: var(--lumio-space-16);
+}
+
 .owner {
   display: flex;
   flex-direction: column;

@@ -40,10 +40,10 @@
   margin: 0;
 }
 
+/* Its own class sets the gap. */
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--lumio-space-16);
   margin: 0;
   padding: 0;
   list-style: none;

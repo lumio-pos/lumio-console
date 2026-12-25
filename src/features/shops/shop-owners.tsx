@@ -24,7 +24,9 @@ export function ShopOwners({ owners }: { owners: PlatformTenantOwner[] }) {
           <FormattedMessage {...messages.none} />
         </p>
       ) : (
-        <ul className={`lumio-text-body-m ${sectionStyles.list}`}>
+        <ul
+          className={`lumio-text-body-m ${sectionStyles.list} ${styles.owners}`}
+        >
           {owners.map(({ name, email }) => (
             <li key={email} className={styles.owner}>
               <div className={sectionStyles.lead}>
