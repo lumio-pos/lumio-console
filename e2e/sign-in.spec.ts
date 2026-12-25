@@ -171,7 +171,11 @@ test("shows every message of both pages on a small screen", async ({
   await checkPage();
 });
 
-for (const name of ["Pakai kode pemulihan", "Ubah email atau kata sandi"]) {
+for (const name of [
+  "Masuk",
+  "Pakai kode pemulihan",
+  "Ubah email atau kata sandi",
+]) {
   test(`the second click of a double click on "Lanjut" does not press "${name}"`, async ({
     page,
   }) => {
@@ -182,8 +186,29 @@ for (const name of ["Pakai kode pemulihan", "Ubah email atau kata sandi"]) {
     await page.getByRole("button", { name }).hover();
     await page.mouse.down({ clickCount: 2 });
     await page.mouse.up({ clickCount: 2 });
+    await expect(
+      page.getByText("Tulis 6 angka dari aplikasi autentikator."),
+    ).toHaveCount(0);
     await page.keyboard.type("482913");
 
     await expect(appCodeField(page)).toHaveValue("482913");
   });
 }
+
+test('a double click on "Masuk" sends the code once', async ({ page, api }) => {
+  const answer = held(ok(session()));
+  // A second request finds no answer, which fails the test.
+  api.answer("createPlatformSession", [answer]);
+  await page.goto("/sign-in");
+  await openCodePage(page);
+  await page.keyboard.type("482913");
+
+  const submit = page.getByRole("button", { name: "Masuk" });
+  await submit.dblclick();
+  await expect(submit.getByLabel("Memuat")).toBeVisible();
+  answer.release();
+
+  await expect(
+    page.getByRole("heading", { name: "Belum ada toko" }),
+  ).toBeVisible();
+});
