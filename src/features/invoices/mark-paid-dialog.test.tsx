@@ -65,6 +65,9 @@ beforeEach(() => {
 });
 
 const listButton = { name: "Tandai lunas INV-100112" };
+/** The open dialog hides the page behind it from a screen reader. */
+const coveredListButton = () =>
+  screen.queryByRole("button", { ...listButton, hidden: true });
 const dialog = () => within(screen.getByRole("dialog"));
 const dateField = () =>
   dialog().getByRole("button", { name: /^Tanggal transfer diterima/ });
@@ -353,9 +356,7 @@ test("closing the dialog does not turn a paid row back into an open one", async 
   // Somebody else pays it, and the list is read again with the focus.
   stored = paidInvoice();
   fireEvent(document, new Event("visibilitychange", { bubbles: true }));
-  await waitFor(() =>
-    expect(screen.queryByText(listButton.name)).not.toBeInTheDocument(),
-  );
+  await waitFor(() => expect(coveredListButton()).not.toBeInTheDocument());
   apiServer.use(http.get(LIST, () => HttpResponse.error()));
 
   await user.click(dialog().getByRole("button", { name: "Batal" }));
@@ -526,10 +527,8 @@ test("on the page of a shop the refusal stays when the role lost the invoices", 
 
   await user.click(submit());
 
-  await waitFor(() =>
-    expect(screen.queryByText(listButton.name)).not.toBeInTheDocument(),
-  );
-  expect(dialog().getByRole("alert")).toHaveTextContent(
+  await waitFor(() => expect(coveredListButton()).not.toBeInTheDocument());
+  expect(await dialog().findByRole("alert")).toHaveTextContent(
     "Peranmu baru saja berubah. Muat ulang halaman ini.",
   );
   await user.click(dialog().getByRole("button", { name: "Batal" }));
