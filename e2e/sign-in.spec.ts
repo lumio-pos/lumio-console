@@ -145,7 +145,10 @@ test("shows every message of both pages on a small screen", async ({
 
   // A window zoomed to 400 %, too short for both. What went wrong comes first.
   await page.setViewportSize({ width: 320, height: 180 });
-  await appCodeField(page).fill("482913");
+  await page.keyboard.type("482913");
+  // Firefox scrolls to what was typed one frame later. No real answer comes
+  // before that, but the one of this test can, and the banner would move away.
+  await expect(appCodeField(page)).toBeInViewport();
   await page.keyboard.press("Enter");
   await expect(appCodeField(page)).toHaveValue("");
   await expect(alert).toBeInViewport({ ratio: 1 });
