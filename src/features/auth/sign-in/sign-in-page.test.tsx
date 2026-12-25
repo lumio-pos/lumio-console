@@ -156,9 +156,10 @@ test("a double click changes the kind of code once, and so does a key", async ()
 
 test("says what is missing before it sends anything, and moves the focus there", async () => {
   const { user } = await openPage();
+  expect(email()).not.toHaveAttribute("aria-describedby");
   await user.click(button("Lanjut"));
   await waitFor(() => expect(email()).toHaveFocus());
-  expect(email()).toHaveAccessibleDescription(containing("Tulis email kamu."));
+  expect(email()).toHaveAccessibleDescription("Tulis email kamu.");
   expect(password()).toHaveAccessibleDescription("Tulis kata sandi kamu.");
 
   await fillIn(user, email(), credentials.email);
@@ -426,6 +427,7 @@ test("a new account signs in after the set-up, also where somebody else is signe
   );
   expect(email()).toHaveValue(credentials.email);
   expect(password()).toHaveFocus();
+  expect(password()).toHaveAccessibleDescription(containing("Akunmu aktif."));
   await enter(user, credentials.password);
   await enter(user, "482913");
   await answer(ok(session()));

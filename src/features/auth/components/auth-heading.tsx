@@ -5,7 +5,7 @@ type AuthHeadingProps = {
   title: string;
   introId?: string;
   banner?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 export function AuthHeading({
@@ -39,9 +39,11 @@ export function AuthHeading({
         >
           {title}
         </h1>
-        <p id={introId} className={`lumio-text-body-m ${styles.intro}`}>
-          {children}
-        </p>
+        {children && (
+          <p id={introId} className={`lumio-text-body-m ${styles.intro}`}>
+            {children}
+          </p>
+        )}
       </div>
       {banner}
     </div>
