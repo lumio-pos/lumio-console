@@ -19,6 +19,7 @@ import { Route as SignedInRolesRouteImport } from './routes/_signed-in/roles'
 import { Route as SignedInStaffRouteImport } from './routes/_signed-in/staff'
 import { Route as SetupIndexRouteImport } from './routes/setup/index'
 import { Route as SetupAccountRouteImport } from './routes/setup/account'
+import { Route as SignInGoogleRouteImport } from './routes/sign-in_.google'
 import { Route as SignedInShopsIndexRouteImport } from './routes/_signed-in/shops.index'
 import { Route as SignedInShopsTenantIdRouteImport } from './routes/_signed-in/shops.$tenantId'
 import { Route as SignedInShopsTenantIdSalesRouteImport } from './routes/_signed-in/shops.$tenantId_.sales'
@@ -72,6 +73,11 @@ const SetupAccountRoute = SetupAccountRouteImport.update({
   path: '/setup/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignInGoogleRoute = SignInGoogleRouteImport.update({
+  id: '/sign-in_/google',
+  path: '/sign-in/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignedInShopsIndexRoute = SignedInShopsIndexRouteImport.update({
   id: '/shops/',
   path: '/shops/',
@@ -98,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/roles': typeof SignedInRolesRoute
   '/staff': typeof SignedInStaffRoute
   '/setup/account': typeof SetupAccountRoute
+  '/sign-in/google': typeof SignInGoogleRoute
   '/setup/': typeof SetupIndexRoute
   '/shops/$tenantId': typeof SignedInShopsTenantIdRoute
   '/shops/': typeof SignedInShopsIndexRoute
@@ -111,6 +118,7 @@ export interface FileRoutesByTo {
   '/roles': typeof SignedInRolesRoute
   '/staff': typeof SignedInStaffRoute
   '/setup/account': typeof SetupAccountRoute
+  '/sign-in/google': typeof SignInGoogleRoute
   '/': typeof SignedInIndexRoute
   '/setup': typeof SetupIndexRoute
   '/shops/$tenantId': typeof SignedInShopsTenantIdRoute
@@ -127,6 +135,7 @@ export interface FileRoutesById {
   '/_signed-in/roles': typeof SignedInRolesRoute
   '/_signed-in/staff': typeof SignedInStaffRoute
   '/setup/account': typeof SetupAccountRoute
+  '/sign-in_/google': typeof SignInGoogleRoute
   '/_signed-in/': typeof SignedInIndexRoute
   '/setup/': typeof SetupIndexRoute
   '/_signed-in/shops/$tenantId': typeof SignedInShopsTenantIdRoute
@@ -144,6 +153,7 @@ export interface FileRouteTypes {
     | '/roles'
     | '/staff'
     | '/setup/account'
+    | '/sign-in/google'
     | '/setup/'
     | '/shops/$tenantId'
     | '/shops/'
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/roles'
     | '/staff'
     | '/setup/account'
+    | '/sign-in/google'
     | '/'
     | '/setup'
     | '/shops/$tenantId'
@@ -172,6 +183,7 @@ export interface FileRouteTypes {
     | '/_signed-in/roles'
     | '/_signed-in/staff'
     | '/setup/account'
+    | '/sign-in_/google'
     | '/_signed-in/'
     | '/setup/'
     | '/_signed-in/shops/$tenantId'
@@ -183,6 +195,7 @@ export interface RootRouteChildren {
   SignedInRoute: typeof SignedInRouteWithChildren
   SignInRoute: typeof SignInRoute
   SetupAccountRoute: typeof SetupAccountRoute
+  SignInGoogleRoute: typeof SignInGoogleRoute
   SetupIndexRoute: typeof SetupIndexRoute
 }
 
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetupAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-in_/google': {
+      id: '/sign-in_/google'
+      path: '/sign-in/google'
+      fullPath: '/sign-in/google'
+      preLoaderRoute: typeof SignInGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_signed-in/shops/': {
       id: '/_signed-in/shops/'
       path: '/shops'
@@ -314,6 +334,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignedInRoute: SignedInRouteWithChildren,
   SignInRoute: SignInRoute,
   SetupAccountRoute: SetupAccountRoute,
+  SignInGoogleRoute: SignInGoogleRoute,
   SetupIndexRoute: SetupIndexRoute,
 }
 export const routeTree = rootRouteImport

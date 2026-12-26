@@ -12,6 +12,14 @@ export async function enter(user: User, text: string) {
   await user.keyboard("{Enter}");
 }
 
+export const button = (name: string | RegExp) =>
+  screen.getByRole("button", { name });
+export const email = () => screen.getByRole("textbox", { name: "Email" });
+export const appCode = () =>
+  screen.getByRole("textbox", {
+    name: "Kode 6 angka dari aplikasi autentikator",
+  });
+
 /** The start page as a signed-in person sees it. No test needs a shop on it. */
 export function findStartPage() {
   return screen.findByRole("heading", { name: "Belum ada toko" });
@@ -21,18 +29,21 @@ export function findSignInPage() {
   return screen.findByRole("heading", { name: "Masuk ke Console" });
 }
 
+export function findEmailCodePage() {
+  return screen.findByRole("heading", { name: "Ketik kode dari email" });
+}
+
 /** From the first page of the sign-in to the one that asks for the code of the app. */
 export async function openCodePage(
   { user }: ReturnType<typeof renderApp>,
-  email: string,
+  address: string,
 ) {
   apiServer.use(
     http.post("/api/platform/auth/sign-in/email/start", () => ok(null)),
     http.post("/api/platform/auth/sign-in/email", () => ok(signInStep)),
   );
-  const field = screen.getByRole("textbox", { name: "Email" });
-  await user.clear(field);
-  await enter(user, email);
+  await user.clear(email());
+  await enter(user, address);
   await screen.findByRole("textbox", { name: "Kode dari email" });
   await enter(user, "7K2-M9QX-B4T");
   await screen.findByRole("textbox", { name: /^Kode 6 angka/ });

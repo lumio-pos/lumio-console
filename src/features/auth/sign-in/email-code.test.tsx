@@ -4,10 +4,15 @@ import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { getPlatformSession } from "../../../lib/api/generated/endpoints.ts";
 import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { hold } from "../../../testing/hold.ts";
+import { readKept } from "../../../testing/read-kept.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session, signInStep } from "../../../testing/session.ts";
 import {
+  appCode,
+  button,
+  email,
   enter,
+  findEmailCodePage,
   findSignInPage,
   findStartPage,
   type User,
@@ -21,16 +26,8 @@ const COMPLETE = "/api/platform/auth/sign-in/second-step";
 const address = "rina@example.com";
 const typedCode = "7k2-m9qx b4t";
 
-const email = () => screen.getByRole("textbox", { name: "Email" });
 const emailCode = () =>
   screen.getByRole("textbox", { name: "Kode dari email" });
-const appCode = () =>
-  screen.getByRole("textbox", {
-    name: "Kode 6 angka dari aplikasi autentikator",
-  });
-const button = (name: string | RegExp) => screen.getByRole("button", { name });
-const findEmailCodePage = () =>
-  screen.findByRole("heading", { name: "Ketik kode dari email" });
 const findAppCodePage = () =>
   screen.findByRole("heading", { name: "Ketik kode autentikator" });
 const containing = (text: string) => expect.stringContaining(text) as string;
@@ -76,23 +73,9 @@ async function openAppCodePage() {
 
 test("signs in with an email code and a code of the app, and keeps neither", async () => {
   const { user, router, queryClient } = await openPage();
-  const readKept = () =>
-    JSON.stringify([
-      router.history.location,
-      queryClient
-        .getQueryCache()
-        .getAll()
-        .map(({ queryKey, state }) => [queryKey, state]),
-      queryClient
-        .getMutationCache()
-        .getAll()
-        .map(({ state }) => state),
-      { ...localStorage },
-      { ...sessionStorage },
-    ]);
   const expectNothingKept = () => {
     for (const secret of [address, typedCode, "482913"]) {
-      expect(readKept()).not.toContain(secret);
+      expect(readKept({ router, queryClient })).not.toContain(secret);
     }
   };
 
@@ -124,7 +107,7 @@ test("signs in with an email code and a code of the app, and keeps neither", asy
   expect(complete.mock.calls).toEqual([[{ code: "482913" }]]);
   // Back leaves the app and not to a sign-in form that is of no use.
   expect(router.history.length).toBe(1);
-  expect(readKept()).not.toContain("482913");
+  expect(readKept({ router, queryClient })).not.toContain("482913");
 });
 
 test("signs in with a recovery code as the second step", async () => {

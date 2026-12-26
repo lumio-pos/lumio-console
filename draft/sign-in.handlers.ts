@@ -1,9 +1,12 @@
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import type {
   PlatformEmailSignInConfirm,
+  PlatformGoogleRequest,
+  PlatformGoogleSignInConfirm,
   PlatformSetup,
   PlatformSetupComplete,
   PlatformSignInComplete,
+  PlatformSignInMethods,
   PlatformSignInStep,
 } from "../src/lib/api/generated/model/index.valibot.ts";
 import { COOKIE, example, fail, ok } from "./extend.handlers.ts";
@@ -22,7 +25,48 @@ const [, bagas] = staff;
 
 const withoutSeparators = (code: string) => code.replace(/[\s-]/g, "");
 
-/** The end of the first step for the API: it starts a session. */
+const readPending = (request: Request) =>
+  new RegExp(`${PENDING_COOKIE}=([^;]+)`).exec(
+    request.headers.get("cookie") ?? "",
+  )?.[1];
+
+/** The first step is done, and the second one waits for this person. */
+function wait(person: (typeof staff)[number]) {
+  const step: PlatformSignInStep = {
+    hasAuthenticator: true,
+    hasPasskey: false,
+    expiresAt: new Date(now().getTime() + 10 * MINUTE).toISOString(),
+  };
+  return ok(step, {
+    headers: {
+      "Set-Cookie": `${PENDING_COOKIE}=${person.id}; Path=/; Max-Age=600`,
+    },
+  });
+}
+
+/** What the page in place of Google offers, by the `code` that it gives. */
+const GOOGLE_ACCOUNTS = {
+  bagas: "bagas@example.com",
+  maya: "maya@example.com",
+  stranger: "An account that nobody in the console has",
+  down: "Google does not answer the API",
+  off: "Google was turned off in between",
+};
+
+/** Until the server stops. `sign-in.md` has the addresses that change it. */
+let isGoogleOn = true;
+
+function googlePage(state: string) {
+  const links = Object.entries(GOOGLE_ACCOUNTS).map(
+    ([code, label]) =>
+      `<li><a href="/sign-in/google?code=${code}&state=${state}">${label}</a></li>`,
+  );
+  return HttpResponse.html(
+    `<!doctype html><title>Example of Google</title><h1>Example of Google</h1><ul>${links.join("")}<li><a href="/sign-in/google?error=access_denied&state=${state}">Cancel</a></li></ul>`,
+  );
+}
+
+/** The end of the sign-in for the API: it starts a session. */
 function start(person: (typeof staff)[number], result: unknown) {
   return ok(result, {
     headers: [
@@ -41,21 +85,45 @@ export const handlers = [
     if (!person || withoutSeparators(code).toUpperCase() !== EMAIL_CODE) {
       return fail(401, "E-700001");
     }
-    const step: PlatformSignInStep = {
-      hasAuthenticator: true,
-      hasPasskey: false,
-      expiresAt: new Date(now().getTime() + 10 * MINUTE).toISOString(),
+    return wait(person);
+  }),
+  http.get("*/api/platform/auth/sign-in/methods", () => {
+    const methods: PlatformSignInMethods = { google: isGoogleOn, apple: false };
+    return ok(methods);
+  }),
+  http.get("*/api/draft/google/:position", ({ params }) => {
+    isGoogleOn = params.position === "on";
+    return new HttpResponse(null, {
+      status: 302,
+      headers: { Location: "/sign-in" },
+    });
+  }),
+  http.post("*/api/platform/auth/sign-in/google/start", ({ request }) => {
+    if (!isGoogleOn) return fail(404, "E-700036");
+    const state = crypto.randomUUID();
+    const result: PlatformGoogleRequest = {
+      authorizationUrl: `http://${request.headers.get("host")}/api/draft/google`,
     };
-    return ok(step, {
+    return ok(result, {
       headers: {
-        "Set-Cookie": `${PENDING_COOKIE}=${person.id}; Path=/; Max-Age=600`,
+        "Set-Cookie": `${PENDING_COOKIE}=${state}; Path=/; Max-Age=600`,
       },
     });
   }),
+  http.get("*/api/draft/google", ({ request }) =>
+    googlePage(readPending(request) ?? ""),
+  ),
+  http.post("*/api/platform/auth/sign-in/google", async ({ request }) => {
+    const { code, state } =
+      (await request.json()) as PlatformGoogleSignInConfirm;
+    if (!isGoogleOn || code === "off") return fail(404, "E-700036");
+    if (state !== readPending(request)) return fail(401, "E-700026");
+    if (code === "down") return fail(503, "E-700032");
+    const person = staff.find((one) => one.email === `${code}@example.com`);
+    return person ? wait(person) : fail(401, "E-700001");
+  }),
   http.post("*/api/platform/auth/sign-in/second-step", async ({ request }) => {
-    const pending = new RegExp(`${PENDING_COOKIE}=([^;]+)`).exec(
-      request.headers.get("cookie") ?? "",
-    )?.[1];
+    const pending = readPending(request);
     const person = staff.find((one) => one.id === pending);
     const { code } = (await request.json()) as PlatformSignInComplete;
     if (!person || code === LATE_CODE) return fail(401, "E-700026");
