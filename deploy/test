@@ -28,6 +28,9 @@ http.server.HTTPServer(("127.0.0.1", 8080), Api).serve_forever()
 PY
 api=$!
 finish() {
+	local status=$?
+	# Why Caddy stopped or refused is only in its journal, which goes with the runner.
+	[[ $status == 0 ]] || journalctl --unit caddy --no-pager --lines 60 >&2 || true
 	kill "$api"
 	rm -rf -- "$work"
 }
