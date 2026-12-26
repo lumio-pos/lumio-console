@@ -61,12 +61,12 @@ async function writeReason(user: User, reason: string) {
   await user.paste(reason);
 }
 
-/** Bagas does it in another window. */
-async function extendElsewhere() {
+/** Somebody does it in another window. */
+async function extendElsewhere(days = 7) {
   const response = await fetch(extendPath("grace").slice(1), {
     method: "POST",
     body: JSON.stringify({
-      days: 7,
+      days,
       stateEndsAt: "2026-12-27T03:00:00.000Z",
       reason: "Transfer tertahan",
     }),
@@ -186,12 +186,15 @@ test("an Owner extends again and beyond the limit", async () => {
   const { user } = openShop("Maya Kartika", "grace");
   await openDialog(user);
   expect(dateField()).toHaveAccessibleDescription(
-    "Owner tidak punya batas tanggal.",
+    "Paling lama 19 Jan 2027, supaya tagihannya masih bisa dibayar.",
   );
-  await pickDate(user, /^Minggu, 31 Januari/);
+  await pickDate(user, /^Rabu, 20 Januari/);
+  await submit(user);
+  expect(dateField()).toHaveAccessibleDescription("Paling lama 19 Jan 2027.");
+  await pickDate(user, /^Minggu, 17 Januari/, 0);
   await writeReason(user, "Banjir");
   await submit(user);
-  await screen.findByText("Masa tenggang Kedai Mahakam sampai 31 Jan 2027");
+  await screen.findByText("Masa tenggang Kedai Mahakam sampai 17 Jan 2027");
 
   await openDialog(user);
 
@@ -201,8 +204,86 @@ test("an Owner extends again and beyond the limit", async () => {
     }),
   ).toBeVisible();
   expect(
-    dialog().getByText("35 hari, hari ini oleh Maya Kartika."),
+    dialog().getByText("21 hari, hari ini oleh Maya Kartika."),
   ).toBeVisible();
+});
+
+test("an Owner extends a trial by a year at the most", async () => {
+  const { user } = openShop("Maya Kartika", "trial");
+
+  await openDialog(user, "Perpanjang masa coba");
+
+  expect(dateField()).toHaveAccessibleDescription(
+    "Paling lama 26 Des 2027, ditambah 365 hari.",
+  );
+});
+
+test("a grace period that cannot get longer says so on the button", async () => {
+  const { user } = openShop("Maya Kartika", "grace");
+  await openDialog(user);
+  await pickDate(user, /^Selasa, 19 Januari/);
+  await writeReason(user, "Banjir");
+  await submit(user);
+  await screen.findByText("Masa tenggang Kedai Mahakam sampai 19 Jan 2027");
+
+  const used = await button();
+  expect(used).toHaveAttribute("aria-disabled", "true");
+  await user.click(used);
+  await user.tab({ shift: true });
+  await user.tab();
+  expect(used).toHaveAccessibleDescription(
+    "Sudah paling lama. Lewat dari ini tagihannya tidak bisa dibayar.",
+  );
+});
+
+test("a grace period that would end too late can get an earlier date", async () => {
+  const { user } = openShop("Maya Kartika", "grace");
+  await openDialog(user);
+  await pickDate(user, /^Minggu, 17 Januari/);
+  await writeReason(user, "Banjir");
+  apiServer.use(http.post(extendPath("grace"), () => fail(409, "E-700025")));
+
+  await submit(user);
+
+  expect(
+    await dialog().findByText(
+      "Masa tenggangnya jadi terlalu lama. Pilih tanggal yang lebih awal, supaya tagihannya masih bisa dibayar.",
+    ),
+  ).toBeVisible();
+  expect(reasonField()).toHaveValue("Banjir");
+});
+
+test("when another Owner has extended to the last day meanwhile, the dialog closes", async () => {
+  const { user } = openShop("Maya Kartika", "grace");
+  await openDialog(user);
+  await pickDate(user, /^Minggu, 10 Januari/);
+  await writeReason(user, "Banjir");
+  await extendElsewhere(23);
+
+  await submit(user);
+
+  expect(
+    await screen.findByText(
+      "Sudah paling lama. Lewat dari ini tagihannya tidak bisa dibayar.",
+    ),
+  ).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("when somebody has extended meanwhile, a role reads that it is used up", async () => {
+  const { user } = openShop("Bagas Prakoso", "grace");
+  await openDialog(user);
+  await pickDate(user, /^Minggu, 3 Januari/);
+  await writeReason(user, "Banjir");
+  await extendElsewhere();
+
+  await submit(user);
+
+  expect(
+    await screen.findByText("Toko ini sudah pernah diperpanjang"),
+  ).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(await button()).toHaveAttribute("aria-disabled", "true");
 });
 
 test.each([
@@ -261,16 +342,16 @@ test("when somebody has extended meanwhile, an Owner picks another date", async 
 test.each([
   { code: "E-700011", status: 404, says: "Toko ini sudah tidak ada" },
   {
-    code: "E-700018",
+    code: "E-700019",
     status: 409,
     says: "Tidak jadi diperpanjang. Toko ini baru saja bayar, atau masanya sudah habis.",
   },
   {
-    code: "E-700020",
+    code: "E-700021",
     status: 403,
     says: "Toko ini sudah pernah diperpanjang",
   },
-  { code: "E-700022", status: 409, says: "Toko ini sudah dibekukan" },
+  { code: "E-700023", status: 409, says: "Toko ini sudah dibekukan" },
 ] as const)("$code closes the dialog and says why", async (refusal) => {
   const { user } = openShop("Bagas Prakoso", "grace");
   await openDialog(user);
@@ -292,7 +373,7 @@ async function submitTooLate(user: User, answer: () => Response) {
   await pickDate(user, /^Minggu, 3 Januari/);
   await writeReason(user, "Transfer tertahan");
   apiServer.use(
-    http.post(extendPath("grace"), () => fail(409, "E-700019")),
+    http.post(extendPath("grace"), () => fail(409, "E-700020")),
     http.get(`*/api/platform/tenants/${draftShops.grace}`, answer),
   );
   await submit(user);
@@ -307,6 +388,7 @@ const movedShop = shopDetail({
       sellingAllowed: true,
       stateEndsAt: "2026-12-29T03:00:00.000Z",
       changedAt: "2026-12-22T03:00:00.000Z",
+      suspendedAt: null,
     },
   },
 });
@@ -404,9 +486,9 @@ test("a role that lost the permission meanwhile reads it in the dialog", async (
 test("the limit is named to a person who is no Owner any more", async () => {
   const { user } = openShop("Maya Kartika", "grace");
   await openDialog(user);
-  await pickDate(user, /^Minggu, 31 Januari/);
+  await pickDate(user, /^Minggu, 17 Januari/);
   await writeReason(user, "Banjir");
-  apiServer.use(http.post(extendPath("grace"), () => fail(403, "E-700021")));
+  apiServer.use(http.post(extendPath("grace"), () => fail(403, "E-700022")));
 
   await submit(user);
 
@@ -461,14 +543,14 @@ test("an extension that did not arrive can be sent again", async () => {
 });
 
 test.each([
-  { person: "Maya Kartika", code: "E-700019", status: 409, day: /^Minggu, 3 / },
+  { person: "Maya Kartika", code: "E-700020", status: 409, day: /^Minggu, 3 / },
   {
     person: "Bagas Prakoso",
-    code: "E-700020",
+    code: "E-700021",
     status: 403,
     day: /^Minggu, 3 /,
   },
-  { person: "Bagas Prakoso", code: "E-700020", status: 403, day: /^Rabu, 6 / },
+  { person: "Bagas Prakoso", code: "E-700021", status: 403, day: /^Rabu, 6 / },
 ] as const)(
   "a lost try that went through counts as done when $person gets $code for $day",
   async ({ person, code, status, day }) => {

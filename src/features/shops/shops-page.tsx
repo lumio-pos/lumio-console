@@ -18,10 +18,9 @@ import { Button } from "../../components/ui/button/button.tsx";
 import { SearchField } from "../../components/ui/search-field/search-field.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
 import { useListPlatformTenants } from "../../lib/api/generated/endpoints.ts";
-import { PlatformTenantState } from "../../lib/api/generated/model/index.valibot.ts";
 import { keepRows, PAGE_SIZE } from "../../lib/paged-list.ts";
 import styles from "./shops-page.module.css";
-import { ShopsSort } from "./shops-search.ts";
+import { ShopState, ShopsSort } from "./shops-search.ts";
 import { ShopsTable } from "./shops-table.tsx";
 
 const messages = defineMessages({
@@ -116,7 +115,7 @@ export function ShopsPage() {
   /** Another list starts at its first page. */
   function changeList(change: {
     search?: string;
-    state?: PlatformTenantState;
+    state?: ShopState;
     sort?: ShopsSort;
   }) {
     void navigate({
@@ -146,7 +145,7 @@ export function ShopsPage() {
               label={intl.formatMessage(messages.state)}
               options={[
                 { value: ANY, name: intl.formatMessage(messages.anyState) },
-                ...PlatformTenantState.options.map((value) => ({
+                ...ShopState.options.map((value) => ({
                   value,
                   name: intl.formatMessage(stateNames[value]),
                 })),

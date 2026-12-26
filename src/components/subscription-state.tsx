@@ -29,19 +29,16 @@ const tones = {
   suspended: "error",
 } as const;
 
-type SubscriptionStateProps = {
-  state: SubscriptionStatus["state"];
-  /** Whatever its dates say. */
-  isSuspended: boolean;
-};
-
 export function SubscriptionState({
-  state,
-  isSuspended,
-}: SubscriptionStateProps) {
+  status: { state, suspendedAt },
+}: {
+  status: SubscriptionStatus;
+}) {
   // A later release of the API can add a state.
   const known = Object.hasOwn(tones, state) ? state : "unknown";
-  const shown = isSuspended ? "suspended" : known;
+  // The state of a suspended shop is the one that its dates give. v0.3.0 of
+  // the API does not send `suspendedAt` yet, so a missing one counts as null.
+  const shown = suspendedAt ? "suspended" : known;
   return (
     <Badge tone={tones[shown]}>
       <FormattedMessage {...stateNames[shown]} />

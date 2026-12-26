@@ -54,7 +54,7 @@ export function addMonths(instant: Date, months: number): Date {
   return new Date(wib.getTime() - 7 * HOUR_MS);
 }
 
-/** The days between two dates of the API, such as 2027-01-10. */
+/** The days between two dates or instants of the API, instants with a fraction. */
 export function daysBetween(from: string, to: string): number {
   return (Date.parse(to) - Date.parse(from)) / DAY_MS;
 }

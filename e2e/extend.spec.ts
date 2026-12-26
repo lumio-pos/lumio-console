@@ -12,6 +12,8 @@ function inGrace(
   changes: Partial<PlatformTenantDetail> = {},
 ) {
   return shopDetail({
+    // A month after the grace began.
+    graceEndsBefore: "2027-01-20T03:00:00.000Z",
     subscription: {
       ...subscription,
       status: {
@@ -19,6 +21,7 @@ function inGrace(
         sellingAllowed: true,
         stateEndsAt,
         changedAt: "2026-12-20T03:00:00.000Z",
+        suspendedAt: null,
       },
     },
     ...changes,
@@ -165,10 +168,10 @@ test("suspends a shop with the keyboard alone, and ends it", async ({
   await page.keyboard.press(tab);
   await page.keyboard.press(tab);
   // Another Owner was first.
-  api.answer("unsuspendPlatformTenant", [fail(409, "E-700023")]);
+  api.answer("unsuspendPlatformTenant", [fail(409, "E-700024")]);
   await page.keyboard.press("Enter");
 
-  await expect(page.getByText("Toko ini sudah tidak dibekukan")).toBeVisible();
+  await expect(page.getByText("Pembekuan ini sudah diakhiri")).toBeVisible();
   await expect(page.getByRole("alert")).toBeHidden();
   await checkPage();
 });
@@ -197,7 +200,7 @@ test("the dialogs, the banner and the filter fit in a narrow window", async ({
 
   api.answer(
     "listPlatformTenants",
-    ok([shop({ suspendedAt: "2026-12-24T05:00:00.000Z" })]),
+    ok([shop({ subscriptionStatus: suspended.subscription.status })]),
   );
   await page.goto("/shops?state=suspended");
   await expect(page.getByText("Dibekukan 24 Des 2026")).toBeVisible();

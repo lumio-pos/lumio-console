@@ -60,6 +60,7 @@ const trial = {
   sellingAllowed: true,
   stateEndsAt: trialEndsAt,
   changedAt,
+  suspendedAt: null,
 } as const;
 
 test("a trial says when it ends", async () => {
@@ -106,6 +107,7 @@ test.each([
         // The first moment of January in WIB.
         stateEndsAt: "2026-12-31T17:00:00.000Z",
         changedAt,
+        suspendedAt: null,
       },
       billableOutlets,
     });
@@ -124,6 +126,7 @@ test("the grace says when the shop stops selling", async () => {
       sellingAllowed: true,
       stateEndsAt: "2026-12-27T17:00:00.000Z",
       changedAt,
+      suspendedAt: null,
     },
   });
 
@@ -140,6 +143,7 @@ test("a shop that stopped says since when, and when its data goes", async () => 
       sellingAllowed: false,
       stateEndsAt: null,
       changedAt,
+      suspendedAt: null,
     },
     deletionScheduledAt: "2027-12-03T17:30:00.000Z",
   });
@@ -179,6 +183,7 @@ test.each([
         sellingAllowed: state === "grace",
         stateEndsAt,
         changedAt,
+        suspendedAt: null,
       },
       currentPeriodStart: "2026-10-31T17:00:00.000Z",
       currentPeriodEnd: "2026-11-30T17:00:00.000Z",
@@ -209,6 +214,7 @@ test.each([
         sellingAllowed,
         stateEndsAt: null,
         changedAt,
+        suspendedAt: null,
       },
     });
 

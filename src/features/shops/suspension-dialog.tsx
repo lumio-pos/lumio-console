@@ -52,13 +52,9 @@ const messages = defineMessages({
     defaultMessage: "Tidak bisa diubah. Laporan dan ekspor tetap terbuka",
   },
   invoices: { id: "shops.suspension.invoices", defaultMessage: "Tagihan" },
-  noInvoices: {
-    id: "shops.suspension.invoices.none",
-    defaultMessage: "Tidak ada tagihan baru",
-  },
-  invoicesAgain: {
-    id: "shops.suspension.invoices.again",
-    defaultMessage: "Terbit lagi seperti biasa",
+  invoicesRunOn: {
+    id: "shops.suspension.invoices.runOn",
+    defaultMessage: "Tetap berjalan seperti biasa",
   },
   status: { id: "shops.suspension.status", defaultMessage: "Status" },
   reason: { id: "shops.suspension.reason", defaultMessage: "Alasan" },
@@ -152,15 +148,19 @@ export function SuspensionDialog({
   const formRef = useRef<HTMLFormElement>(null);
   // The question stays the same when the page reads the shop again behind it.
   const [shop] = useState(opened);
-  const isSuspended = shop.suspension !== null;
+  const { suspension } = shop;
+  const isSuspended = suspension !== null;
   const { change, isPending, error } = useShopChange({
     tenantId: shop.id,
     send: (body: PlatformTenantSuspend) =>
-      isSuspended
-        ? unsuspendPlatformTenant(shop.id, body)
+      suspension
+        ? unsuspendPlatformTenant(shop.id, {
+            ...body,
+            suspendedAt: suspension.at,
+          })
         : suspendPlatformTenant(shop.id, body),
-    isDone: ({ suspension }, { reason }) =>
-      isSuspended ? suspension === null : suspension?.reason === reason,
+    isDone: ({ suspension: now }, { reason }) =>
+      isSuspended ? now === null : now?.reason === reason,
     onDone: ({ name }) => {
       // A suspension shows as a banner on the page.
       if (!isSuspended) return;
@@ -263,7 +263,7 @@ function EffectsOfSuspension({ shop }: EffectsProps) {
         <FormattedMessage {...messages.dataLocked} />
       </Detail>
       <Detail name={intl.formatMessage(messages.invoices)}>
-        <FormattedMessage {...messages.noInvoices} />
+        <FormattedMessage {...messages.invoicesRunOn} />
       </Detail>
       {/* A newer API can have more states. */}
       {state !== "read_only" &&
@@ -304,7 +304,7 @@ function EffectsOfEnd({ shop }: EffectsProps) {
         />
       </Detail>
       <Detail name={intl.formatMessage(messages.invoices)}>
-        <FormattedMessage {...messages.invoicesAgain} />
+        <FormattedMessage {...messages.invoicesRunOn} />
       </Detail>
     </DetailList>
   );

@@ -60,15 +60,21 @@ const stopped: PlatformInvoice["tenant"] = {
     sellingAllowed: false,
     stateEndsAt: null,
     changedAt: "2026-12-03T17:30:00.000Z",
+    suspendedAt: null,
   },
-  suspendedAt: null,
 };
 
 test("a suspended shop reads as suspended, whatever its dates say", async () => {
   openPage("/invoices", {
     invoices: [
       invoice({
-        tenant: { ...stopped, suspendedAt: "2026-12-24T03:00:00.000Z" },
+        tenant: {
+          ...stopped,
+          subscriptionStatus: {
+            ...stopped.subscriptionStatus,
+            suspendedAt: "2026-12-24T03:00:00.000Z",
+          },
+        },
       }),
     ],
   });

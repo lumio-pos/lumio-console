@@ -3551,8 +3551,8 @@ export const getExtendPlatformTenantUrl = (tenantId: string) => {
 };
 
 /**
- * Moves the end of the running trial or grace period `days` later, at the same hour. It needs `invoices.view` and `tenants.extend`. A role with them extends a shop once, by up to 30 days on a trial or 14 on a grace period. The Owner role may do it again and longer. On a trial the first paid period starts at the new end, and the open invoice follows with its period and its due date. On a grace period no invoice changes, and the paid period still starts at the end of the last one. The checks run in this order, and a request that fails one of them changes nothing: 404 `E-700011`, 409 `E-700022`, 409 `E-700018`, 403 `E-700020`, 409 `E-700019`, 403 `E-700021`. The write is recorded in the log as `tenant.extend`.
- * @summary Extend a trial or a grace period
+ * Moves the end of the unpaid trial or of the grace period that runs now by `days` days of 24 hours. It needs `invoices.view` and `tenants.extend`. A longer trial moves the period and the due date of the open invoice with it, and its number and its amount stay. A longer grace period changes no invoice: a shop that pays in it pays from the start of the grace. A role with the permission extends a shop once, by up to 30 days on a trial or 14 on a grace period, and any earlier extension of the shop counts. The Owner role extends again and by more days. The checks run in this order, and an extension that fails one of them changes nothing: a shop that does not exist or is deleted answers 404 `E-700011`, a suspended one 409 `E-700023`, one with neither an unpaid trial nor a grace period 409 `E-700019`, another end than `stateEndsAt` 409 `E-700020`, a shop that was extended before 403 `E-700021`, more days than the role may give 403 `E-700022`, and a grace period that would not end before `graceEndsBefore` 409 `E-700025`. A repeat after a lost answer is `E-700020`: the console then reads the shop again. The write is recorded in the log as `tenant.extend`, with the state, the days, the new end and the reason.
+ * @summary Extend the trial or the grace period of a shop
  */
 export const extendPlatformTenant = async (
   tenantId: string,
@@ -3637,8 +3637,8 @@ export type ExtendPlatformTenantMutationVariables = {
 };
 
 /**
- * Moves the end of the running trial or grace period `days` later, at the same hour. It needs `invoices.view` and `tenants.extend`. A role with them extends a shop once, by up to 30 days on a trial or 14 on a grace period. The Owner role may do it again and longer. On a trial the first paid period starts at the new end, and the open invoice follows with its period and its due date. On a grace period no invoice changes, and the paid period still starts at the end of the last one. The checks run in this order, and a request that fails one of them changes nothing: 404 `E-700011`, 409 `E-700022`, 409 `E-700018`, 403 `E-700020`, 409 `E-700019`, 403 `E-700021`. The write is recorded in the log as `tenant.extend`.
- * @summary Extend a trial or a grace period
+ * Moves the end of the unpaid trial or of the grace period that runs now by `days` days of 24 hours. It needs `invoices.view` and `tenants.extend`. A longer trial moves the period and the due date of the open invoice with it, and its number and its amount stay. A longer grace period changes no invoice: a shop that pays in it pays from the start of the grace. A role with the permission extends a shop once, by up to 30 days on a trial or 14 on a grace period, and any earlier extension of the shop counts. The Owner role extends again and by more days. The checks run in this order, and an extension that fails one of them changes nothing: a shop that does not exist or is deleted answers 404 `E-700011`, a suspended one 409 `E-700023`, one with neither an unpaid trial nor a grace period 409 `E-700019`, another end than `stateEndsAt` 409 `E-700020`, a shop that was extended before 403 `E-700021`, more days than the role may give 403 `E-700022`, and a grace period that would not end before `graceEndsBefore` 409 `E-700025`. A repeat after a lost answer is `E-700020`: the console then reads the shop again. The write is recorded in the log as `tenant.extend`, with the state, the days, the new end and the reason.
+ * @summary Extend the trial or the grace period of a shop
  */
 export const useExtendPlatformTenant = <
   TError = ErrorType<
@@ -3677,7 +3677,7 @@ export const getSuspendPlatformTenantUrl = (tenantId: string) => {
 };
 
 /**
- * Suspends a shop in any state of its subscription. Owner role only, and no permission stands for it. The shop cannot sell or change data from the next sync of each till, and it gets no new invoice. Sales that a till already made are still accepted. Reports and export stay open, and the dates of the subscription run on. The write is recorded in the log as `tenant.suspend`, with the reason.
+ * Stops a shop until `unsuspendPlatformTenant`. It needs the Owner role. A shop can be suspended in every state. From then on the shop gets the state `read_only`, whatever its dates give, and `suspendedAt`, but not the reason. Its tills hear of it at their next pull or push, and what they push later is stored. The dates of the shop do not change, its invoices are issued and paid as before, and a payment does not end the suspension. The data of the shop is not deleted while it is suspended. A shop that does not exist or is deleted answers 404 `E-700011`, and one that is suspended already 409 `E-700023`: the console then reads the shop again, because the first answer may have been lost. The write is recorded in the log as `tenant.suspend`, with the reason.
  * @summary Suspend a shop
  */
 export const suspendPlatformTenant = async (
@@ -3763,7 +3763,7 @@ export type SuspendPlatformTenantMutationVariables = {
 };
 
 /**
- * Suspends a shop in any state of its subscription. Owner role only, and no permission stands for it. The shop cannot sell or change data from the next sync of each till, and it gets no new invoice. Sales that a till already made are still accepted. Reports and export stay open, and the dates of the subscription run on. The write is recorded in the log as `tenant.suspend`, with the reason.
+ * Stops a shop until `unsuspendPlatformTenant`. It needs the Owner role. A shop can be suspended in every state. From then on the shop gets the state `read_only`, whatever its dates give, and `suspendedAt`, but not the reason. Its tills hear of it at their next pull or push, and what they push later is stored. The dates of the shop do not change, its invoices are issued and paid as before, and a payment does not end the suspension. The data of the shop is not deleted while it is suspended. A shop that does not exist or is deleted answers 404 `E-700011`, and one that is suspended already 409 `E-700023`: the console then reads the shop again, because the first answer may have been lost. The write is recorded in the log as `tenant.suspend`, with the reason.
  * @summary Suspend a shop
  */
 export const useSuspendPlatformTenant = <
@@ -3803,7 +3803,7 @@ export const getUnsuspendPlatformTenantUrl = (tenantId: string) => {
 };
 
 /**
- * Ends a suspension, and the shop returns to the state that its dates give. Owner role only. The write is recorded in the log as `tenant.unsuspend`, with the reason.
+ * Ends the suspension that started at `suspendedAt`. It needs the Owner role. The shop is then in the state that its dates give at that moment and gets no time back, so when they give `read_only` it still cannot sell until it pays. The data of the shop is not deleted in the 30 days after. A shop that does not exist or is deleted answers 404 `E-700011`. One that is not suspended, or whose suspension started at another time, answers 409 `E-700024`, so an old dialog never ends a newer suspension: the console then reads the shop again. The write is recorded in the log as `tenant.unsuspend`, with the reason.
  * @summary End the suspension of a shop
  */
 export const unsuspendPlatformTenant = async (
@@ -3889,7 +3889,7 @@ export type UnsuspendPlatformTenantMutationVariables = {
 };
 
 /**
- * Ends a suspension, and the shop returns to the state that its dates give. Owner role only. The write is recorded in the log as `tenant.unsuspend`, with the reason.
+ * Ends the suspension that started at `suspendedAt`. It needs the Owner role. The shop is then in the state that its dates give at that moment and gets no time back, so when they give `read_only` it still cannot sell until it pays. The data of the shop is not deleted in the 30 days after. A shop that does not exist or is deleted answers 404 `E-700011`. One that is not suspended, or whose suspension started at another time, answers 409 `E-700024`, so an old dialog never ends a newer suspension: the console then reads the shop again. The write is recorded in the log as `tenant.unsuspend`, with the reason.
  * @summary End the suspension of a shop
  */
 export const useUnsuspendPlatformTenant = <

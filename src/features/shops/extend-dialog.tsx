@@ -21,7 +21,12 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { addDays, lastMoment } from "../../lib/wib.ts";
 import { ExtendForm } from "./extend-form.tsx";
-import { describeExtension, runningPeriod } from "./extension.ts";
+import {
+  describeExtension,
+  extensionLimit,
+  extensionObstacle,
+  runningPeriod,
+} from "./extension.ts";
 import {
   endMessages,
   OutdatedShopError,
@@ -142,18 +147,12 @@ export function ExtendDialog({
     setReason(extension.reason);
     const failure = await change(extension);
     if (!(failure instanceof OutdatedShopError)) return;
-    if (runningPeriod(failure.shop)) {
+    const obstacle = extensionObstacle(failure.shop, isOwner);
+    if (obstacle === null) {
       setShop(failure.shop);
       return;
     }
-    showToast(
-      intl.formatMessage(
-        failure.shop.suspension
-          ? endMessages.suspended
-          : endMessages.notRunning,
-      ),
-      "neutral",
-    );
+    showToast(intl.formatMessage(endMessages[obstacle]), "neutral");
     onClose();
   }
 
@@ -201,7 +200,7 @@ export function ExtendDialog({
             key={period.endsAt}
             period={period}
             invoice={invoices.data.result[0]}
-            hasLimit={!isOwner}
+            limit={extensionLimit(shop, period, isOwner)}
             reason={reason}
             // The banners above say what has changed.
             failure={error instanceof OutdatedShopError ? null : error}

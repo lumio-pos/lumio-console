@@ -57,7 +57,7 @@ test("an Owner suspends a shop with a reason, and its dates run on", async () =>
   expect(effects()).toEqual([
     ["Kasir", "Berhenti jualan saat sinkron, maks. 7 hari"],
     ["Data", "Tidak bisa diubah. Laporan dan ekspor tetap terbuka"],
-    ["Tagihan", "Tidak ada tagihan baru"],
+    ["Tagihan", "Tetap berjalan seperti biasa"],
     ["Masa aktif", "Tetap berjalan sampai 13 Jan 2027"],
   ]);
 
@@ -73,6 +73,9 @@ test("an Owner suspends a shop with a reason, and its dates run on", async () =>
   expect(screen.queryByText("Aktif")).not.toBeInTheDocument();
   expect(
     screen.getByText("Masa aktif tetap berjalan sampai 13 Jan 2027"),
+  ).toBeVisible();
+  expect(
+    screen.getByText("Tagihan tetap berjalan selama toko dibekukan."),
   ).toBeVisible();
 });
 
@@ -91,7 +94,7 @@ test("an Owner ends a suspension from the banner", async () => {
   expect(effects()).toEqual([
     ["Status", "Kembali Aktif sampai 13 Jan 2027"],
     ["Kasir", "Bisa jualan lagi setelah sinkron"],
-    ["Tagihan", "Terbit lagi seperti biasa"],
+    ["Tagihan", "Tetap berjalan seperti biasa"],
   ]);
   await sendReason(user, "Laporan sudah selesai");
 
@@ -108,7 +111,7 @@ test("a stopped shop can be suspended, and does not sell after it either", async
   expect(effects()).toEqual([
     ["Kasir", "Tetap tidak bisa jualan"],
     ["Data", "Tidak bisa diubah. Laporan dan ekspor tetap terbuka"],
-    ["Tagihan", "Tidak ada tagihan baru"],
+    ["Tagihan", "Tetap berjalan seperti biasa"],
   ]);
   expect(screen.getByText("Data dihapus")).toBeInTheDocument();
   await sendReason(user, "Penipuan");
@@ -121,7 +124,7 @@ test("a stopped shop can be suspended, and does not sell after it either", async
   expect(effects()).toEqual([
     ["Status", "Kembali Tidak aktif"],
     ["Kasir", "Tetap tidak bisa jualan"],
-    ["Tagihan", "Terbit lagi seperti biasa"],
+    ["Tagihan", "Tetap berjalan seperti biasa"],
   ]);
 });
 
@@ -166,7 +169,7 @@ test("a shop that another Owner has suspended meanwhile shows it", async () => {
   const { user } = openShop("Maya Kartika");
   await openFromMenu(user, "Bekukan toko");
   answerShop({ suspension });
-  apiServer.use(http.post("*/suspend", () => fail(409, "E-700022")));
+  apiServer.use(http.post("*/suspend", () => fail(409, "E-700023")));
 
   await sendReason(user, "Penipuan");
 
@@ -184,14 +187,42 @@ test("a suspension that another Owner has ended meanwhile is gone", async () => 
     await screen.findByRole("button", { name: "Aktifkan lagi" }),
   );
   answerShop({});
-  apiServer.use(http.post("*/unsuspend", () => fail(409, "E-700023")));
+  apiServer.use(http.post("*/unsuspend", () => fail(409, "E-700024")));
 
   await sendReason(user, "Selesai");
 
-  await screen.findByText("Toko ini sudah tidak dibekukan");
+  await screen.findByText("Pembekuan ini sudah diakhiri");
   await waitFor(() =>
     expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
   );
+});
+
+test("an old dialog does not end a newer suspension", async () => {
+  const { user } = openShop("Maya Kartika");
+  answerShop({ suspension });
+  await user.click(
+    await screen.findByRole("button", { name: "Aktifkan lagi" }),
+  );
+  const newer = { ...suspension, at: "2026-12-24T07:00:00.000Z" };
+  answerShop({ suspension: { ...newer, reason: "Penipuan baru" } });
+  const sent = vi.fn<(body: unknown) => void>();
+  apiServer.use(
+    http.post("*/unsuspend", async ({ request }) => {
+      sent(await request.json());
+      return fail(409, "E-700024");
+    }),
+  );
+
+  await sendReason(user, "Selesai");
+
+  await screen.findByText("Pembekuan ini sudah diakhiri");
+  expect(sent.mock.calls).toEqual([
+    [{ reason: "Selesai", suspendedAt: suspension.at }],
+  ]);
+  await waitFor(() =>
+    expect(screen.getByRole("alert")).toHaveTextContent("Penipuan baru."),
+  );
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
 test("a read from before the suspension does not bring the old state back", async () => {

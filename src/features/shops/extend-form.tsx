@@ -37,7 +37,7 @@ import {
   lastMoment,
 } from "../../lib/wib.ts";
 import styles from "./extend-form.module.css";
-import { LIMIT_DAYS, type RunningPeriod } from "./extension.ts";
+import { type Limit, LIMIT_DAYS, type RunningPeriod } from "./extension.ts";
 import { reasonSchema } from "./reason.ts";
 
 const messages = defineMessages({
@@ -47,10 +47,6 @@ const messages = defineMessages({
   endsOnEmpty: {
     id: "shops.extend.endsOn.empty",
     defaultMessage: "Pilih tanggal berakhirnya.",
-  },
-  noLimit: {
-    id: "shops.extend.noLimit",
-    defaultMessage: "Owner tidak punya batas tanggal.",
   },
   reason: { id: "shops.extend.reason", defaultMessage: "Alasan" },
   reasonExample: {
@@ -73,6 +69,11 @@ const messages = defineMessages({
     id: "shops.extend.follows.date",
     defaultMessage: "Jatuh tempo dan periodenya ikut tanggal baru.",
   },
+  tooLong: {
+    id: "shops.extend.tooLong",
+    defaultMessage:
+      "Masa tenggangnya jadi terlalu lama. Pilih tanggal yang lebih awal, supaya tagihannya masih bisa dibayar.",
+  },
   cancel: { id: "shops.extend.form.cancel", defaultMessage: "Batal" },
   submit: { id: "shops.extend.submit", defaultMessage: "Perpanjang" },
 });
@@ -85,14 +86,24 @@ const limitMessage = defineMessage<{ date: Date; days: number }>({
   defaultMessage:
     "Paling lama {date, date, medium}, ditambah {days, number} hari.",
 });
+const paymentLimitMessage = defineMessage<{ date: Date }>({
+  id: "shops.extend.limit.payment",
+  defaultMessage:
+    "Paling lama {date, date, medium}, supaya tagihannya masih bisa dibayar.",
+});
 const dateMessages = defineMessages<{
   tooLate: { date: Date };
+  tooLateForAll: { date: Date };
   tooEarly: { date: Date };
 }>({
   tooLate: {
     id: "shops.extend.endsOn.tooLate",
     defaultMessage:
       "Paling lama {date, date, medium}. Lebih dari itu lewat Owner.",
+  },
+  tooLateForAll: {
+    id: "shops.extend.endsOn.tooLateForAll",
+    defaultMessage: "Paling lama {date, date, medium}.",
   },
   tooEarly: {
     id: "shops.extend.endsOn.tooEarly",
@@ -124,8 +135,8 @@ const newDatesMessage = defineMessage<{ dueOn: string; period: string }>({
 function extensionSchema(
   intl: IntlShape,
   endsAt: string,
-  hasLimit: boolean,
-  limit: { date: Date; days: number },
+  limit: Limit,
+  latest: Date,
 ) {
   const lastDay = lastMoment(endsAt);
   return v.object({
@@ -137,8 +148,11 @@ function extensionSchema(
         intl.formatMessage(dateMessages.tooEarly, { date: lastDay }),
       ),
       v.maxValue(
-        hasLimit ? limit.days : Infinity,
-        intl.formatMessage(dateMessages.tooLate, { date: limit.date }),
+        limit.days,
+        intl.formatMessage(
+          dateMessages[limit.by === "role" ? "tooLate" : "tooLateForAll"],
+          { date: latest },
+        ),
       ),
     ),
     reason: reasonSchema(intl),
@@ -153,7 +167,7 @@ type ExtendFormProps = {
   period: RunningPeriod;
   /** The open one, if there is any. */
   invoice?: PlatformInvoice;
-  hasLimit: boolean;
+  limit: Limit;
   /** What the form starts with. */
   reason: string;
   failure: Error | null;
@@ -165,7 +179,7 @@ type ExtendFormProps = {
 export function ExtendForm({
   period,
   invoice,
-  hasLimit,
+  limit,
   reason,
   failure,
   isPending,
@@ -175,11 +189,9 @@ export function ExtendForm({
   const intl = useIntl();
   const formRef = useRef<HTMLFormElement>(null);
   const { state, endsAt } = period;
-  const limit = {
-    date: addDays(lastMoment(endsAt), LIMIT_DAYS[state]),
-    days: LIMIT_DAYS[state],
-  };
-  const schema = extensionSchema(intl, endsAt, hasLimit, limit);
+  const dayAfter = (days: number) => addDays(lastMoment(endsAt), days);
+  const latest = dayAfter(limit.days);
+  const schema = extensionSchema(intl, endsAt, limit, latest);
   const defaultValues: { endsOn: Day | null; reason: string } = {
     endsOn: null,
     reason,
@@ -210,10 +222,17 @@ export function ExtendForm({
         void form.handleSubmit();
       }}
     >
-      {isError(failure, "E-700021") ? (
+      {isError(failure, "E-700022") ? (
         // The person was an Owner when the page opened.
         <StatusBanner tone="error">
-          <FormattedMessage {...dateMessages.tooLate} values={limit} />
+          <FormattedMessage
+            {...dateMessages.tooLate}
+            values={{ date: dayAfter(LIMIT_DAYS[state]) }}
+          />
+        </StatusBanner>
+      ) : isError(failure, "E-700025") ? (
+        <StatusBanner tone="error">
+          <FormattedMessage {...messages.tooLong} />
         </StatusBanner>
       ) : (
         <FailureBanner error={failure} />
@@ -225,9 +244,12 @@ export function ExtendForm({
             <DateField
               label={intl.formatMessage(messages.endsOn)}
               description={
-                hasLimit
-                  ? intl.formatMessage(limitMessage, limit)
-                  : intl.formatMessage(messages.noLimit)
+                limit.by === "payment"
+                  ? intl.formatMessage(paymentLimitMessage, { date: latest })
+                  : intl.formatMessage(limitMessage, {
+                      date: latest,
+                      days: limit.days,
+                    })
               }
               autoFocus
               {...fieldProps(field)}
