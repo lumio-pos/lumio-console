@@ -77,7 +77,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - name: Install ShellCheck 0.12.0
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/shellcheck.tar.xz" \
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/shellcheck.tar.xz" \
             https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz
           echo "28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754  $RUNNER_TEMP/shellcheck.tar.xz" | sha256sum --check
           tar -xJf "$RUNNER_TEMP/shellcheck.tar.xz" -C "$RUNNER_TEMP"
@@ -90,16 +90,22 @@ jobs:
           tarball=$(deploy/package "$RUNNER_TEMP/release")
           echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$tarball" .tar.gz)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: lumio-pos/lumio-api
+          ref: ${{ env.LUMIO_API_COMMIT }}
+          sparse-checkout: deploy/caddy
+          path: lumio-api
+          persist-credentials: false
       # The Debian package brings the unit and the user caddy, which the VM has too.
       - name: Install Caddy 2.11.9 with the files of lumio-api
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/caddy.deb" \
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/caddy.deb" \
             https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_amd64.deb
           echo "3379dbb17ecce723b6cb07a3341a9b921bd38548b370df65f6cdae0eb8b6424d1fd1db37cb4ee02649d253d06cba0580e9d649d3f54e895ae10066e88ae127f9  $RUNNER_TEMP/caddy.deb" | sha512sum --check
           sudo dpkg -i "$RUNNER_TEMP/caddy.deb"
-          files=https://raw.githubusercontent.com/lumio-pos/lumio-api/$LUMIO_API_COMMIT/deploy/caddy
-          sudo curl -fsSL -o /etc/caddy/Caddyfile "$files/Caddyfile"
-          sudo curl -fsSL --create-dirs -o /etc/systemd/system/caddy.service.d/lumio.conf "$files/lumio.conf"
+          sudo install -m 644 lumio-api/deploy/caddy/Caddyfile /etc/caddy/Caddyfile
+          sudo install -D -m 644 lumio-api/deploy/caddy/lumio.conf /etc/systemd/system/caddy.service.d/lumio.conf
       - name: Install, refuse and roll back
         run: sudo CI=true deploy/test "$TARBALL"
         env:
