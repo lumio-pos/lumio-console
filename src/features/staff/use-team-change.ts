@@ -35,6 +35,11 @@ type TeamChange<Variables, Result> = {
   /** Reads before it is sent. What it gives back ends the try unsent. */
   check?: (variables: Variables) => Promise<Result | undefined>;
   send: (variables: Variables) => Promise<Result>;
+  /**
+   * Looks into a failure of `send`. What it gives back or throws ends the try
+   * in place of that failure.
+   */
+  onFailure?: (failure: unknown) => Promise<Result | undefined>;
   onDone: (result: Result, variables: Variables) => void;
   /** Also when there is nothing left to change. */
   onClose: () => void;
@@ -51,6 +56,7 @@ export function useTeamChange<Variables, Result>({
   record,
   check,
   send,
+  onFailure,
   onDone,
   onClose,
   onStay,
@@ -71,6 +77,8 @@ export function useTeamChange<Variables, Result>({
         return await send(sent);
       } catch (thrown) {
         if (isUnclear(thrown as Error)) keepLostTry(sent);
+        const reason = await onFailure?.(thrown);
+        if (reason !== undefined) return reason;
         throw thrown;
       }
     },

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -8,18 +8,17 @@ import {
 import { Dialog } from "../../../components/ui/dialog/dialog.tsx";
 import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
 import { useToast } from "../../../components/ui/toast/use-toast.ts";
-import {
-  listPlatformRoles,
-  updatePlatformRole,
-} from "../../../lib/api/generated/endpoints.ts";
+import { listPlatformRoles } from "../../../lib/api/generated/endpoints.ts";
 import type {
   PlatformRole,
   PlatformRoleUpdate,
   PlatformStaff,
 } from "../../../lib/api/generated/model/index.valibot.ts";
+import { ApiError } from "../../../lib/api/request.ts";
 import { useTeamChange } from "../use-team-change.ts";
 import { WHOLE_LIST } from "../whole-list.ts";
 import { RoleForm, type RoleValues } from "./role-form.tsx";
+import { isRoleOutdated, saveRole } from "./save-role.ts";
 
 const messages = defineMessages({
   title: { id: "staff.role.edit.title", defaultMessage: "Ubah peran" },
@@ -62,8 +61,11 @@ export function EditRoleDialog({
   const [outdated, setOutdated] = useState<{
     by: PlatformRole;
     typedName: string;
+    /** How often the dialog has asked again. */
+    count: number;
   } | null>(null);
   const known = outdated?.by ?? role;
+  const shownPermissions = useRef(role.permissions);
   const { change, isPending, error, lostTries } = useTeamChange({
     record: role,
     // The permissions go out as a whole list, which would give back what
@@ -72,8 +74,10 @@ export function EditRoleDialog({
       data: PlatformRoleUpdate,
     ): Promise<{ role: PlatformRole; isSaved: boolean } | undefined> => {
       if (!data.permissions) return undefined;
-      const { result } = await listPlatformRoles(WHOLE_LIST);
-      const now = result.find(({ id }) => id === role.id);
+      const now = await readRole(role.id);
+      // After a lost try this can be the list of that try, which the person
+      // knows too.
+      shownPermissions.current = now?.permissions ?? known.permissions;
       if (!now) return undefined;
       const isExpected = [known, ...lostTries].some(({ permissions }) =>
         hasSame(now.permissions, permissions),
@@ -81,12 +85,30 @@ export function EditRoleDialog({
       return isExpected ? undefined : { role: now, isSaved: false };
     },
     send: async (data) => {
-      const { result } = await updatePlatformRole(role.id, data);
+      const { result } = await saveRole(
+        role.id,
+        data.permissions
+          ? { ...data, shownPermissions: shownPermissions.current }
+          : data,
+      );
       return { role: result, isSaved: true };
+    },
+    // Another Owner was faster, between the check and the save.
+    onFailure: async (failure) => {
+      if (!isRoleOutdated(failure)) return undefined;
+      const now = await readRole(role.id);
+      if (now) return { role: now, isSaved: false };
+      throw new ApiError(404, [
+        { code: "E-700007", field: "_root", message: "The role is gone." },
+      ]);
     },
     onDone: ({ role: now, isSaved }, { name }) => {
       if (!isSaved) {
-        setOutdated({ by: now, typedName: name ?? now.name });
+        setOutdated((last) => ({
+          by: now,
+          typedName: name ?? now.name,
+          count: (last?.count ?? 0) + 1,
+        }));
         return;
       }
       showToast(intl.formatMessage(doneMessage, { name: now.name }));
@@ -130,8 +152,9 @@ export function EditRoleDialog({
         </StatusBanner>
       )}
       <RoleForm
-        // Starts again from the permissions that the role has now.
-        key={known.permissions.join()}
+        // Starts again from the permissions that the role has now, also when
+        // they are the ones from before.
+        key={outdated?.count ?? 0}
         role={{ ...known, name: outdated?.typedName ?? known.name }}
         roles={roles}
         failure={error}
@@ -143,6 +166,11 @@ export function EditRoleDialog({
       </RoleForm>
     </Dialog>
   );
+}
+
+async function readRole(roleId: string): Promise<PlatformRole | undefined> {
+  const { result } = await listPlatformRoles(WHOLE_LIST);
+  return result.find(({ id }) => id === roleId);
 }
 
 function hasSame(

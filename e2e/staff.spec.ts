@@ -79,6 +79,56 @@ test("a new link asks first and works with the keyboard alone", async ({
   await expect(menu).toBeFocused();
 });
 
+test("a role that another Owner changed during the save is asked again", async ({
+  page,
+  api,
+  checkPage,
+}) => {
+  await page.goto("/roles");
+  await page.getByRole("button", { name: "Aksi untuk Keuangan" }).click();
+  await page.getByRole("menuitem", { name: "Ubah peran" }).click();
+  const dialog = page.getByRole("dialog", { name: "Ubah peran" });
+  await dialog.getByRole("textbox").fill("Keuangan Pusat");
+  const log = dialog.getByRole("checkbox", {
+    name: "Melihat riwayat aktivitas",
+  });
+  // The box itself is hidden behind the drawn one.
+  await log.press("Space");
+  await expect(log).not.toBeChecked();
+
+  // Not with `api.answer`, because the contract v0.2.0 does not have the code.
+  await page.route(`**/api/platform/roles/${role().id}`, (route) => {
+    const now = role({ permissions: ["invoices.view", "audit.view"] });
+    api.answer("listPlatformRoles", ok([supportRole, now, ownerRole]));
+    const error = {
+      code: "E-700018",
+      field: "shownPermissions",
+      message: "The request failed.",
+    };
+    return route.fulfill({
+      status: 409,
+      json: {
+        success: false,
+        message: "The request failed.",
+        meta: {},
+        errors: [error],
+        result: null,
+      },
+    });
+  });
+  await dialog.getByRole("button", { name: "Simpan perubahan" }).click();
+
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Izin peran ini baru saja diubah Owner lain",
+  );
+  await expect(log).toBeChecked();
+  await expect(
+    dialog.getByRole("checkbox", { name: "Menandai tagihan lunas" }),
+  ).not.toBeChecked();
+  await expect(dialog.getByRole("textbox")).toHaveValue("Keuangan Pusat");
+  await checkPage();
+});
+
 for (const width of [1280, 320]) {
   test(`staff and roles fit in a window ${width} wide`, async ({
     page,
