@@ -1,5 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useBlocker, useNavigate } from "@tanstack/react-router";
+import { useBlocker } from "@tanstack/react-router";
 import { useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { Button } from "../../../components/ui/button/button.tsx";
@@ -7,7 +6,6 @@ import { Checkbox } from "../../../components/ui/checkbox/checkbox.tsx";
 import { AuthCard } from "../components/auth-card.tsx";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
-import { leaveSignInNotice } from "../sign-in-notice.ts";
 import { CopyButton } from "./copy-button.tsx";
 import styles from "./recovery-codes.module.css";
 import setupStyles from "./setup.module.css";
@@ -40,25 +38,15 @@ const messages = defineMessages({
   },
 });
 
-type RecoveryCodesProps = { email: string; codes: string[] };
+type RecoveryCodesProps = { codes: string[]; onStored: () => void };
 
-export function RecoveryCodes({ email, codes }: RecoveryCodesProps) {
+export function RecoveryCodes({ codes, onStored }: RecoveryCodesProps) {
   const intl = useIntl();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const [isStored, setIsStored] = useState(false);
 
   // The browser asks before the person leaves. Inside the app only the button
   // leads away from here.
   useBlocker({ enableBeforeUnload: true, shouldBlockFn: () => false });
-
-  function openConsole() {
-    // For the guard, which leads to the sign-in when the session of the set-up
-    // is over by now or was never there.
-    leaveSignInNotice(queryClient, { kind: "account-ready", email });
-    // Back must not lead to the set-up again.
-    void navigate({ to: "/", replace: true });
-  }
 
   return (
     <AuthLayout isWide>
@@ -84,7 +72,7 @@ export function RecoveryCodes({ email, codes }: RecoveryCodesProps) {
             value={isStored}
             onChange={setIsStored}
           />
-          <Button isFullWidth isDisabled={!isStored} onPress={openConsole}>
+          <Button isFullWidth isDisabled={!isStored} onPress={onStored}>
             <FormattedMessage {...messages.openConsole} />
           </Button>
         </div>

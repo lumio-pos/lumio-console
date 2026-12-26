@@ -14,6 +14,7 @@ import {
   enter,
   findEmailCodePage,
   findSignInPage,
+  openSignInPage,
   findStartPage,
   type User,
 } from "../../../testing/signed-in.ts";
@@ -51,14 +52,8 @@ beforeEach(() => {
   );
 });
 
-async function openPage() {
-  const app = renderApp("/sign-in");
-  await findSignInPage();
-  return app;
-}
-
 async function openEmailCodePage() {
-  const app = await openPage();
+  const app = await openSignInPage();
   await enter(app.user, address);
   await findEmailCodePage();
   return app;
@@ -72,7 +67,7 @@ async function openAppCodePage() {
 }
 
 test("signs in with an email code and a code of the app, and keeps neither", async () => {
-  const { user, router, queryClient } = await openPage();
+  const { user, router, queryClient } = await openSignInPage();
   const expectNothingKept = () => {
     for (const secret of [address, typedCode, "482913"]) {
       expect(readKept({ router, queryClient })).not.toContain(secret);
@@ -120,7 +115,7 @@ test("signs in with a recovery code as the second step", async () => {
 });
 
 test("an email or a code that is not complete is not sent, and says so", async () => {
-  const { user } = await openPage();
+  const { user } = await openSignInPage();
   await user.click(button("Kirim kode"));
   await waitFor(() => expect(email()).toHaveFocus());
   expect(email()).toHaveAccessibleDescription("Tulis email kamu.");
@@ -147,7 +142,7 @@ test("one request runs at a time on every page", async () => {
     await waits[1].released;
     return ok(signInStep);
   });
-  const { user } = await openPage();
+  const { user } = await openSignInPage();
 
   await user.paste(address);
   fireEvent.submit(email());
@@ -365,7 +360,7 @@ test("a lost connection keeps what is typed on every page", async () => {
   const offline = "Tidak bisa terhubung ke Lumio.";
   start.mockImplementationOnce(() => HttpResponse.error());
   confirm.mockImplementationOnce(() => HttpResponse.error());
-  const { user } = await openPage();
+  const { user } = await openSignInPage();
   await enter(user, address);
   expect(await screen.findByRole("alert")).toHaveTextContent(offline);
   expect(email()).toHaveValue(address);

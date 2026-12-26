@@ -11,6 +11,7 @@ import {
   email,
   enter,
   findSignInPage,
+  openSignInPage,
   findStartPage,
   openCodePage as openCodePageOf,
   type User,
@@ -50,8 +51,7 @@ beforeEach(() => {
 
 /** The last page. email-code.test.tsx has the ones before it. */
 async function openCodePage() {
-  const app = renderApp("/sign-in");
-  await findSignInPage();
+  const app = await openSignInPage();
   await openCodePageOf(app, address);
   return app;
 }

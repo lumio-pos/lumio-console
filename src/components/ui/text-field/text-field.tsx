@@ -1,5 +1,5 @@
 import { WarningCircleIcon } from "@phosphor-icons/react";
-import { type ReactNode, type Ref, useId } from "react";
+import { type Ref, useId } from "react";
 import {
   FieldError,
   Input,
@@ -13,9 +13,7 @@ export type TextFieldProps = {
   value: string;
   onChange: (value: string) => void;
   name?: string;
-  type?: "text" | "email" | "password";
-  /** Shows a password as plain text. */
-  isPasswordShown?: boolean;
+  type?: "text" | "email";
   placeholder?: string;
   /** The error takes its place. */
   description?: string;
@@ -25,21 +23,17 @@ export type TextFieldProps = {
   autoFocus?: boolean;
   autoComplete?: string;
   "aria-describedby"?: string;
-  /** Sits against the right edge of the box, at its full height. */
-  trailing?: ReactNode;
   ref?: Ref<HTMLInputElement>;
 };
 
 export function TextField({
   label,
   type = "text",
-  isPasswordShown = false,
   placeholder,
   description,
   error,
   isReadOnly = false,
   "aria-describedby": describedBy,
-  trailing,
   ref,
   ...fieldProps
 }: TextFieldProps) {
@@ -55,7 +49,7 @@ export function TextField({
         [helper && helperId, describedBy].filter(Boolean).join(" ") || undefined
       }
       className={styles.field}
-      type={isPasswordShown ? "text" : type}
+      type={type}
       isReadOnly={isReadOnly}
       // Pale text is allowed only on a field that says it is disabled.
       render={(rootProps) => (
@@ -70,13 +64,12 @@ export function TextField({
           ref={ref}
           className={`lumio-text-body-l ${styles.input}`}
           placeholder={placeholder}
-          // Spell checkers may send the text to a server, so neither a password
-          // that is shown nor a recovery code may reach them.
+          // Spell checkers may send the text to a server, so no recovery code may
+          // reach them.
           spellCheck={false}
           autoCapitalize="none"
           autoCorrect="off"
         />
-        {trailing}
         <div className={styles.border} />
       </div>
       {helper && (

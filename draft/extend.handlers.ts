@@ -318,6 +318,9 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
       role,
       permissions:
         roles.find(({ id: roleId }) => roleId === role.id)?.permissions ?? [],
+      hasAuthenticator: true,
+      passkeyCount: 0,
+      hasGoogle: false,
       csrfToken: "d".repeat(64),
       idleExpiresAt: addDays(now(), 1).toISOString(),
       expiresAt: addDays(now(), 1).toISOString(),

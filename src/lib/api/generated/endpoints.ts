@@ -45,6 +45,8 @@ import type {
   PlatformInvoiceBody,
   PlatformInvoiceListBody,
   PlatformInvoiceMarkPaid,
+  PlatformPasskeyRequestBody,
+  PlatformPasskeySignIn,
   PlatformRoleBody,
   PlatformRoleCreate,
   PlatformRoleListBody,
@@ -799,8 +801,8 @@ export const getCompletePlatformSetupUrl = () => {
 };
 
 /**
- * Stores the password, the second factor and ten new recovery codes together and uses the link up. The token is the credential, so the route needs no session, and it signs nobody in: the person calls `createPlatformSession`. The token is checked first, then the length of the password, then the code. A wrong code answers `E-700003` and leaves the link as it is, so the person tries again. A code of the secret of an earlier `startPlatformSetup` is a wrong one. The accepted code counts as used, so the first sign-in needs the next one. A repeat after a success answers `E-700002`. When the first answer was lost, the person can sign in but never saw the recovery codes, and an Owner sends a new link. The set-up is recorded as `staff.set_up`. When too many passwords are being hashed, it answers 429 `E-110009` and the link stays valid. It shares the budget of 20 requests in 10 minutes per client address with `createPlatformSession` and `startPlatformSetup`, and over it answers 429 `E-100007`.
- * @summary Finish a set-up with a password and a first code
+ * Takes exactly one of `code` and `passkey`: both or none answer `E-100005` on `_root`, and a `password` next to a `passkey` answers `E-100005` on `password`. With `code` it stores the authenticator app, ten new recovery codes and the password, when there is one, together. With `passkey` it stores the passkey, and there are no recovery codes. Either way it uses the link up and starts a session. The token is the credential, so the route needs no session. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, and `getPlatformSession` returns the session with its `csrfToken`. The token is checked first, then the length of the password, then the code or the passkey. A wrong code answers `E-700003` and leaves the link as it is, so the person tries again. A code of the secret of an earlier `startPlatformSetup` is a wrong one. The accepted code counts as used, so a sign-in right after it needs the next one. The `id` of a passkey that exists, of whomever, answers 409 `E-100009` and changes nothing. A passkey that cannot be checked answers `E-700030` on `passkey` and leaves the link, but its challenge is used up, so the page calls `startPlatformSetup` again. A repeat after a success answers `E-700002`. When the first answer was lost, the person can sign in, but a person with an authenticator app never saw the recovery codes, and an Owner sends a new link. The set-up is recorded as `staff.set_up`, which stands for the sign-in too. When too many passwords are being hashed, it answers 429 `E-110009` and the link stays valid. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Finish a set-up with an authenticator app or a passkey
  */
 export const completePlatformSetup = async (
   platformSetupComplete: PlatformSetupComplete,
@@ -882,8 +884,8 @@ export type CompletePlatformSetupMutationVariables = {
 };
 
 /**
- * Stores the password, the second factor and ten new recovery codes together and uses the link up. The token is the credential, so the route needs no session, and it signs nobody in: the person calls `createPlatformSession`. The token is checked first, then the length of the password, then the code. A wrong code answers `E-700003` and leaves the link as it is, so the person tries again. A code of the secret of an earlier `startPlatformSetup` is a wrong one. The accepted code counts as used, so the first sign-in needs the next one. A repeat after a success answers `E-700002`. When the first answer was lost, the person can sign in but never saw the recovery codes, and an Owner sends a new link. The set-up is recorded as `staff.set_up`. When too many passwords are being hashed, it answers 429 `E-110009` and the link stays valid. It shares the budget of 20 requests in 10 minutes per client address with `createPlatformSession` and `startPlatformSetup`, and over it answers 429 `E-100007`.
- * @summary Finish a set-up with a password and a first code
+ * Takes exactly one of `code` and `passkey`: both or none answer `E-100005` on `_root`, and a `password` next to a `passkey` answers `E-100005` on `password`. With `code` it stores the authenticator app, ten new recovery codes and the password, when there is one, together. With `passkey` it stores the passkey, and there are no recovery codes. Either way it uses the link up and starts a session. The token is the credential, so the route needs no session. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, and `getPlatformSession` returns the session with its `csrfToken`. The token is checked first, then the length of the password, then the code or the passkey. A wrong code answers `E-700003` and leaves the link as it is, so the person tries again. A code of the secret of an earlier `startPlatformSetup` is a wrong one. The accepted code counts as used, so a sign-in right after it needs the next one. The `id` of a passkey that exists, of whomever, answers 409 `E-100009` and changes nothing. A passkey that cannot be checked answers `E-700030` on `passkey` and leaves the link, but its challenge is used up, so the page calls `startPlatformSetup` again. A repeat after a success answers `E-700002`. When the first answer was lost, the person can sign in, but a person with an authenticator app never saw the recovery codes, and an Owner sends a new link. The set-up is recorded as `staff.set_up`, which stands for the sign-in too. When too many passwords are being hashed, it answers 429 `E-110009` and the link stays valid. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Finish a set-up with an authenticator app or a passkey
  */
 export const useCompletePlatformSetup = <
   TError = ErrorType<
@@ -923,7 +925,7 @@ export const getStartPlatformSetupUrl = () => {
 };
 
 /**
- * Returns the person of the link and a new secret for the authenticator app. The token is the credential, so the route needs no session, and it comes in the body, so it is in no URL and no log. Every call makes a new secret, and the one before it is worth nothing. So only the page that was opened last can finish, and after a reload the person scans again. Nothing else changes, and nothing is recorded. A token that is malformed, unknown, used, replaced or past its 24 hours answers `E-700002`. It shares the budget of 20 requests in 10 minutes per client address with `createPlatformSession` and `completePlatformSetup`, and over it answers 429 `E-100007`.
+ * Returns the person of the link, a new secret for the authenticator app and a new challenge for a passkey. The person sets up one of the two with `completePlatformSetup`. The token is the credential, so the route needs no session, and it comes in the body, so it is in no URL and no log. Every call makes a new secret and a new challenge, and those before are worth nothing. So only the page that was opened last can finish, and after a reload the person scans again. Nothing else changes, and nothing is recorded. A token that is malformed, unknown, used, replaced or past its 24 hours answers `E-700002`. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
  * @summary Open a set-up link
  */
 export const startPlatformSetup = async (
@@ -1004,7 +1006,7 @@ export type StartPlatformSetupMutationError = ErrorType<
 export type StartPlatformSetupMutationVariables = { data: PlatformSetupStart };
 
 /**
- * Returns the person of the link and a new secret for the authenticator app. The token is the credential, so the route needs no session, and it comes in the body, so it is in no URL and no log. Every call makes a new secret, and the one before it is worth nothing. So only the page that was opened last can finish, and after a reload the person scans again. Nothing else changes, and nothing is recorded. A token that is malformed, unknown, used, replaced or past its 24 hours answers `E-700002`. It shares the budget of 20 requests in 10 minutes per client address with `createPlatformSession` and `completePlatformSetup`, and over it answers 429 `E-100007`.
+ * Returns the person of the link, a new secret for the authenticator app and a new challenge for a passkey. The person sets up one of the two with `completePlatformSetup`. The token is the credential, so the route needs no session, and it comes in the body, so it is in no URL and no log. Every call makes a new secret and a new challenge, and those before are worth nothing. So only the page that was opened last can finish, and after a reload the person scans again. Nothing else changes, and nothing is recorded. A token that is malformed, unknown, used, replaced or past its 24 hours answers `E-700002`. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
  * @summary Open a set-up link
  */
 export const useStartPlatformSetup = <
@@ -4060,7 +4062,7 @@ export const getConfirmPlatformEmailSignInUrl = () => {
 };
 
 /**
- * Checks the code of the email. It starts no session: it sets the cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn`, within 10 minutes. Every call that succeeds makes a new token and ends the sign-in of the cookie that the request carries. The code and every other email code of the person are used up. The code works in any browser. A wrong, used or expired code, an address that nobody has, a person without access and a value that cannot be an email or a code all answer the same `E-700001`. A wrong code counts nothing, ends nothing and is not recorded. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * Checks the code of the email. It starts no session: it sets the cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn` or `completePlatformPasskeySignIn`, within 10 minutes. Every call that succeeds makes a new token and ends the sign-in of the cookie that the request carries. The code and every other email code of the person are used up. The code works in any browser. A wrong, used or expired code, an address that nobody has, a person without access and a value that cannot be an email or a code all answer the same `E-700001`. A wrong code counts nothing, ends nothing and is not recorded. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
  * @summary Take the first step of a sign-in with the code of the email
  */
 export const confirmPlatformEmailSignIn = async (
@@ -4143,7 +4145,7 @@ export type ConfirmPlatformEmailSignInMutationVariables = {
 };
 
 /**
- * Checks the code of the email. It starts no session: it sets the cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn`, within 10 minutes. Every call that succeeds makes a new token and ends the sign-in of the cookie that the request carries. The code and every other email code of the person are used up. The code works in any browser. A wrong, used or expired code, an address that nobody has, a person without access and a value that cannot be an email or a code all answer the same `E-700001`. A wrong code counts nothing, ends nothing and is not recorded. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * Checks the code of the email. It starts no session: it sets the cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn` or `completePlatformPasskeySignIn`, within 10 minutes. Every call that succeeds makes a new token and ends the sign-in of the cookie that the request carries. The code and every other email code of the person are used up. The code works in any browser. A wrong, used or expired code, an address that nobody has, a person without access and a value that cannot be an email or a code all answer the same `E-700001`. A wrong code counts nothing, ends nothing and is not recorded. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
  * @summary Take the first step of a sign-in with the code of the email
  */
 export const useConfirmPlatformEmailSignIn = <
@@ -4184,7 +4186,7 @@ export const getGetPlatformSignInMethodsUrl = () => {
 };
 
 /**
- * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code is always there, so it is not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
+ * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code and the passkey are always there, so they are not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
  * @summary Get which ways to sign in to the console are turned on
  */
 export const getPlatformSignInMethods = async (
@@ -4237,7 +4239,7 @@ export type GetPlatformSignInMethodsQueryError = ErrorType<
 >;
 
 /**
- * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code is always there, so it is not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
+ * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code and the passkey are always there, so they are not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
  * @summary Get which ways to sign in to the console are turned on
  */
 export function useGetPlatformSignInMethods<
@@ -4267,7 +4269,7 @@ export function useGetPlatformSignInMethods<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code is always there, so it is not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
+ * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code and the passkey are always there, so they are not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
  * @summary Get which ways to sign in to the console are turned on
  */
 export function useGetPlatformSignInMethods<
@@ -4297,7 +4299,7 @@ export function useGetPlatformSignInMethods<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code is always there, so it is not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
+ * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code and the passkey are always there, so they are not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
  * @summary Get which ways to sign in to the console are turned on
  */
 export function useGetPlatformSignInMethods<
@@ -4319,7 +4321,7 @@ export function useGetPlatformSignInMethods<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code is always there, so it is not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
+ * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code and the passkey are always there, so they are not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
  * @summary Get which ways to sign in to the console are turned on
  */
 export function useGetPlatformSignInMethods<
@@ -4465,7 +4467,7 @@ export const getConfirmPlatformGoogleSignInUrl = () => {
 };
 
 /**
- * Exchanges the `code` at Google and checks the account that it stands for. It starts no session: it sets a new cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn`, within 10 minutes. An account that is bound to a staff member with access signs in that person, whatever its address is today. With no account bound, the address must be one that Google proves, at Gmail or in a Google Workspace, and that of a staff member with access who has no bound account. The end of the sign-in then binds the account, recorded as `staff.link_google`, and from then on only this account works. A new set-up link ends the binding. A `state` that is not the one of the sign-in in this browser, or was used, answers `E-700026`, and nothing goes to Google. A `code` that Google refuses and an account that is not let in answer the same `E-700001`, and nothing is recorded. When Google does not answer in 5 seconds, fails or refuses the client of the server, it answers 503 `E-700032`. After `E-700001` and `E-700032` the person starts again with `startPlatformGoogleSignIn` or takes another way. While Google is not turned on it answers 404 `E-700036`. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * Exchanges the `code` at Google and checks the account that it stands for. It starts no session: it sets a new cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn` or `completePlatformPasskeySignIn`, within 10 minutes. An account that is bound to a staff member with access signs in that person, whatever its address is today. With no account bound, the address must be one that Google proves, at Gmail or in a Google Workspace, and that of a staff member with access who has no bound account. The end of the sign-in then binds the account, recorded as `staff.link_google`, and from then on only this account works. A new set-up link ends the binding. A `state` that is not the one of the sign-in in this browser, or was used, answers `E-700026`, and nothing goes to Google. A `code` that Google refuses and an account that is not let in answer the same `E-700001`, and nothing is recorded. When Google does not answer in 5 seconds, fails or refuses the client of the server, it answers 503 `E-700032`. After `E-700001` and `E-700032` the person starts again with `startPlatformGoogleSignIn` or takes another way. While Google is not turned on it answers 404 `E-700036`. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
  * @summary Take the first step of a sign-in with Google
  */
 export const confirmPlatformGoogleSignIn = async (
@@ -4547,7 +4549,7 @@ export type ConfirmPlatformGoogleSignInMutationVariables = {
 };
 
 /**
- * Exchanges the `code` at Google and checks the account that it stands for. It starts no session: it sets a new cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn`, within 10 minutes. An account that is bound to a staff member with access signs in that person, whatever its address is today. With no account bound, the address must be one that Google proves, at Gmail or in a Google Workspace, and that of a staff member with access who has no bound account. The end of the sign-in then binds the account, recorded as `staff.link_google`, and from then on only this account works. A new set-up link ends the binding. A `state` that is not the one of the sign-in in this browser, or was used, answers `E-700026`, and nothing goes to Google. A `code` that Google refuses and an account that is not let in answer the same `E-700001`, and nothing is recorded. When Google does not answer in 5 seconds, fails or refuses the client of the server, it answers 503 `E-700032`. After `E-700001` and `E-700032` the person starts again with `startPlatformGoogleSignIn` or takes another way. While Google is not turned on it answers 404 `E-700036`. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * Exchanges the `code` at Google and checks the account that it stands for. It starts no session: it sets a new cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn` or `completePlatformPasskeySignIn`, within 10 minutes. An account that is bound to a staff member with access signs in that person, whatever its address is today. With no account bound, the address must be one that Google proves, at Gmail or in a Google Workspace, and that of a staff member with access who has no bound account. The end of the sign-in then binds the account, recorded as `staff.link_google`, and from then on only this account works. A new set-up link ends the binding. A `state` that is not the one of the sign-in in this browser, or was used, answers `E-700026`, and nothing goes to Google. A `code` that Google refuses and an account that is not let in answer the same `E-700001`, and nothing is recorded. When Google does not answer in 5 seconds, fails or refuses the client of the server, it answers 503 `E-700032`. After `E-700001` and `E-700032` the person starts again with `startPlatformGoogleSignIn` or takes another way. While Google is not turned on it answers 404 `E-700036`. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
  * @summary Take the first step of a sign-in with Google
  */
 export const useConfirmPlatformGoogleSignIn = <
@@ -4578,6 +4580,243 @@ export const useConfirmPlatformGoogleSignIn = <
 > => {
   return useMutation(
     getConfirmPlatformGoogleSignInMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getStartPlatformPasskeySignInUrl = () => {
+  return `/api/platform/auth/sign-in/passkey/start`;
+};
+
+/**
+ * Returns a new challenge for `navigator.credentials.get`. It names nobody and says nothing about anybody: the passkey says who the person is. It is worth one answer to `completePlatformPasskeySignIn`, and a new call replaces it. When the cookie `__Host-lumio_console_sign_in` names a sign-in that has its first step, the challenge belongs to that sign-in, whose cookie, first step and end stay as they are. So after a dialog that was cancelled a code of the authenticator app still works. Otherwise the answer sets a new cookie, which lives 10 minutes, and ends the sign-in of the cookie that the request carries. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Begin a sign-in with a passkey
+ */
+export const startPlatformPasskeySignIn = async (
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformPasskeyRequestBody> => {
+  return request<PlatformPasskeyRequestBody>(
+    getStartPlatformPasskeySignInUrl(),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getStartPlatformPasskeySignInMutationKey = () =>
+  ["startPlatformPasskeySignIn"] as const;
+
+export const getStartPlatformPasskeySignInMutationOptions = <
+  TError = ErrorType<
+    | CrossSiteRequestResponse
+    | ErrorBody
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startPlatformPasskeySignIn>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startPlatformPasskeySignIn>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getStartPlatformPasskeySignInMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startPlatformPasskeySignIn>>,
+    void
+  > = () => {
+    return startPlatformPasskeySignIn(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartPlatformPasskeySignInMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startPlatformPasskeySignIn>>
+>;
+
+export type StartPlatformPasskeySignInMutationError = ErrorType<
+  | CrossSiteRequestResponse
+  | ErrorBody
+  | RateLimitedResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns a new challenge for `navigator.credentials.get`. It names nobody and says nothing about anybody: the passkey says who the person is. It is worth one answer to `completePlatformPasskeySignIn`, and a new call replaces it. When the cookie `__Host-lumio_console_sign_in` names a sign-in that has its first step, the challenge belongs to that sign-in, whose cookie, first step and end stay as they are. So after a dialog that was cancelled a code of the authenticator app still works. Otherwise the answer sets a new cookie, which lives 10 minutes, and ends the sign-in of the cookie that the request carries. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Begin a sign-in with a passkey
+ */
+export const useStartPlatformPasskeySignIn = <
+  TError = ErrorType<
+    | CrossSiteRequestResponse
+    | ErrorBody
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startPlatformPasskeySignIn>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startPlatformPasskeySignIn>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getStartPlatformPasskeySignInMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getCompletePlatformPasskeySignInUrl = () => {
+  return `/api/platform/auth/sign-in/passkey`;
+};
+
+/**
+ * Checks the answer of the passkey and starts a session. A passkey that checked the person is a complete sign-in, alone or after the code of an email or Google. A Google account whose first step is of the same person is bound to them, recorded as `staff.link_google`, and it answers `E-700001` when the person got another account since or somebody else has this one. The session belongs to the person of the passkey, whoever took the first step. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, the cookie of the sign-in is cleared, and the `csrfToken` to send in `x-csrf-token` is in the result. Without a live sign-in it answers `E-700026`, and the person starts again. A passkey that is unknown or removed, an answer that does not fit the latest challenge, comes from another origin or from a frame of another site, or has no user verification, and a sign-in without an open challenge all answer `E-700001`. The challenge is used up by every answer, so another try needs `startPlatformPasskeySignIn` first. A first step that was right stays. A passkey signs in while the account is locked too, and leaves the lock and the count as they are. When the signature counter of the passkey did not rise, a copy of its key may exist: the answer is `E-700001`, every passkey and every session of the person ends, and it is recorded as `staff.sign_in_failed`. Only a request that was slow on its way ends nothing. The sign-in is recorded as `staff.sign_in`. No other refusal is recorded. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Sign in with a passkey
+ */
+export const completePlatformPasskeySignIn = async (
+  platformPasskeySignIn: PlatformPasskeySignIn,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformSessionBody> => {
+  return request<PlatformSessionBody>(getCompletePlatformPasskeySignInUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(platformPasskeySignIn),
+  });
+};
+
+export const getCompletePlatformPasskeySignInMutationKey = () =>
+  ["completePlatformPasskeySignIn"] as const;
+
+export const getCompletePlatformPasskeySignInMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof completePlatformPasskeySignIn>>,
+    TError,
+    CompletePlatformPasskeySignInMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof completePlatformPasskeySignIn>>,
+  TError,
+  CompletePlatformPasskeySignInMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCompletePlatformPasskeySignInMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof completePlatformPasskeySignIn>>,
+    CompletePlatformPasskeySignInMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return completePlatformPasskeySignIn(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CompletePlatformPasskeySignInMutationResult = NonNullable<
+  Awaited<ReturnType<typeof completePlatformPasskeySignIn>>
+>;
+export type CompletePlatformPasskeySignInMutationBody = PlatformPasskeySignIn;
+export type CompletePlatformPasskeySignInMutationError = ErrorType<
+  | ErrorBody
+  | CrossSiteRequestResponse
+  | PayloadTooLargeResponse
+  | RateLimitedResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CompletePlatformPasskeySignInMutationVariables = {
+  data: PlatformPasskeySignIn;
+};
+
+/**
+ * Checks the answer of the passkey and starts a session. A passkey that checked the person is a complete sign-in, alone or after the code of an email or Google. A Google account whose first step is of the same person is bound to them, recorded as `staff.link_google`, and it answers `E-700001` when the person got another account since or somebody else has this one. The session belongs to the person of the passkey, whoever took the first step. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, the cookie of the sign-in is cleared, and the `csrfToken` to send in `x-csrf-token` is in the result. Without a live sign-in it answers `E-700026`, and the person starts again. A passkey that is unknown or removed, an answer that does not fit the latest challenge, comes from another origin or from a frame of another site, or has no user verification, and a sign-in without an open challenge all answer `E-700001`. The challenge is used up by every answer, so another try needs `startPlatformPasskeySignIn` first. A first step that was right stays. A passkey signs in while the account is locked too, and leaves the lock and the count as they are. When the signature counter of the passkey did not rise, a copy of its key may exist: the answer is `E-700001`, every passkey and every session of the person ends, and it is recorded as `staff.sign_in_failed`. Only a request that was slow on its way ends nothing. The sign-in is recorded as `staff.sign_in`. No other refusal is recorded. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Sign in with a passkey
+ */
+export const useCompletePlatformPasskeySignIn = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof completePlatformPasskeySignIn>>,
+      TError,
+      CompletePlatformPasskeySignInMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof completePlatformPasskeySignIn>>,
+  TError,
+  CompletePlatformPasskeySignInMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCompletePlatformPasskeySignInMutationOptions(options),
     queryClient,
   );
 };

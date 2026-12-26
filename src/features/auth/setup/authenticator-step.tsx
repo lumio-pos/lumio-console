@@ -9,10 +9,7 @@ import { Button } from "../../../components/ui/button/button.tsx";
 import { CodeField } from "../../../components/ui/code-field/code-field.tsx";
 import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
 import { completePlatformSetup } from "../../../lib/api/generated/endpoints.ts";
-import type {
-  PlatformSetup,
-  PlatformSetupComplete,
-} from "../../../lib/api/generated/model/index.valibot.ts";
+import type { PlatformSetup } from "../../../lib/api/generated/model/index.valibot.ts";
 import { isError } from "../../../lib/api/request.ts";
 import { useWaitMinutes } from "../../../lib/use-wait-minutes.ts";
 import formStyles from "../components/auth-form.module.css";
@@ -37,7 +34,7 @@ const messages = defineMessages({
   intro: {
     id: "auth.setup.authenticator.intro",
     defaultMessage:
-      "Langkah 2 dari 2. Kode dari aplikasi ini diminta setiap kali kamu masuk.",
+      "Kode dari aplikasi ini diminta setiap kali kamu masuk dengan kode email.",
   },
   code: {
     id: "auth.setup.authenticator.code",
@@ -56,24 +53,25 @@ const messages = defineMessages({
   },
   back: {
     id: "auth.setup.authenticator.back",
-    defaultMessage: "Ubah kata sandi",
+    defaultMessage: "Pilih cara lain",
   },
 });
 
 type AuthenticatorStepProps = {
+  token: string;
   account: PlatformSetup;
-  credentials: Omit<PlatformSetupComplete, "code">;
   failure: Error | null;
   onFailure: (failure: Error | null) => void;
   onAccountReady: (recoveryCodes: string[]) => void;
   onLinkRefused: () => void;
-  onBack: () => void;
+  /** Left out when the browser has no other way to offer. */
+  onBack: (() => void) | undefined;
 };
 
-/** The second page of the set-up. Its one request sends all that was typed. */
+/** The way of the set-up with an authenticator app. */
 export function AuthenticatorStep({
+  token,
   account,
-  credentials,
   failure,
   onFailure,
   onAccountReady,
@@ -110,16 +108,11 @@ export function AuthenticatorStep({
       setIsSending(true);
       try {
         // Not through a mutation, whose cache would keep the recovery codes.
-        const { result } = await completePlatformSetup({
-          ...credentials,
-          ...value,
-        });
+        const { result } = await completePlatformSetup({ token, ...value });
         onAccountReady(result.recoveryCodes);
       } catch (error) {
         if (isError(error, "E-700002")) return onLinkRefused();
         onFailure(error as Error);
-        // The first page tells what is wrong with the password.
-        if (isError(error, "E-110002")) return onBack();
         const isTooMany = isError(error, "E-100007");
         // The digits stay, and a new code is not marked as too short while the
         // person types it. After a wait the old code no longer works.
@@ -211,21 +204,19 @@ export function AuthenticatorStep({
             <FormattedMessage {...messages.submit} />
           </Button>
         </form>
-        <div className={formStyles.row}>
-          <Button
-            variant="ghost"
-            size="small"
-            icon={<ArrowLeftIcon />}
-            isDisabled={isSending}
-            onPress={() => {
-              // Not a wait, which goes on whatever the person changes.
-              if (!isWaiting) onFailure(null);
-              onBack();
-            }}
-          >
-            <FormattedMessage {...messages.back} />
-          </Button>
-        </div>
+        {onBack && (
+          <div className={formStyles.row}>
+            <Button
+              variant="ghost"
+              size="small"
+              icon={<ArrowLeftIcon />}
+              isDisabled={isSending}
+              onPress={onBack}
+            >
+              <FormattedMessage {...messages.back} />
+            </Button>
+          </div>
+        )}
       </AuthCard>
     </AuthLayout>
   );

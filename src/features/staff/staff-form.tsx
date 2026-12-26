@@ -19,7 +19,7 @@ import type {
   PlatformStaff,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../lib/api/request.ts";
-import { displayName } from "./display-name.ts";
+import { displayName } from "../../components/form/display-name.ts";
 import { StaffFailure } from "./staff-failure.tsx";
 import styles from "./staff-form.module.css";
 

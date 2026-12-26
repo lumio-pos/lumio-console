@@ -20,7 +20,7 @@ import type {
   PlatformRole,
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../../lib/api/request.ts";
-import { displayName } from "../display-name.ts";
+import { displayName } from "../../../components/form/display-name.ts";
 import {
   capitalize,
   hasUnknownPermission,

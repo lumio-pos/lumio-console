@@ -7,6 +7,7 @@ import type {
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { isError } from "../../../lib/api/request.ts";
 import { AuthLayout } from "../components/auth-layout.tsx";
+import { canUsePasskeys, PasskeyNotFinished } from "../passkeys/credential.ts";
 import { useLeaveWhenSignedIn } from "../session.ts";
 import { useSignInArrival } from "../sign-in-notice.ts";
 import { CodeStep } from "./code-step.tsx";
@@ -15,7 +16,9 @@ import { EmailStep } from "./email-step.tsx";
 import { GoogleStep } from "./google-step.tsx";
 import { googleSetback, useGoogleReturn } from "./google.ts";
 import type { Setback } from "./notice-banner.tsx";
+import { PasskeyStep } from "./passkey-step.tsx";
 import { useIgnoreSecondClick } from "./second-click.ts";
+import { usePasskeySignIn } from "./use-passkey-sign-in.ts";
 
 const documentTitle = defineMessage({
   id: "auth.signIn.documentTitle",
@@ -25,8 +28,16 @@ const documentTitle = defineMessage({
 const route = getRouteApi("/sign-in");
 
 type Step =
-  | { name: "email" | "email-code" | "code" }
+  | { name: "email" | "email-code" | "passkey" }
+  | { name: "code"; hasPasskey: boolean }
   | { name: "google"; answer: PlatformGoogleSignInConfirm };
+
+/** Another way in stands on each page that asks for a passkey. */
+const passkeyRefusals: Partial<Record<Step["name"], Setback>> = {
+  email: "passkey-refused",
+  code: "passkey-refused-app",
+  passkey: "passkey-refused-only",
+};
 
 /**
  * The API checks the code from the email, or what Google gave, before it asks
@@ -40,7 +51,7 @@ export function SignInPage() {
   const { notice, isAfterIdleEnd } = useSignInArrival();
   // Whoever has just set up an account signs in with it, also in a browser
   // where somebody else is signed in.
-  const isAccountNew = notice?.kind === "account-ready";
+  const isAccountNew = notice?.email !== undefined;
   // The email may not reach the URL, the history or web storage.
   const [email, setEmail] = useState(notice?.email ?? "");
   const [step, setStep] = useState<Step>(
@@ -74,11 +85,17 @@ export function SignInPage() {
     setFailure((last) => (isError(last, "E-100007") ? last : null));
   }
 
-  function openSecondStep({ hasAuthenticator }: PlatformSignInStep) {
-    if (hasAuthenticator) {
-      open({ name: "code" });
+  function openSecondStep(next: PlatformSignInStep) {
+    const hasPasskey = next.hasPasskey && canUsePasskeys();
+    if (next.hasAuthenticator) {
+      open({ name: "code", hasPasskey });
+    } else if (hasPasskey) {
+      open({ name: "passkey" });
     } else {
-      open({ name: "email" }, "no-authenticator");
+      open(
+        { name: "email" },
+        next.hasPasskey ? "passkey-unsupported" : "no-authenticator",
+      );
     }
   }
 
@@ -88,11 +105,43 @@ export function SignInPage() {
     if (!reason) setFailure(error);
   }
 
+  function clearMessages() {
+    setSetback(undefined);
+    setFailure(null);
+  }
+
+  const startPasskeySignIn = usePasskeySignIn({
+    onSend: () => setHasTried(true),
+    onFailure: (error) => {
+      if (isError(error, "E-700026")) {
+        open({ name: "email" }, "expired");
+      } else if (error instanceof PasskeyNotFinished) {
+        setSetback("passkey-incomplete");
+      } else if (isError(error, "E-700001")) {
+        // Without an account that is active no other way in helps.
+        setSetback(
+          step.name === "email" && notice?.kind === "passkey-in-doubt"
+            ? "passkey-refused-only"
+            : passkeyRefusals[step.name],
+        );
+      } else {
+        setFailure(error);
+      }
+    },
+  });
+  function signInWithPasskey() {
+    clearMessages();
+    return startPasskeySignIn();
+  }
+
   const firstPageNotice = setback ?? notice?.kind;
   const tryProps = {
     failure,
     onFailure: setFailure,
-    onTry: () => setHasTried(true),
+    onTry: () => {
+      setHasTried(true);
+      setSetback(undefined);
+    },
   };
 
   const title = <title>{intl.formatMessage(documentTitle)}</title>;
@@ -122,11 +171,9 @@ export function SignInPage() {
             open({ name: "email-code" });
           }}
           isGoogleOn={isGoogleOn}
-          onTry={() => {
-            setSetback(undefined);
-            setFailure(null);
-          }}
+          onTry={clearMessages}
           onGoogleFailure={showGoogleFailure}
+          onPasskey={signInWithPasskey}
         />
       )}
       {step.name === "email-code" && (
@@ -141,7 +188,20 @@ export function SignInPage() {
         <CodeStep
           email={email}
           {...tryProps}
+          hasPasskey={step.hasPasskey}
+          notice={setback}
+          onNoticeSeen={() => setSetback(undefined)}
+          onPasskey={signInWithPasskey}
           onExpired={() => open({ name: "email" }, "expired")}
+          onBack={() => open({ name: "email" })}
+        />
+      )}
+      {step.name === "passkey" && (
+        <PasskeyStep
+          email={email}
+          notice={setback}
+          failure={failure}
+          onPasskey={signInWithPasskey}
           onBack={() => open({ name: "email" })}
         />
       )}

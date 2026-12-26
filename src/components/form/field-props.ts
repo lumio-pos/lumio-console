@@ -7,7 +7,7 @@ type FormField<Value> = {
   handleChange: (value: Value) => void;
 };
 
-/** Connects a TextField, PasswordField or DateField to its field of TanStack Form. */
+/** Connects a TextField or DateField to its field of TanStack Form. */
 export function fieldProps<Value>(field: FormField<Value>) {
   return {
     name: field.name,

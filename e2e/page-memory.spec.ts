@@ -71,14 +71,16 @@ test("Back to the sign-in does not bring back what was typed", async ({
   await expect(appCodeField(page)).toHaveCount(0);
 });
 
-test("Back to the set-up does not show the password, the key or the recovery codes", async ({
+test("Back to the set-up does not show the key or the recovery codes", async ({
   page,
   api,
 }) => {
   api.answer("startPlatformSetup", ok(account));
   api.answer("completePlatformSetup", ok({ recoveryCodes }));
   page.on("dialog", (dialog) => dialog.accept());
-  const passwordField = page.getByRole("textbox", { name: "Buat kata sandi" });
+  const useApp = page.getByRole("button", {
+    name: "Pakai aplikasi autentikator",
+  });
 
   /** What a kept page has when it comes back, before it loads again. */
   async function leaveAndComeBack() {
@@ -106,18 +108,12 @@ test("Back to the set-up does not show the password, the key or the recovery cod
   }
 
   await page.goto(`/setup#token=${setupToken}`);
-  await passwordField.fill("kopi-tubruk-pagi");
-  expect(await leaveAndComeBack()).not.toContain("kopi-tubruk-pagi");
-
-  await page.goto(`/setup#token=${setupToken}`);
-  await passwordField.fill("kopi-tubruk-pagi");
-  await page.keyboard.press("Enter");
+  await useApp.click();
   await expect(page.getByText(/^MGOK 2N4K/)).toBeVisible();
   expect(await leaveAndComeBack()).not.toContain("MGOK");
 
   await page.goto(`/setup#token=${setupToken}`);
-  await passwordField.fill("kopi-tubruk-pagi");
-  await page.keyboard.press("Enter");
+  await useApp.click();
   await page.getByRole("textbox", { name: /^2. Ketik kode/ }).fill("482913");
   await page.keyboard.press("Enter");
   await expect(page.getByText(recoveryCodes[0])).toBeVisible();

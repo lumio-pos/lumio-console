@@ -1,4 +1,3 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -25,6 +24,7 @@ import formStyles from "../components/auth-form.module.css";
 import { AuthCard } from "../components/auth-card.tsx";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { emailCodeField } from "../validation.ts";
+import { BackRow } from "./back-row.tsx";
 import { QuestionRow } from "./question-row.tsx";
 import { firstClickOnly } from "./second-click.ts";
 
@@ -233,17 +233,7 @@ export function EmailCodeStep({
             <FormattedMessage {...messages.sendAgain} />
           </Button>
         </QuestionRow>
-        <div className={formStyles.row}>
-          <Button
-            variant="ghost"
-            size="small"
-            icon={<ArrowLeftIcon />}
-            isDisabled={isSending}
-            onClick={firstClickOnly(onBack)}
-          >
-            <FormattedMessage {...messages.back} />
-          </Button>
-        </div>
+        <BackRow label={messages.back} isDisabled={isSending} onBack={onBack} />
       </AuthCard>
     </>
   );

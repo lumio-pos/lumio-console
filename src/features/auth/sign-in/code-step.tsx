@@ -1,4 +1,3 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -10,7 +9,6 @@ import {
   useIntl,
 } from "react-intl";
 import * as v from "valibot";
-import { FailureBanner } from "../../../components/failure-banner.tsx";
 import { fieldProps } from "../../../components/form/field-props.ts";
 import { focusFirstInvalidField } from "../../../components/form/focus-field.ts";
 import { Button } from "../../../components/ui/button/button.tsx";
@@ -23,8 +21,12 @@ import { useWaitMinutes } from "../../../lib/use-wait-minutes.ts";
 import formStyles from "../components/auth-form.module.css";
 import { AuthCard } from "../components/auth-card.tsx";
 import { AuthHeading } from "../components/auth-heading.tsx";
+import { OrDivider } from "../components/or-divider.tsx";
 import { findSessionOf, leaveSignIn, startSession } from "../session.ts";
 import { appCodeField, recoveryCodeField } from "../validation.ts";
+import { BackRow } from "./back-row.tsx";
+import { backMessage } from "./back-message.ts";
+import { type Setback, SignInBanner } from "./notice-banner.tsx";
 import { QuestionRow } from "./question-row.tsx";
 import { firstClickOnly, useIgnoreSecondClick } from "./second-click.ts";
 import styles from "./code-step.module.css";
@@ -37,10 +39,9 @@ const messages = defineMessages({
     id: "auth.signIn.secondStep.stillRefused",
     defaultMessage: "Masih gagal? Tunggu 15 menit, lalu coba lagi.",
   },
-  back: { id: "auth.signIn.changeEmail", defaultMessage: "Ubah email" },
-  backWithoutEmail: {
-    id: "auth.signIn.secondStep.back",
-    defaultMessage: "Kembali ke halaman masuk",
+  usePasskey: {
+    id: "auth.signIn.secondStep.usePasskey",
+    defaultMessage: "Pakai passkey",
   },
 });
 const appCodeIntro = defineMessage<{ email: string }>({
@@ -121,9 +122,15 @@ const recoveryCodeMessages = defineMessages({
 type CodeStepProps = {
   /** Empty after Google, which tells only the API who it is. */
   email: string;
+  hasPasskey: boolean;
+  notice: Setback | undefined;
   failure: Error | null;
   onFailure: (failure: Error | null) => void;
   onTry: () => void;
+  /** Ends when the person is signed in, or `failure` or `notice` says why not. */
+  onPasskey: () => Promise<void>;
+  /** The person goes on in another way. */
+  onNoticeSeen: () => void;
   /** The time after the first step is over. */
   onExpired: () => void;
   onBack: () => void;
@@ -132,9 +139,13 @@ type CodeStepProps = {
 /** The last page of the sign-in. Its answer starts the session. */
 export function CodeStep({
   email,
+  hasPasskey,
+  notice,
   failure,
   onFailure,
   onTry,
+  onPasskey,
+  onNoticeSeen,
   onExpired,
   onBack,
 }: CodeStepProps) {
@@ -142,13 +153,14 @@ export function CodeStep({
   const queryClient = useQueryClient();
   const router = useRouter();
   const introId = useId();
-  const refusalId = useId();
+  const bannerId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const [isRecoveryCode, setIsRecoveryCode] = useState(false);
   // Not isSubmitting of the form: that is also true while the code is only
   // checked.
-  const [isSending, setIsSending] = useState(false);
+  const [sending, setSending] = useState<"code" | "passkey" | null>(null);
+  const isSending = sending !== null;
   const isWaiting = Boolean(useWaitMinutes(failure));
 
   const form = useForm({
@@ -166,7 +178,7 @@ export function CodeStep({
       // Unlike in lumio-web not before the check: the field is empty after a
       // failure, and Enter in it must not take away what went wrong.
       onFailure(null);
-      setIsSending(true);
+      setSending("code");
       try {
         const { result } = await completePlatformSignIn(value);
         startSession(queryClient, result);
@@ -187,7 +199,7 @@ export function CodeStep({
         // The button had the focus, and a wait disables it.
         codeRef.current?.focus();
       } finally {
-        setIsSending(false);
+        setSending(null);
       }
     },
   });
@@ -198,12 +210,22 @@ export function CodeStep({
   // out of sight. Before the banner scrolls to itself, so that the banner wins
   // where the two do not fit.
   useLayoutEffect(() => {
-    if (failure) codeRef.current?.scrollIntoView({ block: "nearest" });
-  }, [failure]);
+    if (failure || notice) {
+      codeRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [failure, notice]);
+
+  async function signInWithPasskey() {
+    setSending("passkey");
+    await onPasskey();
+    setSending(null);
+    codeRef.current?.focus();
+  }
 
   function swapCode() {
     // Not a wait, which goes on whatever the person changes.
     if (!isWaiting) onFailure(null);
+    onNoticeSeen();
     setIsRecoveryCode(!isRecoveryCode);
     form.reset();
   }
@@ -217,7 +239,7 @@ export function CodeStep({
     label: intl.formatMessage(shown.label),
     // The focus skips the heading, so a screen reader reads its text here.
     autoFocus: true,
-    "aria-describedby": isRefused ? refusalId : introId,
+    "aria-describedby": isRefused || (notice && !failure) ? bannerId : introId,
     isReadOnly: isSending,
   };
 
@@ -236,7 +258,7 @@ export function CodeStep({
         banner={
           isRefused ? (
             <StatusBanner
-              id={refusalId}
+              id={bannerId}
               tone="error"
               title={intl.formatMessage(shown.refused)}
             >
@@ -244,7 +266,7 @@ export function CodeStep({
               <FormattedMessage {...messages.stillRefused} />
             </StatusBanner>
           ) : (
-            <FailureBanner error={failure} />
+            <SignInBanner failure={failure} notice={notice} id={bannerId} />
           )
         }
       >
@@ -257,7 +279,7 @@ export function CodeStep({
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (form.state.isSubmitting) return;
+            if (isSending || form.state.isSubmitting) return;
             void form.handleSubmit();
           }}
         >
@@ -280,12 +302,26 @@ export function CodeStep({
           <Button
             type="submit"
             isFullWidth
-            isPending={isSending}
-            isDisabled={isWaiting}
+            isPending={sending === "code"}
+            isDisabled={isWaiting || sending === "passkey"}
           >
             <FormattedMessage {...messages.submit} />
           </Button>
         </form>
+        {hasPasskey && !isRecoveryCode && (
+          <>
+            <OrDivider />
+            <Button
+              variant="secondary"
+              isFullWidth
+              isPending={sending === "passkey"}
+              isDisabled={isWaiting || sending === "code"}
+              onClick={firstClickOnly(() => void signInWithPasskey())}
+            >
+              <FormattedMessage {...messages.usePasskey} />
+            </Button>
+          </>
+        )}
         <QuestionRow question={other.question}>
           <Button
             variant="ghost"
@@ -296,19 +332,11 @@ export function CodeStep({
             <FormattedMessage {...other.use} />
           </Button>
         </QuestionRow>
-        <div className={formStyles.row}>
-          <Button
-            variant="ghost"
-            size="small"
-            icon={<ArrowLeftIcon />}
-            isDisabled={isSending}
-            onClick={firstClickOnly(onBack)}
-          >
-            <FormattedMessage
-              {...(email ? messages.back : messages.backWithoutEmail)}
-            />
-          </Button>
-        </div>
+        <BackRow
+          label={backMessage(email)}
+          isDisabled={isSending}
+          onBack={onBack}
+        />
         {isRecoveryCode && (
           <p className={`lumio-text-caption ${styles.caption}`}>
             <FormattedMessage {...recoveryCodeMessages.newLink} />

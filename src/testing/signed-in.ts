@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { http } from "msw";
 import { apiServer, ok } from "./api-server.ts";
-import type { renderApp } from "./render-app.tsx";
+import { renderApp } from "./render-app.tsx";
 import { session, signInStep } from "./session.ts";
 
 export type User = ReturnType<typeof renderApp>["user"];
@@ -27,6 +27,12 @@ export function findStartPage() {
 
 export function findSignInPage() {
   return screen.findByRole("heading", { name: "Masuk ke Console" });
+}
+
+export async function openSignInPage() {
+  const app = renderApp("/sign-in");
+  await findSignInPage();
+  return app;
 }
 
 export function findEmailCodePage() {
