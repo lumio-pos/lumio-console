@@ -461,11 +461,17 @@ test("an extension that did not arrive can be sent again", async () => {
 });
 
 test.each([
-  { person: "Maya Kartika", code: "E-700019", status: 409 },
-  { person: "Bagas Prakoso", code: "E-700020", status: 403 },
+  { person: "Maya Kartika", code: "E-700019", status: 409, day: /^Minggu, 3 / },
+  {
+    person: "Bagas Prakoso",
+    code: "E-700020",
+    status: 403,
+    day: /^Minggu, 3 /,
+  },
+  { person: "Bagas Prakoso", code: "E-700020", status: 403, day: /^Rabu, 6 / },
 ] as const)(
-  "a second try after a lost answer counts as done, also when $person gets $code",
-  async ({ person, code, status }) => {
+  "a lost try that went through counts as done when $person gets $code for $day",
+  async ({ person, code, status, day }) => {
     const { user } = openShop(person, "grace");
     await openDialog(user);
     await pickDate(user, /^Minggu, 3 Januari/);
@@ -483,6 +489,8 @@ test.each([
     await dialog().findByText(/^Tidak bisa terhubung/);
     isLost.answer = false;
 
+    // The calendar opens on the picked month.
+    await pickDate(user, day, 0);
     await submit(user);
 
     expect(

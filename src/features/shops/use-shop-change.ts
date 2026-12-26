@@ -84,8 +84,8 @@ export function useShopChange<Variables>({
   // Beside the state, which a second press in the same moment does not see yet.
   const isSent = useRef(false);
   // The API may have done a try whose answer got lost. It then refuses the next
-  // one as if somebody else had been first.
-  const hasLostTry = useRef(false);
+  // one, which can say something else, as if somebody else had been first.
+  const lostTries = useRef<Variables[]>([]);
 
   const { mutateAsync, isPending, error } = useMutation({
     mutationFn: async (variables: Variables) => {
@@ -93,10 +93,10 @@ export function useShopChange<Variables>({
         return await send(variables);
       } catch (thrown) {
         const isOutdated = isError(thrown, "E-700019");
-        if (isUnclear(thrown)) hasLostTry.current = true;
-        if (!isOutdated && !hasLostTry.current) throw thrown;
+        if (isUnclear(thrown)) lostTries.current.push(variables);
+        if (!isOutdated && lostTries.current.length === 0) throw thrown;
         const now = await readAgain();
-        if (now && hasLostTry.current && isDone(now.result, variables)) {
+        if (now && lostTries.current.some((lost) => isDone(now.result, lost))) {
           return now;
         }
         if (now && isOutdated) throw new OutdatedShopError(now.result);
