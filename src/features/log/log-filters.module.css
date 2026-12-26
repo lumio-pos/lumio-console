@@ -1,6 +1,7 @@
 /* As wide as the chosen name, up to a limit. */
 .actor,
-.shop {
+.shop,
+.date {
   width: fit-content;
   max-width: min(280px, 100%);
 }
@@ -11,6 +12,10 @@
 
 .shop {
   min-width: 240px;
+}
+
+.date {
+  min-width: 216px;
 }
 
 .action {

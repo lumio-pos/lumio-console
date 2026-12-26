@@ -4,6 +4,7 @@ import { Button } from "../../components/ui/button/button.tsx";
 import { Select } from "../../components/ui/select/select.tsx";
 import type { PlatformAuditActor } from "../../lib/api/generated/model/index.valibot.ts";
 import { actionNames } from "./action-names.ts";
+import { DateFilter } from "./date-filter.tsx";
 import styles from "./log-filters.module.css";
 import type { LogAction, LogSearch } from "./log-search.ts";
 
@@ -37,7 +38,7 @@ type LogFiltersProps = {
 };
 
 export function LogFilters({
-  search: { actorStaffId, tenantId, action },
+  search: { actorStaffId, tenantId, action, date },
   actors,
   shops,
   actions,
@@ -83,6 +84,12 @@ export function LogFilters({
           onChange({ action: actions.find((offered) => offered === value) })
         }
       />
+      <div className={styles.date}>
+        <DateFilter
+          value={date}
+          onChange={(value) => onChange({ date: value })}
+        />
+      </div>
       {onClear && (
         <Button variant="ghost" size="small" onPress={onClear}>
           {intl.formatMessage(messages.clear)}

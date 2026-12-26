@@ -31,10 +31,36 @@ export const LogAction = v.picklist([
 ]);
 export type LogAction = v.InferOutput<typeof LogAction>;
 
-/** The address of the log: its filters. A filter by date would be one more. */
+/** They go up to now, so each day they stand for other days. */
+const LogPeriod = v.picklist(["today", "week", "month"]);
+export const logPeriods = LogPeriod.options;
+export const isLogPeriod = (
+  date: string,
+): date is v.InferOutput<typeof LogPeriod> => v.is(LogPeriod, date);
+
+// The API takes no year of more than four digits, and there was no log before.
+const isDay = (day = "") =>
+  /^2\d{3}-\d{2}-\d{2}$/.test(day) &&
+  // The browser makes 3 March out of 31 February.
+  new Date(`${day}T00:00:00Z`).toJSON()?.startsWith(day) === true;
+
+/** The first and the last day in WIB: "2026-12-03..2026-12-10". */
+const LogDays = v.pipe(
+  v.string(),
+  v.check((days) => {
+    const [first = "", last = "", ...others] = days.split("..");
+    return isDay(first) && isDay(last) && first <= last && others.length === 0;
+  }),
+);
+
+const LogDate = v.union([LogPeriod, LogDays]);
+export type LogDate = v.InferOutput<typeof LogDate>;
+
+/** The address of the log: its filters. */
 export const LogSearch = v.object({
   actorStaffId: FilterId,
   tenantId: FilterId,
   action: v.optional(v.fallback(v.optional(LogAction), undefined)),
+  date: v.optional(v.fallback(v.optional(LogDate), undefined)),
 });
 export type LogSearch = v.InferOutput<typeof LogSearch>;

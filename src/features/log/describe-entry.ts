@@ -10,7 +10,7 @@ import {
   PlatformPermission,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/rupiah.ts";
-import { lastMoment } from "../../lib/wib.ts";
+import { lastMoment, midnightInWib } from "../../lib/wib.ts";
 import { actionNames } from "./action-names.ts";
 
 // Each part is read on its own: one that a newer API writes in another way is
@@ -241,10 +241,6 @@ export function describeEntry(
     );
   }
 
-  function day(date: string) {
-    return new Date(`${date}T00:00:00+07:00`);
-  }
-
   function outlet() {
     return data.outletName === null
       ? intl.formatMessage(allOutletsMessage)
@@ -257,7 +253,9 @@ export function describeEntry(
     return (
       from &&
       to &&
-      intl.formatDateTimeRange(day(from), day(to), { dateStyle: "medium" })
+      intl.formatDateTimeRange(midnightInWib(from), midnightInWib(to), {
+        dateStyle: "medium",
+      })
     );
   }
 
@@ -340,7 +338,9 @@ export function describeEntry(
           data.total !== undefined && formatRupiah(data.total),
           data.paidOn &&
             intl.formatMessage(receivedMessage, {
-              date: intl.formatDate(day(data.paidOn), { dateStyle: "medium" }),
+              date: intl.formatDate(midnightInWib(data.paidOn), {
+                dateStyle: "medium",
+              }),
             }),
           data.reference,
         ),

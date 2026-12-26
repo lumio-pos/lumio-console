@@ -36,6 +36,11 @@ export function dateInWib(instant: Date): string {
   return new Date(instant.getTime() + 7 * HOUR_MS).toISOString().slice(0, 10);
 }
 
+/** The first moment of a day, for a date of the API. */
+export function midnightInWib(date: string): Date {
+  return new Date(`${date}T00:00:00+07:00`);
+}
+
 /**
  * The same day of a later month at the same hour, counted on the calendar in
  * WIB, or the last day of a month that is too short.

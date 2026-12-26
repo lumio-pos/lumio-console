@@ -228,6 +228,148 @@ test.each([
   },
 );
 
+/** At 00:30 on 24 December in WIB, when it is still the 23rd in UTC. */
+function stopTheClock(at = "2026-12-23T17:30:00Z") {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(at) });
+  onTestFinished(() => void vi.useRealTimers());
+}
+
+test.each([
+  ["today", "2026-12-23T17:00:00.000Z", undefined, "Hari ini", "hari ini"],
+  [
+    "week",
+    "2026-12-17T17:00:00.000Z",
+    undefined,
+    "7 hari terakhir",
+    "dalam 7 hari terakhir",
+  ],
+  [
+    "month",
+    "2026-11-24T17:00:00.000Z",
+    undefined,
+    "30 hari terakhir",
+    "dalam 30 hari terakhir",
+  ],
+  [
+    "2026-12-03..2026-12-10",
+    "2026-12-02T17:00:00.000Z",
+    "2026-12-10T17:00:00.000Z",
+    "3–10 Des 2026",
+    "pada 3–10 Des 2026",
+  ],
+  [
+    "2026-12-31..2026-12-31",
+    "2026-12-30T17:00:00.000Z",
+    "2026-12-31T17:00:00.000Z",
+    "31 Des 2026",
+    "pada 31 Des 2026",
+  ],
+])(
+  "the date %s in the address stands for days in WIB",
+  async (date, from, to, name, inSentence) => {
+    stopTheClock();
+    const { asked } = openLog(`/log?date=${date}`, () => entries([]));
+
+    await screen.findByText(`Tidak ada kegiatan ${inSentence}.`);
+    expect(filter("Tanggal")).toHaveTextContent(name);
+    expect(asked).toEqual([{ from, ...(to && { to }), limit: "50" }]);
+  },
+);
+
+test.each([
+  "yesterday",
+  "20261203",
+  "2026-12-03",
+  "2026-12-10..2026-12-03",
+  "2026-02-31..2026-03-03",
+  "2026-12-03..2026-12-10..2026-12-11",
+  "0000-01-01..2026-12-10",
+])("the date %s in the address counts as no choice", async (date) => {
+  const { asked } = openLog(`/log?date=${date}`, () => entries([{}]));
+  await screen.findByRole("rowheader");
+
+  expect(filter("Tanggal")).toHaveTextContent("Semua tanggal");
+  expect(asked).toEqual([{ limit: "50" }]);
+});
+
+test("the last days stay the same after midnight until another choice", async () => {
+  stopTheClock("2026-12-24T16:59:00Z");
+  const { asked, user } = openLog("/log?date=week", ({ cursor }) =>
+    entries([{}], cursor ? {} : { hasMore: true, nextCursor: "older" }),
+  );
+  await screen.findByRole("rowheader");
+
+  vi.setSystemTime(new Date("2026-12-24T17:01:00Z"));
+  await user.click(loadMore());
+  await waitFor(() => expect(shownRows()).toHaveLength(2));
+  const from = "2026-12-17T17:00:00.000Z";
+  expect(asked).toEqual([
+    { from, limit: "50" },
+    { from, cursor: "older", limit: "50" },
+  ]);
+
+  await user.click(filter("Tanggal"));
+  await user.click(await screen.findByRole("option", { name: "Hari ini" }));
+  await waitFor(() =>
+    expect(asked.at(-1)).toEqual({
+      from: "2026-12-24T17:00:00.000Z",
+      limit: "50",
+    }),
+  );
+});
+
+test("two days are picked in a dialog, and the last is not before the first", async () => {
+  stopTheClock();
+  const { asked, user, router } = openLog("/log", () => entries([{}]));
+  await screen.findByRole("rowheader");
+  const pickDay = async (field: string, day: string) => {
+    await user.click(
+      screen.getByRole("button", { name: new RegExp(`^${field}`) }),
+    );
+    await user.click(await screen.findByRole("button", { name: day }));
+  };
+  const apply = () =>
+    user.click(screen.getByRole("button", { name: "Terapkan" }));
+
+  await user.click(filter("Tanggal"));
+  await user.click(
+    await screen.findByRole("option", { name: "Pilih tanggal" }),
+  );
+  await screen.findByRole("dialog", { name: "Pilih tanggal" });
+  await apply();
+  expect(screen.getByText("Pilih tanggal awalnya.")).toBeInTheDocument();
+  expect(screen.getByText("Pilih tanggal akhirnya.")).toBeInTheDocument();
+
+  await pickDay("Dari tanggal", "Kamis, 10 Desember 2026");
+  await pickDay("Sampai tanggal", "Kamis, 3 Desember 2026");
+  expect(
+    screen.getByText("Tanggal ini sebelum tanggal awalnya."),
+  ).toBeInTheDocument();
+  await apply();
+  expect(router.state.location.search).toEqual({});
+
+  await pickDay("Dari tanggal", "Kamis, 3 Desember 2026");
+  await pickDay("Sampai tanggal", "Kamis, 10 Desember 2026");
+  await apply();
+
+  await waitFor(() =>
+    expect(asked.at(-1)).toEqual({
+      from: "2026-12-02T17:00:00.000Z",
+      to: "2026-12-10T17:00:00.000Z",
+      limit: "50",
+    }),
+  );
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(router.state.location.search).toEqual({
+    date: "2026-12-03..2026-12-10",
+  });
+  expect(filter("Tanggal")).toHaveTextContent("3–10 Des 2026");
+
+  await user.click(screen.getByRole("button", { name: "Hapus filter" }));
+  await waitFor(() => expect(asked.at(-1)).toEqual({ limit: "50" }));
+  expect(router.state.location.search).toEqual({});
+});
+
 test("a person who is not among the names is still in the sentence", async () => {
   openLog(
     "/log?actorStaffId=0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d09&action=staff.sign_out",
