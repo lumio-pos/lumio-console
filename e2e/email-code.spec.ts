@@ -165,7 +165,7 @@ for (const { opened, open, names, field } of [
       await openEmailCodePage(page);
       await button(page, "Ubah email").click();
     },
-    names: ["Kirim kode", "Masuk dengan Google"],
+    names: ["Kirim kode", "Masuk dengan Google", "Masuk dengan passkey"],
     field: emailField,
   },
   {

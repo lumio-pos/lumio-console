@@ -4,6 +4,8 @@ import type {
   PlatformAuditEntry,
   PlatformGoogleRequest,
   PlatformInvoice,
+  PlatformPasskey,
+  PlatformPasskeyRequest,
   PlatformRole,
   PlatformSession,
   PlatformSetup,
@@ -24,6 +26,9 @@ export type Answer<Body> = {
 
 type Result =
   | PlatformGoogleRequest
+  | PlatformPasskey[]
+  | PlatformPasskey
+  | PlatformPasskeyRequest
   | PlatformSession
   | PlatformSetup
   | PlatformSetupResult

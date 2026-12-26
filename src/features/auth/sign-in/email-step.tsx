@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import * as v from "valibot";
 import googleLogo from "../../../assets/google.svg";
-import { FailureBanner } from "../../../components/failure-banner.tsx";
 import { fieldProps } from "../../../components/form/field-props.ts";
 import { focusFirstInvalidField } from "../../../components/form/focus-field.ts";
 import { Button } from "../../../components/ui/button/button.tsx";
@@ -14,10 +13,12 @@ import { useWaitMinutes } from "../../../lib/use-wait-minutes.ts";
 import { AuthCard } from "../components/auth-card.tsx";
 import formStyles from "../components/auth-form.module.css";
 import { AuthHeading } from "../components/auth-heading.tsx";
+import { OrDivider } from "../components/or-divider.tsx";
+import { canUsePasskeys } from "../passkeys/credential.ts";
 import { emailField } from "../validation.ts";
 import styles from "./email-step.module.css";
 import { goToGoogle } from "./google.ts";
-import { type FirstPageNotice, NoticeBanner } from "./notice-banner.tsx";
+import { type FirstPageNotice, SignInBanner } from "./notice-banner.tsx";
 import { firstClickOnly } from "./second-click.ts";
 
 const messages = defineMessages({
@@ -28,10 +29,13 @@ const messages = defineMessages({
     defaultMessage: "nama@lumiopos.com",
   },
   send: { id: "auth.signIn.sendCode", defaultMessage: "Kirim kode" },
-  or: { id: "auth.signIn.or", defaultMessage: "atau" },
   google: {
     id: "auth.signIn.useGoogle",
     defaultMessage: "Masuk dengan Google",
+  },
+  passkey: {
+    id: "auth.signIn.usePasskey",
+    defaultMessage: "Masuk dengan passkey",
   },
 });
 
@@ -47,6 +51,8 @@ type EmailStepProps = {
   /** The API has answered, which says nothing about the address. */
   onSent: (email: string) => void;
   onGoogleFailure: (failure: Error) => void;
+  /** Ends when the person is signed in, or `failure` or `notice` says why not. */
+  onPasskey: () => Promise<void>;
 };
 
 /** The first page of the sign-in. */
@@ -59,6 +65,7 @@ export function EmailStep({
   onFailure,
   onSent,
   onGoogleFailure,
+  onPasskey,
 }: EmailStepProps) {
   const intl = useIntl();
   const router = useRouter();
@@ -67,7 +74,9 @@ export function EmailStep({
   const emailRef = useRef<HTMLInputElement>(null);
   // Not isSubmitting of the form: that is also true while the email is only
   // checked.
-  const [sending, setSending] = useState<"email" | "google" | null>(null);
+  const [sending, setSending] = useState<"email" | "google" | "passkey" | null>(
+    null,
+  );
   const isSending = sending !== null;
   const isWaiting = Boolean(useWaitMinutes(failure));
   const schema = v.object({ email: emailField(intl) });
@@ -122,23 +131,23 @@ export function EmailStep({
     }
   }
 
+  async function signInWithPasskey() {
+    if (isSending) return;
+    setSending("passkey");
+    await onPasskey();
+    setSending(null);
+    emailRef.current?.focus();
+  }
+
+  const hasPasskeys = canUsePasskeys();
+  const isBlocked = (way: typeof sending) =>
+    isWaiting || (isSending && sending !== way);
   return (
     <>
       <AuthHeading title={intl.formatMessage(messages.title)} />
       <AuthCard
         banner={
-          failure ? (
-            <FailureBanner error={failure} />
-          ) : (
-            notice && (
-              <NoticeBanner
-                // A new one scrolls into view.
-                key={notice}
-                id={noticeId}
-                notice={notice}
-              />
-            )
-          )
+          <SignInBanner failure={failure} notice={notice} id={noticeId} />
         }
       >
         <form
@@ -175,35 +184,42 @@ export function EmailStep({
             type="submit"
             isFullWidth
             isPending={sending === "email"}
-            isDisabled={isWaiting || sending === "google"}
+            isDisabled={isBlocked("email")}
           >
             <FormattedMessage {...messages.send} />
           </Button>
         </form>
+        {(isGoogleOn || hasPasskeys) && <OrDivider />}
         {isGoogleOn && (
-          <>
-            <p className={`lumio-text-caption ${styles.divider}`}>
-              <FormattedMessage {...messages.or} />
-            </p>
-            <Button
-              variant="secondary"
-              isFullWidth
-              icon={
-                <img
-                  src={googleLogo}
-                  alt=""
-                  width={20}
-                  height={20}
-                  className={styles.googleLogo}
-                />
-              }
-              isPending={sending === "google"}
-              isDisabled={isWaiting || sending === "email"}
-              onClick={firstClickOnly(() => void leaveForGoogle())}
-            >
-              <FormattedMessage {...messages.google} />
-            </Button>
-          </>
+          <Button
+            variant="secondary"
+            isFullWidth
+            icon={
+              <img
+                src={googleLogo}
+                alt=""
+                width={20}
+                height={20}
+                className={styles.googleLogo}
+              />
+            }
+            isPending={sending === "google"}
+            isDisabled={isBlocked("google")}
+            onClick={firstClickOnly(() => void leaveForGoogle())}
+          >
+            <FormattedMessage {...messages.google} />
+          </Button>
+        )}
+        {hasPasskeys && (
+          <Button
+            variant="secondary"
+            isFullWidth
+            isPending={sending === "passkey"}
+            isDisabled={isBlocked("passkey")}
+            onClick={firstClickOnly(() => void signInWithPasskey())}
+          >
+            <FormattedMessage {...messages.passkey} />
+          </Button>
         )}
       </AuthCard>
     </>

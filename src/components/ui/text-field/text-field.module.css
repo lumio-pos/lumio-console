@@ -62,11 +62,6 @@
   -webkit-text-fill-color: var(--lumio-color-text-primary);
 }
 
-/* Edge draws an eye of its own in a password field. */
-.input::-ms-reveal {
-  display: none;
-}
-
 .helper {
   color: var(--lumio-color-text-secondary);
 }

@@ -15,6 +15,7 @@ import { Route as SignedInIndexRouteImport } from './routes/_signed-in/index'
 import { Route as SignedInSplatRouteImport } from './routes/_signed-in/$'
 import { Route as SignedInInvoicesRouteImport } from './routes/_signed-in/invoices'
 import { Route as SignedInLogRouteImport } from './routes/_signed-in/log'
+import { Route as SignedInPasskeysRouteImport } from './routes/_signed-in/passkeys'
 import { Route as SignedInRolesRouteImport } from './routes/_signed-in/roles'
 import { Route as SignedInStaffRouteImport } from './routes/_signed-in/staff'
 import { Route as SetupIndexRouteImport } from './routes/setup/index'
@@ -51,6 +52,11 @@ const SignedInInvoicesRoute = SignedInInvoicesRouteImport.update({
 const SignedInLogRoute = SignedInLogRouteImport.update({
   id: '/log',
   path: '/log',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInPasskeysRoute = SignedInPasskeysRouteImport.update({
+  id: '/passkeys',
+  path: '/passkeys',
   getParentRoute: () => SignedInRoute,
 } as any)
 const SignedInRolesRoute = SignedInRolesRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/$': typeof SignedInSplatRoute
   '/invoices': typeof SignedInInvoicesRoute
   '/log': typeof SignedInLogRoute
+  '/passkeys': typeof SignedInPasskeysRoute
   '/roles': typeof SignedInRolesRoute
   '/staff': typeof SignedInStaffRoute
   '/setup/account': typeof SetupAccountRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/$': typeof SignedInSplatRoute
   '/invoices': typeof SignedInInvoicesRoute
   '/log': typeof SignedInLogRoute
+  '/passkeys': typeof SignedInPasskeysRoute
   '/roles': typeof SignedInRolesRoute
   '/staff': typeof SignedInStaffRoute
   '/setup/account': typeof SetupAccountRoute
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/_signed-in/$': typeof SignedInSplatRoute
   '/_signed-in/invoices': typeof SignedInInvoicesRoute
   '/_signed-in/log': typeof SignedInLogRoute
+  '/_signed-in/passkeys': typeof SignedInPasskeysRoute
   '/_signed-in/roles': typeof SignedInRolesRoute
   '/_signed-in/staff': typeof SignedInStaffRoute
   '/setup/account': typeof SetupAccountRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/invoices'
     | '/log'
+    | '/passkeys'
     | '/roles'
     | '/staff'
     | '/setup/account'
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/invoices'
     | '/log'
+    | '/passkeys'
     | '/roles'
     | '/staff'
     | '/setup/account'
@@ -180,6 +191,7 @@ export interface FileRouteTypes {
     | '/_signed-in/$'
     | '/_signed-in/invoices'
     | '/_signed-in/log'
+    | '/_signed-in/passkeys'
     | '/_signed-in/roles'
     | '/_signed-in/staff'
     | '/setup/account'
@@ -241,6 +253,13 @@ declare module '@tanstack/react-router' {
       path: '/log'
       fullPath: '/log'
       preLoaderRoute: typeof SignedInLogRouteImport
+      parentRoute: typeof SignedInRoute
+    }
+    '/_signed-in/passkeys': {
+      id: '/_signed-in/passkeys'
+      path: '/passkeys'
+      fullPath: '/passkeys'
+      preLoaderRoute: typeof SignedInPasskeysRouteImport
       parentRoute: typeof SignedInRoute
     }
     '/_signed-in/roles': {
@@ -306,6 +325,7 @@ interface SignedInRouteChildren {
   SignedInSplatRoute: typeof SignedInSplatRoute
   SignedInInvoicesRoute: typeof SignedInInvoicesRoute
   SignedInLogRoute: typeof SignedInLogRoute
+  SignedInPasskeysRoute: typeof SignedInPasskeysRoute
   SignedInRolesRoute: typeof SignedInRolesRoute
   SignedInStaffRoute: typeof SignedInStaffRoute
   SignedInIndexRoute: typeof SignedInIndexRoute
@@ -318,6 +338,7 @@ const SignedInRouteChildren: SignedInRouteChildren = {
   SignedInSplatRoute: SignedInSplatRoute,
   SignedInInvoicesRoute: SignedInInvoicesRoute,
   SignedInLogRoute: SignedInLogRoute,
+  SignedInPasskeysRoute: SignedInPasskeysRoute,
   SignedInRolesRoute: SignedInRolesRoute,
   SignedInStaffRoute: SignedInStaffRoute,
   SignedInIndexRoute: SignedInIndexRoute,

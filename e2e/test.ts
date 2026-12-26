@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import type * as endpoints from "../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../src/lib/api/generated/model/index.valibot.ts";
 import { invoice } from "../src/testing/invoices.ts";
+import { laptopPasskey } from "../src/testing/passkey-list.ts";
 import { session, signInStep } from "../src/testing/session.ts";
 import { shop } from "../src/testing/shops.ts";
 import { role, staffMember } from "../src/testing/staff.ts";
@@ -19,8 +20,14 @@ const operations = {
   confirmPlatformEmailSignIn: "POST /api/platform/auth/sign-in/email",
   startPlatformGoogleSignIn: "POST /api/platform/auth/sign-in/google/start",
   confirmPlatformGoogleSignIn: "POST /api/platform/auth/sign-in/google",
+  startPlatformPasskeySignIn: "POST /api/platform/auth/sign-in/passkey/start",
+  completePlatformPasskeySignIn: "POST /api/platform/auth/sign-in/passkey",
   completePlatformSignIn: "POST /api/platform/auth/sign-in/second-step",
   deletePlatformSession: "POST /api/platform/auth/sign-out",
+  listPlatformPasskeys: "GET /api/platform/auth/passkeys",
+  startPlatformPasskeyCreation: "POST /api/platform/auth/passkeys/start",
+  createPlatformPasskey: "POST /api/platform/auth/passkeys",
+  deletePlatformPasskey: `DELETE /api/platform/auth/passkeys/${laptopPasskey.id}`,
   listPlatformTenants: "GET /api/platform/tenants",
   getPlatformTenant: `GET /api/platform/tenants/${shop().id}`,
   extendPlatformTenant: `POST /api/platform/tenants/${shop().id}/extend`,
@@ -56,8 +63,16 @@ type Api = {
   ): void;
 };
 
+type Device = {
+  /** Stands for a finger that fits, or for a person who closes the dialog. */
+  setAccepts(accepts: boolean): Promise<void>;
+};
+
 export const test = base.extend<{
   api: Api;
+  passkeyStandIn: void;
+  /** Answers the dialogs for a passkey, and has none at first. */
+  device: Device;
   /** A page that broke logs its error, so `isBroken` leaves out the console. */
   checkPage: (state?: { isBroken: boolean }) => Promise<void>;
   /** The key that moves the focus to the next button, link or field. */
@@ -118,6 +133,55 @@ export const test = base.extend<{
     { auto: true },
   ],
 
+  // Playwright has an authenticator for Chromium only. The others would open a
+  // dialog that no test can answer, and its WebKit has no passkeys at all.
+  passkeyStandIn: [
+    async ({ context, browserName }, use) => {
+      if (browserName !== "chromium") {
+        await context.addInitScript(standInForPasskeys);
+      }
+      await use();
+    },
+    { auto: true },
+  ],
+
+  device: async ({ page, browserName }, use) => {
+    if (browserName !== "chromium") {
+      await use({
+        setAccepts: (accepts) =>
+          page.evaluate((isAccepted) => {
+            document.documentElement.dataset.passkeys = isAccepted
+              ? "accepted"
+              : "refused";
+          }, accepts),
+      });
+      return;
+    }
+    const client = await page.context().newCDPSession(page);
+    await client.send("WebAuthn.enable");
+    const { authenticatorId } = await client.send(
+      "WebAuthn.addVirtualAuthenticator",
+      {
+        options: {
+          protocol: "ctap2",
+          transport: "internal",
+          hasResidentKey: true,
+          hasUserVerification: true,
+          isUserVerified: true,
+          automaticPresenceSimulation: true,
+        },
+      },
+    );
+    await use({
+      setAccepts: async (accepts) => {
+        await client.send("WebAuthn.setUserVerified", {
+          authenticatorId,
+          isUserVerified: accepts,
+        });
+      },
+    });
+  },
+
   checkPage: async ({ page }, use) => {
     const problems: string[] = [];
     page.on("console", (message) => {
@@ -162,6 +226,43 @@ export const test = base.extend<{
     await use(isSafari ? "Alt+Tab" : "Tab");
   },
 });
+
+/** Runs in the page, so it can use nothing from outside. */
+function standInForPasskeys() {
+  type Options = { publicKey: { challenge: string } };
+  const answer = ({ publicKey }: Options) => {
+    if (document.documentElement.dataset.passkeys === "refused") {
+      return Promise.reject(new DOMException("Refused", "NotAllowedError"));
+    }
+    const clientData = JSON.stringify({ challenge: publicKey.challenge });
+    return Promise.resolve({
+      toJSON: () => ({
+        id: "stand-in",
+        type: "public-key",
+        response: { clientDataJSON: btoa(clientData) },
+      }),
+    });
+  };
+  const parse = (options: unknown) => options;
+  Object.defineProperties(window, {
+    PublicKeyCredential: {
+      value: Object.assign(function PublicKeyCredential() {}, {
+        parseCreationOptionsFromJSON: parse,
+        parseRequestOptionsFromJSON: parse,
+      }),
+    },
+  });
+  Object.defineProperty(navigator, "credentials", {
+    value: { get: answer, create: answer },
+  });
+}
+
+/** Of a credential in the body of a request: the challenge that it answers. */
+export function answeredChallenge(credential: unknown): string {
+  const { response } = credential as { response: { clientDataJSON: string } };
+  const text = Buffer.from(response.clientDataJSON, "base64url").toString();
+  return (JSON.parse(text) as { challenge: string }).challenge;
+}
 
 export const emailCode = "7K2-M9QX-B4T";
 

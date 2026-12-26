@@ -1,4 +1,5 @@
 import {
+  act,
   configure,
   fireEvent,
   render,
@@ -14,6 +15,12 @@ import {
   setupToken as token,
 } from "../../../testing/account-setup.ts";
 import { apiServer, fail, ok } from "../../../testing/api-server.ts";
+import {
+  closedDialog,
+  newCredential,
+  openDialog,
+  stubPasskeys,
+} from "../../../testing/passkeys.ts";
 import { readKept } from "../../../testing/read-kept.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
@@ -29,7 +36,7 @@ const COMPLETE = "/api/platform/auth/setup";
 
 const link = `/setup#token=${token}`;
 
-const typed = { password: "teh-manis-sore", code: "482913" };
+const typed = { code: "482913" };
 
 /** Each gets the body of its request and gives the answer. */
 const start = vi.fn<(body: unknown) => Response>();
@@ -43,7 +50,10 @@ beforeEach(() => {
     http.post(COMPLETE, async ({ request }) => complete(await request.json())),
   );
   answerSession(() => fail(401, "E-110006"));
+  device = stubPasskeys();
 });
+
+let device: ReturnType<typeof stubPasskeys>;
 
 /** The session that the set-up starts. */
 const newSession = session({ email: account.email });
@@ -53,12 +63,12 @@ function answerSession(answer: () => Response) {
 }
 
 const heading = (name: string) => screen.findByRole("heading", { name });
-const findPasswordPage = () => heading("Aktifkan akunmu");
+const findChoosePage = () => heading("Aktifkan akunmu");
 const findAuthenticatorPage = () => heading("Hubungkan autentikator");
 const findCodesPage = () => heading("Simpan kode pemulihan");
 const findDeadLink = () => heading("Link ini tidak berlaku lagi");
 
-const password = () => screen.getByLabelText("Buat kata sandi");
+const passkeyName = () => screen.getByRole("textbox", { name: "Nama passkey" });
 const code = () =>
   screen.getByRole("textbox", { name: "2. Ketik kode 6 angka dari aplikasi" });
 const qrCode = () =>
@@ -68,8 +78,8 @@ const containing = (text: string) => expect.stringContaining(text) as string;
 
 async function openAuthenticatorPage() {
   const app = renderApp(link);
-  await findPasswordPage();
-  await enter(app.user, typed.password);
+  await findChoosePage();
+  await app.user.click(button("Pakai aplikasi autentikator"));
   await findAuthenticatorPage();
   return app;
 }
@@ -95,12 +105,14 @@ function squares(container: Element) {
 
 test("leads from the link into the console and leaves no secret behind", async () => {
   const { user, router, queryClient } = renderApp(link);
-  await findPasswordPage();
+  await findChoosePage();
   expect(readKept({ router, queryClient })).not.toContain(token);
   expect(router.state.location.href).toBe("/setup/account");
-  expect(password()).toHaveFocus();
-  expect(password()).toHaveAccessibleDescription(containing(account.email));
-  await enter(user, typed.password);
+  expect(passkeyName()).toHaveFocus();
+  expect(passkeyName()).toHaveAccessibleDescription(
+    containing(`Halo, Rina. Pilih cara masuk untuk ${account.email}.`),
+  );
+  await user.click(button("Pakai aplikasi autentikator"));
   await findAuthenticatorPage();
   expect(complete).not.toHaveBeenCalled();
   await user.paste(typed.code);
@@ -115,7 +127,7 @@ test("leads from the link into the console and leaves no secret behind", async (
   await waitFor(() =>
     expect(readKept({ router, queryClient })).not.toContain(account.secret),
   );
-  for (const secret of [typed.password, ...recoveryCodes]) {
+  for (const secret of recoveryCodes) {
     expect(readKept({ router, queryClient })).not.toContain(secret);
   }
 
@@ -137,19 +149,15 @@ test("asks for one secret only, because a second one makes the scan worthless", 
   const { user } = await openAuthenticatorPage();
 
   comeBackToPage();
-  await user.click(button("Ubah kata sandi"));
-  await findPasswordPage();
-  // Whoever finds the page open must not read it.
-  expect(password()).toHaveValue("");
-  await enter(user, "kopi-susu-pagi");
+  await user.click(button("Pilih cara lain"));
+  await findChoosePage();
+  await user.click(button("Pakai aplikasi autentikator"));
   await findAuthenticatorPage();
   await enter(user, typed.code);
   await findCodesPage();
 
   expect(start).toHaveBeenCalledOnce();
-  expect(complete.mock.calls).toEqual([
-    [{ token, password: "kopi-susu-pagi", code: typed.code }],
-  ]);
+  expect(complete.mock.calls).toEqual([[{ token, ...typed }]]);
 });
 
 test("shows the secret as a QR code and as text, and copies the text", async () => {
@@ -235,7 +243,7 @@ test("a secret that did not arrive waits for the person to ask again", async () 
 
   await user.click(button("Coba lagi"));
 
-  await findPasswordPage();
+  await findChoosePage();
   expect(start).toHaveBeenCalledTimes(2);
 });
 
@@ -257,7 +265,7 @@ test("too many opened links block the next try until the wait is over", async ()
   });
   await user.click(button("Coba lagi"));
 
-  await findPasswordPage();
+  await findChoosePage();
   expect(start).toHaveBeenCalledTimes(2);
 });
 
@@ -280,7 +288,7 @@ test.each([
   },
 );
 
-test("a wrong code stays to be read, and the next one goes out with the same password", async () => {
+test("a wrong code stays to be read, and the next one goes out", async () => {
   complete.mockImplementationOnce(() => fail(400, "E-700003"));
   const { user } = await openAuthenticatorPage();
   await user.paste("482190");
@@ -300,7 +308,6 @@ test("a wrong code stays to be read, and the next one goes out with the same pas
   await findCodesPage();
   expect(complete).toHaveBeenLastCalledWith({
     token,
-    password: typed.password,
     code: "117204",
   });
 });
@@ -313,37 +320,6 @@ test("an incomplete code is not sent and says what is missing", async () => {
   await waitFor(() => expect(code()).toHaveFocus());
   expect(code()).toHaveAccessibleDescription(containing("Tulis 6 angka"));
   expect(complete).not.toHaveBeenCalled();
-});
-
-test("a password that is too short goes nowhere, and one that the server refuses comes back", async () => {
-  const { user } = renderApp(link);
-  await findPasswordPage();
-  await user.paste("teh-man");
-  await user.click(button("Lanjut"));
-  await waitFor(() => expect(password()).toHaveFocus());
-  expect(password()).toHaveAccessibleDescription(
-    containing("Minimal 8 karakter."),
-  );
-
-  await enter(user, "is");
-  await findAuthenticatorPage();
-  complete.mockImplementationOnce(() => fail(400, "E-110002"));
-  await enter(user, typed.code);
-  await findPasswordPage();
-  expect(password()).toHaveFocus();
-  expect(password()).toHaveValue("");
-  expect(password()).toHaveAccessibleDescription(
-    containing("Kata sandi harus 8 sampai 128 karakter."),
-  );
-
-  await user.paste(typed.password);
-  expect(password()).toBeValid();
-  await user.keyboard("{Enter}");
-  await findAuthenticatorPage();
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  await enter(user, typed.code);
-  await findCodesPage();
-  expect(complete).toHaveBeenLastCalledWith({ token, ...typed });
 });
 
 test("too many tries block the button until the wait is over, whatever the person changes", async () => {
@@ -363,9 +339,10 @@ test("too many tries block the button until the wait is over, whatever the perso
   expect(code()).toHaveFocus();
   expect(code()).toHaveValue("");
 
-  await user.click(button("Ubah kata sandi"));
-  await findPasswordPage();
-  await enter(user, typed.password);
+  await user.click(button("Pilih cara lain"));
+  await findChoosePage();
+  expect(button("Buat passkey")).toBeDisabled();
+  await user.click(button("Pakai aplikasi autentikator"));
   await findAuthenticatorPage();
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Coba lagi 8 menit lagi.",
@@ -488,4 +465,274 @@ test("a check of the new session that got no answer can be done again", async ()
   await user.click(button("Coba lagi"));
 
   await findStartPage();
+});
+
+const uuid = expect.stringMatching(/^[0-9a-f-]{36}$/) as string;
+const passkey = { id: uuid, name: "Perangkat ini", credential: newCredential };
+
+/** A new link state: each call has a secret and a challenge of its own. */
+function numberTheStarts() {
+  let count = 0;
+  start.mockImplementation(() => {
+    count += 1;
+    return ok({
+      ...account,
+      secret: String.fromCharCode(64 + count).repeat(32),
+      passkey: { publicKey: { challenge: `challenge ${count}` } },
+    });
+  });
+}
+const askedChallenges = () =>
+  device.create.mock.calls.map(([{ publicKey }]) => publicKey.challenge);
+
+test("a passkey finishes the set-up without recovery codes and opens the console", async () => {
+  const { user, router, queryClient } = renderApp(link);
+  await findChoosePage();
+  expect(passkeyName()).toHaveValue("Perangkat ini");
+  answerSession(() => ok(newSession));
+  await user.clear(passkeyName());
+  // A tab, as a cell of a table brings it.
+  await user.paste("  Laptop\tkantor ");
+  await user.keyboard("{Enter}");
+
+  await findStartPage();
+  expect(complete.mock.calls).toEqual([
+    [{ token, passkey: { ...passkey, name: "Laptop kantor" } }],
+  ]);
+  expect(start).toHaveBeenCalledOnce();
+  expect(router.history.length).toBe(1);
+  const kept = readKept({ router, queryClient });
+  for (const secret of [token, account.secret]) {
+    expect(kept).not.toContain(secret);
+  }
+});
+
+test.each([
+  { text: "   ", message: "Tulis nama untuk passkey ini." },
+  { text: "a".repeat(61), message: "Tulis nama paling panjang 60 karakter." },
+])("the name $text goes nowhere: $message", async ({ text, message }) => {
+  const { user } = renderApp(link);
+  await findChoosePage();
+  await user.clear(passkeyName());
+  await enter(user, text);
+
+  await waitFor(() =>
+    expect(passkeyName()).toHaveAccessibleDescription(containing(message)),
+  );
+  expect(passkeyName()).toHaveFocus();
+  expect(device.create).not.toHaveBeenCalled();
+});
+
+test("a dialog that was closed says so, and the next try has a new challenge", async () => {
+  numberTheStarts();
+  device.create.mockRejectedValueOnce(closedDialog());
+  const { user } = renderApp(link);
+  await findChoosePage();
+  await user.click(button("Buat passkey"));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Passkey belum dibuatCoba lagi, atau pakai aplikasi autentikator.",
+  );
+  await waitFor(() => expect(passkeyName()).toHaveFocus());
+  expect(passkeyName()).toHaveAccessibleDescription(
+    containing("Passkey belum dibuat"),
+  );
+  expect(complete).not.toHaveBeenCalled();
+  expect(start).toHaveBeenCalledOnce();
+
+  answerSession(() => ok(newSession));
+  await user.click(button("Buat passkey"));
+  await findStartPage();
+  expect(askedChallenges()).toEqual(["challenge 1", "challenge 2"]);
+});
+
+test("after a passkey that the API refused, the page of the app shows the secret that counts", async () => {
+  numberTheStarts();
+  complete.mockImplementation(() =>
+    fail(400, "E-700030", { field: "passkey" }),
+  );
+  const { user } = renderApp(link);
+  await findChoosePage();
+  await user.click(button("Buat passkey"));
+  await screen.findByText("Passkey belum dibuat");
+  await user.click(button("Buat passkey"));
+  await waitFor(() => expect(complete).toHaveBeenCalledTimes(2));
+  await screen.findByText("Passkey belum dibuat");
+
+  await user.click(button("Pakai aplikasi autentikator"));
+  await findAuthenticatorPage();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(screen.getByText(/^BBBB BBBB/)).toBeInTheDocument();
+  expect(start).toHaveBeenCalledTimes(2);
+});
+
+test("a link that ended before the next passkey is dead", async () => {
+  device.create.mockRejectedValueOnce(closedDialog());
+  const { user } = renderApp(link);
+  await findChoosePage();
+  await user.click(button("Buat passkey"));
+  await screen.findByText("Passkey belum dibuat");
+
+  start.mockImplementation(() => fail(400, "E-700002"));
+  await user.click(button("Buat passkey"));
+  await findDeadLink();
+});
+
+test("a page that closes ends the dialog of the browser", async () => {
+  device.create.mockImplementation(openDialog);
+  const { user, router } = renderApp(link);
+  await findChoosePage();
+  await user.click(button("Buat passkey"));
+  await waitFor(() => expect(device.create).toHaveBeenCalled());
+  const signal = device.create.mock.calls[0]?.[0].signal;
+  expect(signal?.aborted).toBe(false);
+
+  await act(() => router.navigate({ to: "/sign-in" }));
+  await findSignInPage();
+  expect(signal?.aborted).toBe(true);
+  expect(complete).not.toHaveBeenCalled();
+});
+
+test("without passkeys in the browser only the app is offered", async () => {
+  vi.unstubAllGlobals();
+  renderApp(link);
+  await findAuthenticatorPage();
+  expect(
+    screen.queryByRole("button", { name: "Pilih cara lain" }),
+  ).not.toBeInTheDocument();
+});
+
+test("a session that is missing after a passkey leads to the sign-in with it", async () => {
+  const { user } = renderApp(link);
+  await findChoosePage();
+  await user.click(button("Buat passkey"));
+
+  await findSignInPage();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Akunmu aktif. Masuk dengan passkey yang baru kamu buat.",
+  );
+});
+
+test("a new secret whose answer was lost is asked for again before the app is offered", async () => {
+  numberTheStarts();
+  device.create.mockRejectedValueOnce(closedDialog());
+  const { user } = renderApp(link);
+  await findChoosePage();
+  await user.click(button("Buat passkey"));
+  await screen.findByText("Passkey belum dibuat");
+  start.mockImplementationOnce(() => HttpResponse.error());
+  await user.click(button("Buat passkey"));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Tidak bisa terhubung ke Lumio.",
+  );
+
+  await user.click(button("Pakai aplikasi autentikator"));
+  await findAuthenticatorPage();
+  expect(screen.getByText(/^BBBB BBBB/)).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  await enter(user, typed.code);
+  await findCodesPage();
+});
+
+test("a passkey whose answer was lost, and that has used up the link, signs in", async () => {
+  complete.mockImplementationOnce(() => {
+    start.mockImplementation(() => fail(400, "E-700002"));
+    return HttpResponse.error();
+  });
+  const { user } = renderApp(link);
+  await findChoosePage();
+  await user.click(button("Buat passkey"));
+  await screen.findByRole("alert");
+  await user.click(button("Buat passkey"));
+
+  await findSignInPage();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Akunmu mungkin sudah aktif. Coba masuk dengan passkey tadi. Kalau ditolak, minta Owner kirim link baru.",
+  );
+
+  apiServer.use(
+    http.post("/api/platform/auth/sign-in/passkey/start", () =>
+      ok({ publicKey: { challenge: "sign-in" } }),
+    ),
+    http.post("/api/platform/auth/sign-in/passkey", () =>
+      fail(401, "E-700001"),
+    ),
+  );
+  await user.click(button("Masuk dengan passkey"));
+  expect(
+    await screen.findByText(
+      "Pakai passkey lain, atau minta Owner kirim link baru.",
+    ),
+  ).toBeInTheDocument();
+});
+
+test("a refusal after a lost answer does not bring the old secret back", async () => {
+  numberTheStarts();
+  device.create.mockRejectedValueOnce(closedDialog());
+  const { user } = renderApp(link);
+  await findChoosePage();
+  await user.click(button("Buat passkey"));
+  await screen.findByText("Passkey belum dibuat");
+  start.mockImplementationOnce(() => HttpResponse.error());
+  await user.click(button("Buat passkey"));
+  await screen.findByText(/Tidak bisa terhubung/);
+  start.mockImplementationOnce(() =>
+    fail(429, "E-100007", { retryAfterSeconds: 480 }),
+  );
+  await user.click(button("Buat passkey"));
+  await screen.findByText(/Coba lagi 8 menit lagi/);
+
+  await user.click(button("Pakai aplikasi autentikator"));
+  await findAuthenticatorPage();
+  expect(screen.getByText(/^BBBB BBBB/)).toBeInTheDocument();
+});
+
+test("the way to the app after a lost passkey that has used up the link signs in too", async () => {
+  complete.mockImplementationOnce(() => {
+    start.mockImplementation(() => fail(400, "E-700002"));
+    return HttpResponse.error();
+  });
+  const { user } = renderApp(link);
+  await findChoosePage();
+  await user.click(button("Buat passkey"));
+  await screen.findByRole("alert");
+  await user.click(button("Pakai aplikasi autentikator"));
+
+  await findSignInPage();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Akunmu mungkin sudah aktif.",
+  );
+});
+
+test("a lost passkey is forgotten once the link has shown that it still works", async () => {
+  complete.mockImplementationOnce(() => HttpResponse.error());
+  const { user } = renderApp(link);
+  await findChoosePage();
+  await user.click(button("Buat passkey"));
+  await screen.findByText(/Tidak bisa terhubung/);
+  device.create.mockRejectedValueOnce(closedDialog());
+  await user.click(button("Buat passkey"));
+  await screen.findByText("Passkey belum dibuat");
+
+  start.mockImplementation(() => fail(400, "E-700002"));
+  await user.click(button("Buat passkey"));
+  await findDeadLink();
+});
+
+test("a second failure on the way to the app is said again", async () => {
+  numberTheStarts();
+  complete.mockImplementationOnce(() => HttpResponse.error());
+  const { user } = renderApp(link);
+  await findChoosePage();
+  await user.click(button("Buat passkey"));
+  const first = await screen.findByRole("alert");
+  start.mockImplementationOnce(() => HttpResponse.error());
+  await user.click(button("Pakai aplikasi autentikator"));
+
+  await waitFor(() => expect(first).not.toBeInTheDocument());
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Tidak bisa terhubung ke Lumio.",
+  );
+  await user.click(button("Pakai aplikasi autentikator"));
+  await findAuthenticatorPage();
 });

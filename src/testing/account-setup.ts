@@ -8,6 +8,25 @@ export const account: PlatformSetup = {
   // The + has to be encoded in the address of the QR code.
   email: "rina+konsol@example.com",
   secret: "MGOK2N4KSUI5SV7OIODDF64ZAHZ32B6L",
+  passkey: {
+    publicKey: {
+      rp: { name: "Lumio Console", id: "localhost" },
+      user: {
+        id: "AZaj8Hs8fS6cGl5PanuNAQ",
+        name: "rina+konsol@example.com",
+        displayName: "Rina",
+      },
+      challenge: "9TJbGq7Yw0n3V5cQkUe1mZsR8xLhPfD2aBtK6iWoNyA",
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+      excludeCredentials: [],
+      authenticatorSelection: {
+        residentKey: "required",
+        requireResidentKey: true,
+        userVerification: "required",
+      },
+      attestation: "none",
+    },
+  },
   expiresAt: "2026-12-25T03:00:00.000Z",
 };
 

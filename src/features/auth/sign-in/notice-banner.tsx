@@ -5,6 +5,7 @@ import {
   type MessageDescriptor,
   useIntl,
 } from "react-intl";
+import { FailureBanner } from "../../../components/failure-banner.tsx";
 import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
 import type { SignInNotice } from "../sign-in-notice.ts";
 
@@ -21,8 +22,18 @@ export type Setback =
   | "google-incomplete"
   | "google-refused"
   | "google-unavailable"
-  | "google-off";
+  | "google-off"
+  | "passkey-incomplete"
+  | "passkey-refused"
+  | "passkey-refused-app"
+  | "passkey-refused-only"
+  | "passkey-unsupported";
 export type FirstPageNotice = SignInNotice["kind"] | Setback;
+
+const passkeyRefusedTitle = defineMessage({
+  id: "auth.signIn.notice.passkeyRefusedTitle",
+  defaultMessage: "Passkey ini tidak bisa dipakai",
+});
 
 const notices: Record<FirstPageNotice, Notice> = {
   "session-ended": {
@@ -39,6 +50,21 @@ const notices: Record<FirstPageNotice, Notice> = {
       // The code of the set-up counts as used, so the API refuses it here.
       defaultMessage:
         "Akunmu aktif. Masuk dengan kode email, lalu pakai kode berikutnya di aplikasi autentikator.",
+    }),
+  },
+  "passkey-ready": {
+    tone: "success",
+    text: defineMessage({
+      id: "auth.signIn.notice.passkeyReady",
+      defaultMessage: "Akunmu aktif. Masuk dengan passkey yang baru kamu buat.",
+    }),
+  },
+  "passkey-in-doubt": {
+    tone: "warning",
+    text: defineMessage({
+      id: "auth.signIn.notice.passkeyInDoubt",
+      defaultMessage:
+        "Akunmu mungkin sudah aktif. Coba masuk dengan passkey tadi. Kalau ditolak, minta Owner kirim link baru.",
     }),
   },
   expired: {
@@ -103,12 +129,68 @@ const notices: Record<FirstPageNotice, Notice> = {
       defaultMessage: "Masuk dengan kode email dulu.",
     }),
   },
+  "passkey-incomplete": {
+    tone: "error",
+    title: defineMessage({
+      id: "auth.signIn.notice.passkeyIncompleteTitle",
+      defaultMessage: "Masuk dengan passkey belum selesai",
+    }),
+    text: defineMessage({
+      id: "auth.signIn.notice.passkeyIncomplete",
+      defaultMessage: "Coba lagi, atau pakai cara lain.",
+    }),
+  },
+  "passkey-refused": {
+    tone: "error",
+    title: passkeyRefusedTitle,
+    text: defineMessage({
+      id: "auth.signIn.notice.passkeyRefused",
+      defaultMessage: "Pakai passkey lain, atau masuk dengan kode email.",
+    }),
+  },
+  "passkey-refused-app": {
+    tone: "error",
+    title: passkeyRefusedTitle,
+    text: defineMessage({
+      id: "auth.signIn.notice.passkeyRefusedApp",
+      defaultMessage: "Pakai passkey lain, atau ketik kode autentikator.",
+    }),
+  },
+  "passkey-refused-only": {
+    tone: "error",
+    title: passkeyRefusedTitle,
+    text: defineMessage({
+      id: "auth.signIn.notice.passkeyRefusedOnly",
+      defaultMessage: "Pakai passkey lain, atau minta Owner kirim link baru.",
+    }),
+  },
+  "passkey-unsupported": {
+    tone: "warning",
+    text: defineMessage({
+      id: "auth.signIn.notice.passkeyUnsupported",
+      defaultMessage:
+        "Browser ini tidak bisa memakai passkey. Buka Console di browser lain.",
+    }),
+  },
 };
 
-type NoticeBannerProps = { id: string; notice: FirstPageNotice };
+type SignInBannerProps = {
+  failure: Error | null;
+  notice: FirstPageNotice | undefined;
+  /** Of the notice. */
+  id?: string;
+};
 
-/** Says on the first page of the sign-in why the person is there. */
-export function NoticeBanner({ id, notice }: NoticeBannerProps) {
+/** What went wrong, or else why the person is on this page. */
+export function SignInBanner({ failure, notice, id }: SignInBannerProps) {
+  if (failure) return <FailureBanner error={failure} />;
+  // With the key a new one scrolls into view.
+  return notice && <NoticeBanner key={notice} id={id} notice={notice} />;
+}
+
+type NoticeBannerProps = { id: string | undefined; notice: FirstPageNotice };
+
+function NoticeBanner({ id, notice }: NoticeBannerProps) {
   const intl = useIntl();
   const { tone, title, text } = notices[notice];
   return (

@@ -138,7 +138,7 @@ for (const { name, plan } of [
     plan: () => held(ok({ google: true, apple: false })),
   },
 ]) {
-  test(`with ${name} the page has the email alone and stays where it is`, async ({
+  test(`with ${name} the page has no Google and stays where it is`, async ({
     page,
     api,
     checkPage,
@@ -155,8 +155,11 @@ for (const { name, plan } of [
     await page.keyboard.press(tab);
 
     await expect(button(page, "Kirim kode")).toBeFocused();
-    await expect(page.getByRole("button")).toHaveCount(1);
-    await expect(page.getByText("atau", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button")).toHaveText([
+      "Kirim kode",
+      "Masuk dengan passkey",
+    ]);
+    await expect(page.getByText("atau", { exact: true })).toHaveCount(1);
     expect(await emailField(page).boundingBox()).toEqual(place);
     await page.keyboard.press("Enter");
     await expect(emailCodeField(page)).toBeFocused();

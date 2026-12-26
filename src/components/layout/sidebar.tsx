@@ -6,6 +6,7 @@ import {
   type MessageDescriptor,
   useIntl,
 } from "react-intl";
+import { VisuallyHidden } from "react-aria-components";
 import type { PlatformSession } from "../../lib/api/generated/model/index.valibot.ts";
 import { Avatar } from "../ui/avatar/avatar.tsx";
 import { Button } from "../ui/button/button.tsx";
@@ -14,6 +15,7 @@ import styles from "./sidebar.module.css";
 
 const messages = defineMessages({
   navigation: { id: "app.sidebar.navigation", defaultMessage: "Menu utama" },
+  passkeys: { id: "app.sidebar.passkeys", defaultMessage: "Buka passkey-mu" },
   signOut: { id: "app.sidebar.signOut", defaultMessage: "Keluar" },
 });
 
@@ -68,21 +70,26 @@ export function Sidebar({
         </ul>
       </nav>
       <div className={styles.user}>
-        <Avatar name={session.name} />
-        <div className={styles.who}>
-          <p
-            title={session.name}
-            className={`lumio-text-body-m ${styles.singleLine}`}
-          >
-            {session.name}
-          </p>
-          <p
-            title={session.role.name}
-            className={`lumio-text-caption ${styles.singleLine} ${styles.secondary}`}
-          >
-            {session.role.name}
-          </p>
-        </div>
+        <Link to="/passkeys" draggable={false} className={styles.account}>
+          <Avatar name={session.name} />
+          <div className={styles.who}>
+            <p
+              title={session.name}
+              className={`lumio-text-body-m ${styles.singleLine}`}
+            >
+              {session.name}
+            </p>
+            <p
+              title={session.role.name}
+              className={`lumio-text-caption ${styles.singleLine} ${styles.secondary}`}
+            >
+              {session.role.name}
+            </p>
+          </div>
+          <VisuallyHidden>
+            <FormattedMessage {...messages.passkeys} />
+          </VisuallyHidden>
+        </Link>
         <Button
           variant="ghost"
           size="small"

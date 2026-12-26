@@ -304,6 +304,9 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
       email: person.email,
       role: { id: role.id, name: role.name, isOwner: role.isOwner },
       hasAccess: true,
+      hasAuthenticator: true,
+      passkeyCount: 0,
+      hasGoogle: false,
       setupLinkExpiresAt: null,
       createdAt: at("2026-10-01T09:00"),
     };
@@ -318,6 +321,9 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
       role,
       permissions:
         roles.find(({ id: roleId }) => roleId === role.id)?.permissions ?? [],
+      hasAuthenticator: true,
+      passkeyCount: 0,
+      hasGoogle: false,
       csrfToken: "d".repeat(64),
       idleExpiresAt: addDays(now(), 1).toISOString(),
       expiresAt: addDays(now(), 1).toISOString(),

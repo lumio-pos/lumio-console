@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { useDeletePlatformSession } from "../../lib/api/generated/endpoints.ts";
 import { forgetSession, sessionQuery } from "./session.ts";
 
-export function useSignOut() {
+/** `returnTo` is for a person who signs in again at once. */
+export function useSignOut({ returnTo }: { returnTo?: string } = {}) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const { mutate, isPending, error, reset } = useDeletePlatformSession({
@@ -17,7 +18,11 @@ export function useSignOut() {
         const current = queryClient.getQueryData(sessionQuery.queryKey);
         if (current?.csrfToken !== endedToken) return;
         forgetSession(queryClient);
-        void router.navigate({ to: "/sign-in", replace: true });
+        void router.navigate({
+          to: "/sign-in",
+          state: { returnTo },
+          replace: true,
+        });
       },
     },
   });

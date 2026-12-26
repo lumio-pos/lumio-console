@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const origin = "http://127.0.0.1:4318";
+// Not 127.0.0.1: a passkey belongs to a name, never to an address.
+const origin = "http://localhost:4318";
 const isCI = Boolean(process.env.CI);
 
 export default defineConfig({
@@ -23,7 +24,7 @@ export default defineConfig({
     // A port of its own and no lock, so the tests also start while a developer
     // has a preview of this app open.
     command:
-      "bun run preview --host 127.0.0.1 --port 4318 --strictPort --bypass-lock",
+      "bun run preview --host localhost --port 4318 --strictPort --bypass-lock",
     cwd: "..",
     url: origin,
   },

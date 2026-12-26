@@ -7,7 +7,7 @@ type DisplayNameRule = {
   tooLong: string;
 };
 
-/** The name of a person or a role, as the API takes it. */
+/** A name that a person types, as the API takes it. */
 export function displayName({ maxLength, empty, tooLong }: DisplayNameRule) {
   return v.pipe(
     v.string(),

@@ -7,13 +7,24 @@ const isObject = (value: unknown): value is Json =>
 
 const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 
-/** Objects are joined, lists get what they lack, and descriptions grow. */
+/** On an object of a draft: it takes the place of the one in the contract. */
+const REPLACES = "x-replaces";
+
+/**
+ * Objects are joined, lists get what they lack, and descriptions grow. So only
+ * an object with `x-replaces` can take something away.
+ */
 function merge(base: unknown, addition: unknown, key?: string): unknown {
   if (base === undefined) return addition;
   if (isList(base) && isList(addition)) {
     return [...base, ...addition.filter((item) => !base.includes(item))];
   }
   if (isObject(base) && isObject(addition)) {
+    if (addition[REPLACES] === true) {
+      return Object.fromEntries(
+        Object.entries(addition).filter(([name]) => name !== REPLACES),
+      );
+    }
     const merged = { ...base };
     for (const [name, value] of Object.entries(addition)) {
       merged[name] = merge(base[name], value, name);
