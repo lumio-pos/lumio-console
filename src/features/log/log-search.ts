@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { FilterId } from "../../lib/paged-list.ts";
 
 /** In the order of the contract. */
 export const LogAction = v.picklist([
@@ -30,16 +31,10 @@ export const LogAction = v.picklist([
 ]);
 export type LogAction = v.InferOutput<typeof LogAction>;
 
-// A part that is broken is left out, so that a link that somebody cut off still
-// opens the log.
-const Id = v.optional(
-  v.fallback(v.optional(v.pipe(v.string(), v.uuid())), undefined),
-);
-
 /** The address of the log: its filters. A filter by date would be one more. */
 export const LogSearch = v.object({
-  actorStaffId: Id,
-  tenantId: Id,
+  actorStaffId: FilterId,
+  tenantId: FilterId,
   action: v.optional(v.fallback(v.optional(LogAction), undefined)),
 });
 export type LogSearch = v.InferOutput<typeof LogSearch>;

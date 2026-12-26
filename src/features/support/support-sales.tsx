@@ -17,7 +17,7 @@ import type {
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { PAGE_SIZE } from "../../lib/paged-list.ts";
 import { formatRupiah } from "../../lib/rupiah.ts";
-import { dateInWib } from "../../lib/wib.ts";
+import { addDays, dateInWib } from "../../lib/wib.ts";
 import { formatMoment } from "./moment.ts";
 import { useReadUnderAccess } from "./read-under-access.ts";
 import { RowButton } from "./row-button.tsx";
@@ -26,8 +26,6 @@ import type { SalesPeriod } from "./sales-search.ts";
 import styles from "./support-sales.module.css";
 import { tenderNames } from "./tenders.ts";
 import { useCursorList } from "./use-cursor-list.ts";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const messages = defineMessages({
   caption: { id: "support.salesTable.caption", defaultMessage: "Penjualan" },
@@ -69,8 +67,7 @@ const statusMessages = defineMessages({
  * still today in WIB.
  */
 function daysOf(period: SalesPeriod): { from: string; to?: string } {
-  const dayBefore = (days: number) =>
-    dateInWib(new Date(Date.now() - days * DAY_MS));
+  const dayBefore = (days: number) => dateInWib(addDays(new Date(), -days));
   switch (period) {
     case "today":
       return { from: dayBefore(0) };

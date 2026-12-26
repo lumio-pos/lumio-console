@@ -452,7 +452,6 @@ export function addSupport({
     allow,
     refuse,
     end,
-    expire,
   };
 }
 

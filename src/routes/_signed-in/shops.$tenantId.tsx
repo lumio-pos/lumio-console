@@ -40,12 +40,12 @@ function ShopRoute() {
           canMarkPaid={permissions.includes("invoices.mark-paid")}
         />
       }
-      tills={
+      tills={(shop) =>
         permissions.includes("tills.view") && (
-          <ShopTills tenantId={tenantId} canAsk={canAsk} />
+          <ShopTills shop={shop} canAsk={canAsk} />
         )
       }
-      supportAccess={canAsk && <SupportAccessCard tenantId={tenantId} />}
+      supportAccess={(shop) => canAsk && <SupportAccessCard shop={shop} />}
     />
   );
 }

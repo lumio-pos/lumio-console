@@ -11,11 +11,11 @@ import emptyTablets from "../../assets/empty-tablets.svg";
 import { LoadedContent } from "../../components/loaded-content.tsx";
 import { Table } from "../../components/ui/table/table.tsx";
 import { TwoLines } from "../../components/ui/table/two-lines.tsx";
-import {
-  useGetPlatformTenant,
-  useListPlatformTills,
-} from "../../lib/api/generated/endpoints.ts";
-import type { PlatformTill } from "../../lib/api/generated/model/index.valibot.ts";
+import { useListPlatformTills } from "../../lib/api/generated/endpoints.ts";
+import type {
+  PlatformTenantDetail,
+  PlatformTill,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { daysUntil } from "../../lib/wib.ts";
 import { formatDay, formatMoment } from "./moment.ts";
 import { RowButton } from "./row-button.tsx";
@@ -58,16 +58,16 @@ const noneMessage = defineMessage<{ days: number }>({
 });
 
 type ShopTillsProps = {
-  tenantId: string;
+  shop: PlatformTenantDetail;
   /** Whether the role may ask the shop for support access. */
   canAsk: boolean;
 };
 
 /** The health of the tills of a shop, for a role with `tills.view`. */
-export function ShopTills({ tenantId, canAsk }: ShopTillsProps) {
+export function ShopTills({ shop, canAsk }: ShopTillsProps) {
   const intl = useIntl();
   const titleId = useId();
-  const tills = useListPlatformTills(tenantId);
+  const tills = useListPlatformTills(shop.id);
   const [opened, setOpened] = useState<PlatformTill | null>(null);
 
   return (
@@ -84,13 +84,13 @@ export function ShopTills({ tenantId, canAsk }: ShopTillsProps) {
           result.length > 0 ? (
             <TillsTable tills={result} onOpen={setOpened} />
           ) : (
-            <NoTills tenantId={tenantId} />
+            <NoTills registeredAt={shop.createdAt} />
           )
         }
       </LoadedContent>
       {opened && (
         <TillDrawer
-          tenantId={tenantId}
+          tenantId={shop.id}
           till={opened}
           canAsk={canAsk}
           onClose={() => setOpened(null)}
@@ -178,11 +178,7 @@ function TillsTable({ tills, onOpen }: TillsTableProps) {
   );
 }
 
-function NoTills({ tenantId }: { tenantId: string }) {
-  // The page of the shop has read it already.
-  const { data } = useGetPlatformTenant(tenantId, {
-    query: { refetchOnMount: false },
-  });
+function NoTills({ registeredAt }: { registeredAt: string }) {
   return (
     <div className={styles.none}>
       <img src={emptyTablets} alt="" width={112} height={112} />
@@ -190,14 +186,12 @@ function NoTills({ tenantId }: { tenantId: string }) {
         <p>
           <FormattedMessage {...messages.noneTitle} />
         </p>
-        {data && (
-          <p>
-            <FormattedMessage
-              {...noneMessage}
-              values={{ days: -daysUntil(new Date(data.result.createdAt)) }}
-            />
-          </p>
-        )}
+        <p>
+          <FormattedMessage
+            {...noneMessage}
+            values={{ days: -daysUntil(new Date(registeredAt)) }}
+          />
+        </p>
       </div>
     </div>
   );

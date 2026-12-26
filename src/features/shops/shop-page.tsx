@@ -16,6 +16,7 @@ import { SubscriptionState } from "../../components/subscription-state.tsx";
 import { RowMenu } from "../../components/ui/menu/row-menu.tsx";
 import { Spinner } from "../../components/ui/spinner/spinner.tsx";
 import { useGetPlatformTenant } from "../../lib/api/generated/endpoints.ts";
+import type { PlatformTenantDetail } from "../../lib/api/generated/model/index.valibot.ts";
 import { ExtendShop } from "./extend-shop.tsx";
 import styles from "./shop-page.module.css";
 import { ShopOutlets } from "./shop-outlets.tsx";
@@ -72,9 +73,9 @@ type ShopPageProps = {
   /** What else a person can do with the shop, in the header. */
   action?: ReactNode;
   invoices: ReactNode;
-  tills?: ReactNode;
+  tills?: (shop: PlatformTenantDetail) => ReactNode;
   /** Whether the person may read the sales of the shop. */
-  supportAccess?: ReactNode;
+  supportAccess?: (shop: PlatformTenantDetail) => ReactNode;
 };
 
 export function ShopPage({
@@ -170,10 +171,10 @@ export function ShopPage({
                 }
               />
               {invoices}
-              {tills}
+              {tills?.(result)}
             </div>
             <div className={styles.column}>
-              {supportAccess}
+              {supportAccess?.(result)}
               <ShopOwners owners={result.owners} />
               <ShopOutlets outlets={result.outlets} />
             </div>

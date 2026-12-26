@@ -11,11 +11,11 @@ import { Badge } from "../../components/ui/badge/badge.tsx";
 import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { Spinner } from "../../components/ui/spinner/spinner.tsx";
-import {
-  useGetPlatformSupportAccess,
-  useGetPlatformTenant,
-} from "../../lib/api/generated/endpoints.ts";
-import type { PlatformSupportAccess } from "../../lib/api/generated/model/index.valibot.ts";
+import { useGetPlatformSupportAccess } from "../../lib/api/generated/endpoints.ts";
+import type {
+  PlatformSupportAccess,
+  PlatformTenantDetail,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { AskAccessDialog } from "./ask-access-dialog.tsx";
 import { formatMoment, inSentence } from "./moment.ts";
 import styles from "./support-access-card.module.css";
@@ -62,15 +62,12 @@ const runningMessage = defineMessage<{ time: string }>({
  * Whether the signed-in person may read the sales of the shop, for a role with
  * `support-access.request`. Nobody reads them without the consent of the shop.
  */
-export function SupportAccessCard({ tenantId }: { tenantId: string }) {
+export function SupportAccessCard({ shop }: { shop: PlatformTenantDetail }) {
   const titleId = useId();
   const [isAsking, setIsAsking] = useState(false);
-  const { data, error, isFetching, refetch } =
-    useGetPlatformSupportAccess(tenantId);
-  // The page of the shop has read it already.
-  const shop = useGetPlatformTenant(tenantId, {
-    query: { refetchOnMount: false },
-  }).data?.result;
+  const { data, error, isFetching, refetch } = useGetPlatformSupportAccess(
+    shop.id,
+  );
 
   return (
     <section aria-labelledby={titleId} className={styles.card}>
@@ -92,17 +89,17 @@ export function SupportAccessCard({ tenantId }: { tenantId: string }) {
       )}
       {data ? (
         <AccessState
-          tenantId={tenantId}
+          tenantId={shop.id}
           access={data.result}
-          ownerEmails={shop?.owners.map(({ email }) => email) ?? []}
+          ownerEmails={shop.owners.map(({ email }) => email)}
           onAsk={() => setIsAsking(true)}
         />
       ) : (
         !error && <Spinner />
       )}
-      {isAsking && shop && (
+      {isAsking && (
         <AskAccessDialog
-          tenantId={tenantId}
+          tenantId={shop.id}
           shopName={shop.name}
           onClose={() => setIsAsking(false)}
         />
