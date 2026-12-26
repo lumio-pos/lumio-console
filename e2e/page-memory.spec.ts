@@ -7,11 +7,10 @@ import {
 import { session } from "../src/testing/session.ts";
 import { fail, ok } from "./answers.ts";
 import {
+  appCodeField,
   emailField,
   expect,
   openCodePage,
-  openPasswordPage,
-  passwordField,
   test,
 } from "./test.ts";
 
@@ -58,7 +57,7 @@ test("Back from another page does not show who was signed in before", async ({
   await expect(emailField(page)).toHaveValue("");
 });
 
-test("Back to the sign-in does not bring a typed password back", async ({
+test("Back to the sign-in does not bring back what was typed", async ({
   page,
 }) => {
   await page.goto("/sign-in");
@@ -69,8 +68,7 @@ test("Back to the sign-in does not bring a typed password back", async ({
   await goBack(page, 1);
 
   await expect(emailField(page)).toHaveValue("");
-  await openPasswordPage(page);
-  await expect(passwordField(page)).toHaveValue("");
+  await expect(appCodeField(page)).toHaveCount(0);
 });
 
 test("Back to the set-up does not show the password, the key or the recovery codes", async ({

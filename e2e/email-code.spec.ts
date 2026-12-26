@@ -3,34 +3,19 @@ import { session, signInStep } from "../src/testing/session.ts";
 import { fail, held, ok } from "./answers.ts";
 import {
   appCodeField,
+  emailCode,
   emailCodeField,
   emailField,
   expect,
   keptInBrowser,
-  passwordField,
+  openCodePage,
+  openEmailCodePage,
   test,
 } from "./test.ts";
 
-const typedCode = "7K2-M9QX-B4T";
-
 const button = (page: Page, name: string) => page.getByRole("button", { name });
 
-async function openEmailCodePage(page: Page) {
-  await emailField(page).fill(session().email);
-  await page.keyboard.press("Enter");
-  await expect(emailCodeField(page)).toBeFocused();
-}
-
-async function openSecondStep(page: Page) {
-  await openEmailCodePage(page);
-  await page.keyboard.type(typedCode);
-  await page.keyboard.press("Enter");
-  await expect(appCodeField(page)).toBeFocused();
-}
-
 test.beforeEach(({ api }) => {
-  api.answer("startPlatformEmailSignIn", ok(null));
-  api.answer("confirmPlatformEmailSignIn", ok(signInStep));
   api.answer("completePlatformSignIn", ok(session()));
 });
 
@@ -42,7 +27,9 @@ test("leads from a page through the sign-in and back to it, with the keyboard on
 }) => {
   const wanted = "/tidak-ada?dari=email#bagian";
   const answer = held(ok(null));
+  const lastAnswer = held(ok(session()));
   api.answer("startPlatformEmailSignIn", [answer]);
+  api.answer("completePlatformSignIn", [lastAnswer]);
   await page.goto(wanted);
 
   await expect(emailField(page)).toBeFocused();
@@ -62,7 +49,7 @@ test("leads from a page through the sign-in and back to it, with the keyboard on
   await expect(emailCodeField(page)).toBeFocused();
   await expect(page).toHaveURL("/sign-in");
   await checkPage();
-  await page.keyboard.type(typedCode);
+  await page.keyboard.type(emailCode);
   await page.keyboard.press(tab);
   await expect(button(page, "Lanjut")).toBeFocused();
   await page.keyboard.press("Enter");
@@ -71,11 +58,17 @@ test("leads from a page through the sign-in and back to it, with the keyboard on
   await expect(page).toHaveURL("/sign-in");
   await checkPage();
   const kept = await keptInBrowser(page);
-  for (const secret of [session().email, typedCode]) {
+  for (const secret of [session().email, emailCode]) {
     expect(kept).not.toContain(secret);
   }
   await page.keyboard.type("482913");
+  await page.keyboard.press(tab);
+  const submit = button(page, "Masuk");
+  await expect(submit).toBeFocused();
   await page.keyboard.press("Enter");
+  await expect(submit.getByLabel("Memuat")).toBeVisible();
+  await checkPage();
+  lastAnswer.release();
 
   await expect(page).toHaveURL(wanted);
   await expect(
@@ -84,7 +77,7 @@ test("leads from a page through the sign-in and back to it, with the keyboard on
   // The page took the place of the sign-in, so Back does not lead there.
   expect(await page.evaluate(() => history.length)).toBe(entries);
   const left = await keptInBrowser(page);
-  for (const secret of [session().email, session().csrfToken, typedCode]) {
+  for (const secret of [session().email, session().csrfToken, emailCode]) {
     expect(left).not.toContain(secret);
   }
 });
@@ -116,7 +109,7 @@ test("shows every message on a small screen", async ({
   await checkPage();
 
   api.answer("confirmPlatformEmailSignIn", fail(401, "E-700001"));
-  await page.keyboard.type(typedCode);
+  await page.keyboard.type(emailCode);
   await button(page, "Lanjut").click();
   await expect(alert).toContainText("Kode salah atau sudah tidak berlaku");
   await expect(alert).toBeInViewport({ ratio: 1 });
@@ -129,7 +122,7 @@ test("shows every message on a small screen", async ({
     fail(401, "E-700001"),
     fail(401, "E-700026"),
   ]);
-  await page.keyboard.type(typedCode);
+  await page.keyboard.type(emailCode);
   await button(page, "Lanjut").click();
   await expect(appCodeField(page)).toBeFocused();
   await page.keyboard.type("482913");
@@ -168,18 +161,12 @@ async function clickSecondTime(page: Page, name: string) {
 
 for (const { opened, open, names, field } of [
   {
-    opened: "the page with the password",
-    open: (page: Page) => button(page, "Pakai kata sandi").click(),
-    names: ["Lanjut", "Pakai kode email"],
-    field: emailField,
-  },
-  {
     opened: "the first page",
     open: async (page: Page) => {
       await openEmailCodePage(page);
       await button(page, "Ubah email").click();
     },
-    names: ["Kirim kode", "Pakai kata sandi"],
+    names: ["Kirim kode"],
     field: emailField,
   },
   {
@@ -190,7 +177,7 @@ for (const { opened, open, names, field } of [
   },
   {
     opened: "the second step",
-    open: openSecondStep,
+    open: openCodePage,
     names: ["Masuk", "Pakai kode pemulihan", "Ubah email"],
     field: appCodeField,
   },
@@ -224,7 +211,7 @@ for (const { name, open, next } of [
     name: "Lanjut",
     open: async (page: Page) => {
       await openEmailCodePage(page);
-      await page.keyboard.type(typedCode);
+      await page.keyboard.type(emailCode);
     },
     next: appCodeField,
   },
@@ -254,10 +241,10 @@ test("a reload starts again, because no email and no code is kept", async ({
   page,
 }) => {
   await page.goto("/sign-in");
-  await openSecondStep(page);
+  await openCodePage(page);
 
   await page.reload();
 
   await expect(emailField(page)).toHaveValue("");
-  await expect(passwordField(page)).toHaveCount(0);
+  await expect(appCodeField(page)).toHaveCount(0);
 });

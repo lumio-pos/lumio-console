@@ -20,7 +20,6 @@ The frames are in the section "Sign in without a password" of the page Auth.
 | Frame | Press |
 |---|---|
 | Email | |
-| Email and password | "Pakai kata sandi" |
 | Email code | An email, "Kirim kode" |
 | Email code, sent again | "Kirim lagi" |
 | Email code, refused | Any other 10 characters, "Lanjut" |

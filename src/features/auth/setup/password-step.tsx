@@ -10,6 +10,7 @@ import * as v from "valibot";
 import { Button } from "../../../components/ui/button/button.tsx";
 import { PasswordField } from "../../../components/ui/password-field/password-field.tsx";
 import formStyles from "../components/auth-form.module.css";
+import { AuthCard } from "../components/auth-card.tsx";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
 import { fieldProps } from "../../../components/form/field-props.ts";
@@ -80,55 +81,57 @@ export function PasswordStep({
       <AuthHeading title={intl.formatMessage(messages.title)} introId={introId}>
         <FormattedMessage {...introMessage} values={{ email }} />
       </AuthHeading>
-      <form
-        ref={formRef}
-        // A script, for example of a password manager, can submit past onSubmit.
-        // Outside a <dialog> this method sends what was typed nowhere.
-        method="dialog"
-        className={formStyles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
-        }}
-      >
-        {/* A password manager stores the new password under this name. */}
-        <input
-          type="email"
-          autoComplete="username"
-          value={email}
-          readOnly
-          hidden
-        />
-        <div className={styles.titledField}>
-          <form.Field name="password">
-            {(field) => {
-              const { error, ...props } = fieldProps(field);
-              return (
-                <PasswordField
-                  label={intl.formatMessage(messages.label)}
-                  passwordName={intl.formatMessage(messages.name)}
-                  placeholder={intl.formatMessage(messages.placeholder)}
-                  autoComplete="new-password"
-                  autoFocus
-                  // The focus skips the heading, so a screen reader reads its
-                  // text here.
-                  aria-describedby={introId}
-                  error={
-                    isRefused && field.state.meta.isPristine
-                      ? intl.formatMessage(messages.refused)
-                      : error
-                  }
-                  {...props}
-                />
-              );
-            }}
-          </form.Field>
-        </div>
-        <Button type="submit" isFullWidth>
-          <FormattedMessage {...messages.next} />
-        </Button>
-      </form>
+      <AuthCard>
+        <form
+          ref={formRef}
+          // A script, for example of a password manager, can submit past onSubmit.
+          // Outside a <dialog> this method sends what was typed nowhere.
+          method="dialog"
+          className={formStyles.form}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
+          {/* A password manager stores the new password under this name. */}
+          <input
+            type="email"
+            autoComplete="username"
+            value={email}
+            readOnly
+            hidden
+          />
+          <div className={styles.titledField}>
+            <form.Field name="password">
+              {(field) => {
+                const { error, ...props } = fieldProps(field);
+                return (
+                  <PasswordField
+                    label={intl.formatMessage(messages.label)}
+                    passwordName={intl.formatMessage(messages.name)}
+                    placeholder={intl.formatMessage(messages.placeholder)}
+                    autoComplete="new-password"
+                    autoFocus
+                    // The focus skips the heading, so a screen reader reads its
+                    // text here.
+                    aria-describedby={introId}
+                    error={
+                      isRefused && field.state.meta.isPristine
+                        ? intl.formatMessage(messages.refused)
+                        : error
+                    }
+                    {...props}
+                  />
+                );
+              }}
+            </form.Field>
+          </div>
+          <Button type="submit" isFullWidth>
+            <FormattedMessage {...messages.next} />
+          </Button>
+        </form>
+      </AuthCard>
     </AuthLayout>
   );
 }

@@ -6,7 +6,12 @@ import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { hold } from "../../../testing/hold.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session, signInStep } from "../../../testing/session.ts";
-import { findSignInPage, findStartPage } from "../../../testing/signed-in.ts";
+import {
+  enter,
+  findSignInPage,
+  findStartPage,
+  type User,
+} from "../../../testing/signed-in.ts";
 
 const SESSION = "/api/platform/auth/get-session";
 const START = "/api/platform/auth/sign-in/email/start";
@@ -48,14 +53,6 @@ beforeEach(() => {
     http.post(COMPLETE, async ({ request }) => complete(await request.json())),
   );
 });
-
-type User = ReturnType<typeof renderApp>["user"];
-
-/** Every page opens with the focus in its field. */
-async function enter(user: User, text: string) {
-  await user.paste(text);
-  await user.keyboard("{Enter}");
-}
 
 async function openPage() {
   const app = renderApp("/sign-in");
@@ -100,7 +97,7 @@ test("signs in with an email code and a code of the app, and keeps neither", asy
   };
 
   expect(email()).toHaveFocus();
-  expect(screen.queryByLabelText("Kata sandi")).not.toBeInTheDocument();
+  expect(email()).not.toHaveAttribute("aria-describedby");
   // A pasted address can end with a space that the browser does not remove.
   await user.paste(`${address}\u00a0`);
   await user.click(button("Kirim kode"));
@@ -139,33 +136,6 @@ test("signs in with a recovery code as the second step", async () => {
   expect(complete.mock.calls).toEqual([[{ code: "7hj2k-m4pqr" }]]);
 });
 
-test("the email goes along to the page with the password and back, as it is typed so far", async () => {
-  const { user } = await openPage();
-  await user.paste("rina@");
-  await user.click(button("Pakai kata sandi"));
-  expect(email()).toHaveValue("rina@");
-  expect(screen.getByLabelText("Kata sandi")).toHaveFocus();
-  expect(
-    screen.getByText("Lupa kata sandi? Minta Owner kirim link baru."),
-  ).toBeInTheDocument();
-
-  await user.click(email());
-  await user.paste("example.com");
-  await user.click(button("Pakai kode email"));
-  expect(screen.queryByLabelText("Kata sandi")).not.toBeInTheDocument();
-  expect(email()).toHaveValue(address);
-  expect(email()).toHaveFocus();
-  expect(start).not.toHaveBeenCalled();
-});
-
-test("a double click goes to the other first page once", async () => {
-  const { user } = await openPage();
-  await user.dblClick(button("Pakai kata sandi"));
-  await user.click(button("Pakai kode email"));
-  await user.dblClick(button("Pakai kata sandi"));
-  expect(screen.getByLabelText("Kata sandi")).toBeInTheDocument();
-});
-
 test("an email or a code that is not complete is not sent, and says so", async () => {
   const { user } = await openPage();
   await user.click(button("Kirim kode"));
@@ -201,7 +171,6 @@ test("one request runs at a time on every page", async () => {
   fireEvent.submit(email());
   await waitFor(() => expect(start).toHaveBeenCalled());
   expect(email()).toHaveAttribute("readonly");
-  expect(button("Pakai kata sandi")).toBeDisabled();
   waits[0].release();
   await findEmailCodePage();
 
@@ -394,9 +363,6 @@ test("too many tries block every page until the wait is over", async () => {
 
   await user.click(button("Ubah email"));
   expect(screen.getByRole("alert")).toHaveTextContent("8 menit lagi.");
-  expect(button("Kirim kode")).toBeDisabled();
-  await user.click(button("Pakai kata sandi"));
-  await user.click(button("Pakai kode email"));
   expect(button("Kirim kode")).toBeDisabled();
 
   vi.setSystemTime(Date.now() + 480_000);

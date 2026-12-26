@@ -7,12 +7,10 @@ const messages = defineMessages({
   console: { id: "app.brand.console", defaultMessage: "Console" },
 });
 
-/** One line for the header of a page, or two for the sidebar. */
-export function Brand({ isStacked = false }: { isStacked?: boolean }) {
-  const logoSize = isStacked ? 40 : 32;
+export function Brand() {
   return (
-    <p className={`${styles.brand} ${isStacked ? styles.stacked : ""}`}>
-      <img src={logo} alt="" width={logoSize} height={logoSize} />
+    <p className={styles.brand}>
+      <img src={logo} alt="" width={40} height={40} />
       <span className={styles.name}>
         <span className="lumio-text-title-l">
           <FormattedMessage {...messages.lumio} />

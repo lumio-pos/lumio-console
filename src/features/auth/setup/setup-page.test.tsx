@@ -16,7 +16,11 @@ import {
 import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
-import { findSignInPage, findStartPage } from "../../../testing/signed-in.ts";
+import {
+  enter,
+  findSignInPage,
+  findStartPage,
+} from "../../../testing/signed-in.ts";
 
 const START = "/api/platform/auth/setup/start";
 const COMPLETE = "/api/platform/auth/setup";
@@ -60,14 +64,6 @@ const qrCode = () =>
 const button = (name: string) => screen.getByRole("button", { name });
 const checkbox = () => screen.getByRole("checkbox");
 const containing = (text: string) => expect.stringContaining(text) as string;
-
-type User = ReturnType<typeof renderApp>["user"];
-
-/** Every page opens with the focus in its field. */
-async function enter(user: User, text: string) {
-  await user.paste(text);
-  await user.keyboard("{Enter}");
-}
 
 async function openAuthenticatorPage() {
   const app = renderApp(link);
@@ -472,7 +468,7 @@ test.each([
     answer: () => ok(session({ name: "Budi", email: "budi@example.com" })),
   },
 ])(
-  "with $name the set-up leads to the sign-in with the new password",
+  "with $name the set-up leads to the sign-in with the email filled in",
   async ({ answer }) => {
     answerSession(answer);
     const { router, queryClient } = await leaveCodesPage();
@@ -482,7 +478,7 @@ test.each([
     expect(screen.getByRole("textbox", { name: "Email" })).toHaveValue(
       account.email,
     );
-    expect(screen.getByLabelText("Kata sandi")).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "Email" })).toHaveFocus();
     expect(router.history.length).toBe(1);
     const cached = queryClient.getQueryCache().getAll();
     expect(cached.flatMap(({ state }) => state.data ?? [])).toEqual([]);

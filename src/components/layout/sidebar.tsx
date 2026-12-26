@@ -42,7 +42,7 @@ export function Sidebar({
   return (
     <header className={styles.sidebar}>
       <div className={styles.brand}>
-        <Brand isStacked />
+        <Brand />
       </div>
       <nav
         aria-label={intl.formatMessage(messages.navigation)}

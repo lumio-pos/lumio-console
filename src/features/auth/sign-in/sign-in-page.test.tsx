@@ -5,16 +5,21 @@ import { apiServer, fail, ok } from "../../../testing/api-server.ts";
 import { hold } from "../../../testing/hold.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
-import { findSignInPage, findStartPage } from "../../../testing/signed-in.ts";
+import {
+  enter,
+  findSignInPage,
+  findStartPage,
+  openCodePage as openCodePageOf,
+  type User,
+} from "../../../testing/signed-in.ts";
 import { leaveSignInNotice } from "../sign-in-notice.ts";
 
 const SESSION = "/api/platform/auth/get-session";
-const SIGN_IN = "/api/platform/auth/sign-in";
+const COMPLETE = "/api/platform/auth/sign-in/second-step";
 
-const credentials = { email: "rina@example.com", password: "teh-manis-sore" };
+const address = "rina@example.com";
 
 const email = () => screen.getByRole("textbox", { name: "Email" });
-const password = () => screen.getByLabelText("Kata sandi");
 const appCode = () =>
   screen.getByRole("textbox", {
     name: "Kode 6 angka dari aplikasi autentikator",
@@ -25,7 +30,7 @@ const submit = () => screen.getByRole("button", { name: /Masuk/ });
 const button = (name: string) => screen.getByRole("button", { name });
 const containing = (text: string) => expect.stringContaining(text) as string;
 
-/** The server holds each answer to a sign-in until the test calls answer(). */
+/** The server holds each answer to the last page until the test calls answer(). */
 const sent = vi.fn<(body: unknown) => void>();
 let answers: ((response: Response) => void)[];
 
@@ -39,51 +44,25 @@ beforeEach(() => {
   answers = [];
   apiServer.use(
     http.get(SESSION, () => fail(401, "E-110006")),
-    http.post(SIGN_IN, async ({ request }) => {
+    http.post(COMPLETE, async ({ request }) => {
       sent(await request.json());
       return new Promise<Response>((resolve) => answers.push(resolve));
     }),
   );
 });
 
-/** The page with the password. email-code.test.tsx has the one before it. */
-async function openPage() {
+/** The last page. email-code.test.tsx has the ones before it. */
+async function openCodePage() {
   const app = renderApp("/sign-in");
   await findSignInPage();
-  await app.user.click(button("Pakai kata sandi"));
+  await openCodePageOf(app, address);
   return app;
 }
 
-type User = Awaited<ReturnType<typeof openPage>>["user"];
-
-/** Pastes, because typing every letter makes these tests slow. */
-async function fillIn(user: User, field: HTMLElement, text: string) {
-  await user.click(field);
-  await user.paste(text);
-}
-
-async function openCodePage() {
-  const app = await openPage();
-  await fillIn(app.user, email(), credentials.email);
-  await fillIn(app.user, password(), credentials.password);
-  await app.user.click(button("Lanjut"));
-  return app;
-}
-
-/** Every page opens with the focus in the field that is still empty. */
-async function enter(user: User, text: string) {
-  await user.paste(text);
-  await user.keyboard("{Enter}");
-}
-
-test("sends nothing before the last Enter, and then all three once", async () => {
-  const { user, router } = await openPage();
-  // A pasted address can end with a space that the browser does not remove.
-  await fillIn(user, email(), `${credentials.email}\u00a0`);
-  await fillIn(user, password(), " teh manis ");
-  await user.keyboard("{Enter}");
+test("sends the code at Enter and once, and locks the page meanwhile", async () => {
+  const { user, router } = await openCodePage();
   expect(appCode()).toHaveFocus();
-  expect(appCode()).toHaveAccessibleDescription(containing(credentials.email));
+  expect(appCode()).toHaveAccessibleDescription(containing(address));
 
   // Complete with a wrong digit, which must not have been sent.
   await user.paste("482910");
@@ -91,14 +70,12 @@ test("sends nothing before the last Enter, and then all three once", async () =>
   await waitFor(() => expect(sent).toHaveBeenCalled());
   expect(appCode()).toHaveAttribute("readonly");
   expect(button("Pakai kode pemulihan")).toBeDisabled();
-  expect(button("Ubah email atau kata sandi")).toBeDisabled();
+  expect(button("Ubah email")).toBeDisabled();
   await user.click(submit());
   await answer(ok(session()));
 
   await findStartPage();
-  expect(sent.mock.calls).toEqual([
-    [{ email: credentials.email, password: " teh manis ", code: "482913" }],
-  ]);
+  expect(sent.mock.calls).toEqual([[{ code: "482913" }]]);
   expect(router.state.location.pathname).toBe("/shops");
   // Back leaves the app and not to a sign-in form that is of no use.
   expect(router.history.length).toBe(1);
@@ -140,8 +117,8 @@ test("signs in with a recovery code, also after one was refused", async () => {
 
   await findStartPage();
   expect(sent.mock.calls).toEqual([
-    [{ ...credentials, code: "7hj2k-m4pqr" }],
-    [{ ...credentials, code: "9XY3Z B6NTV" }],
+    [{ code: "7hj2k-m4pqr" }],
+    [{ code: "9XY3Z B6NTV" }],
   ]);
 });
 
@@ -157,19 +134,7 @@ test("a double click changes the kind of code once, and so does a key", async ()
 });
 
 test("says what is missing before it sends anything, and moves the focus there", async () => {
-  const { user } = await openPage();
-  expect(email()).not.toHaveAttribute("aria-describedby");
-  await user.click(button("Lanjut"));
-  await waitFor(() => expect(email()).toHaveFocus());
-  expect(email()).toHaveAccessibleDescription("Tulis email kamu.");
-  expect(password()).toHaveAccessibleDescription("Tulis kata sandi kamu.");
-
-  await fillIn(user, email(), credentials.email);
-  await user.click(button("Lanjut"));
-  await waitFor(() => expect(password()).toHaveFocus());
-
-  await user.paste(credentials.password);
-  await user.click(button("Lanjut"));
+  const { user } = await openCodePage();
   await user.paste("48291");
   await user.click(submit());
   await waitFor(() => expect(appCode()).toHaveFocus());
@@ -189,14 +154,15 @@ test("says what is missing before it sends anything, and moves the focus there",
 });
 
 test("a refusal asks for a new code, and the email stays for whoever goes back", async () => {
-  const { user } = await openCodePage();
+  const app = await openCodePage();
+  const { user } = app;
   await user.paste("482913");
   // Not Enter in the field, which has the focus then anyway.
   await user.click(submit());
   await answer(fail(401, "E-700001"));
 
   const alert = await screen.findByRole("alert");
-  expect(alert).toHaveTextContent("Email, kata sandi, atau kode salah");
+  expect(alert).toHaveTextContent("Kode autentikator salah");
   expect(alert).toHaveTextContent("Coba lagi dengan kode terbaru.");
   await waitFor(() => expect(appCode()).toHaveFocus());
   expect(appCode()).toHaveValue("");
@@ -206,24 +172,21 @@ test("a refusal asks for a new code, and the email stays for whoever goes back",
   // It sends nothing yet, so the last answer still counts.
   await user.keyboard("{Enter}");
   await waitFor(() => expect(appCode()).toBeInvalid());
-  expect(screen.getByRole("alert")).toHaveTextContent("kode salah");
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Kode autentikator salah",
+  );
 
-  await user.click(button("Ubah email atau kata sandi"));
-  expect(email()).toHaveValue(credentials.email);
-  expect(password()).toHaveValue("");
-  expect(password()).toHaveFocus();
-  await user.paste("kopi-susu-pagi");
-  await user.keyboard("{Enter}");
+  await user.click(button("Ubah email"));
+  await findSignInPage();
+  expect(email()).toHaveValue(address);
+  expect(email()).toHaveFocus();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  await openCodePageOf(app, address);
   await enter(user, "111222");
   await answer(ok(session()));
 
   await findStartPage();
-  expect(sent).toHaveBeenLastCalledWith({
-    email: credentials.email,
-    password: "kopi-susu-pagi",
-    code: "111222",
-  });
+  expect(sent).toHaveBeenLastCalledWith({ code: "111222" });
 });
 
 test.each([
@@ -231,13 +194,13 @@ test.each([
     kind: "app code",
     open: () => Promise.resolve(),
     code: "482913",
-    text: "Coba lagi dengan kode terbaru. Masih gagal? Cek email dan kata sandi, atau tunggu 15 menit, lalu coba lagi.",
+    text: "Kode autentikator salahCoba lagi dengan kode terbaru. Masih gagal? Tunggu 15 menit, lalu coba lagi.",
   },
   {
     kind: "recovery code",
     open: (user: User) => user.click(button("Pakai kode pemulihan")),
     code: "7hj2k-m4pqr",
-    text: "Cek lagi, atau pakai kode lain. Masih gagal? Cek email dan kata sandi, atau tunggu 15 menit, lalu coba lagi.",
+    text: "Kode pemulihan salahCek lagi, atau pakai kode lain. Masih gagal? Tunggu 15 menit, lalu coba lagi.",
   },
 ])(
   "every refusal of the $kind says the same, so that none gives a lock away",
@@ -251,9 +214,7 @@ test.each([
       await waitFor(() => expect(sent).toHaveBeenCalledTimes(count));
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       await answer(fail(401, "E-700001"));
-      expect((await screen.findByRole("alert")).textContent).toBe(
-        `Email, kata sandi, atau kode salah${text}`,
-      );
+      expect((await screen.findByRole("alert")).textContent).toBe(text);
     }
   },
 );
@@ -275,8 +236,28 @@ test("too many tries block the button until the wait is over, whatever the perso
   expect(appCode()).toHaveFocus();
 
   vi.setSystemTime(Date.now() + 300_000);
-  await user.click(button("Ubah email atau kata sandi"));
-  await enter(user, credentials.password);
+  await user.click(button("Ubah email"));
+  expect(button("Kirim kode")).toBeDisabled();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Coba lagi 3 menit lagi.",
+  );
+
+  vi.setSystemTime(Date.now() + 180_000);
+  await waitFor(() => expect(button("Kirim kode")).toBeEnabled(), {
+    timeout: 3000,
+  });
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a wait goes on when the person changes the kind of code", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => void vi.useRealTimers());
+  const { user } = await openCodePage();
+  await enter(user, "482913");
+  await answer(fail(429, "E-100007", { retryAfterSeconds: 480 }));
+  await screen.findByRole("alert");
+
+  vi.setSystemTime(Date.now() + 300_000);
   await user.click(button("Pakai kode pemulihan"));
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Coba lagi 3 menit lagi.",
@@ -415,25 +396,26 @@ test("Back while the sign-in is sent opens the page there, not the start page", 
 
 test("a new account signs in after the set-up, also where somebody else is signed in", async () => {
   apiServer.use(http.get(SESSION, () => ok(session({ name: "Budi" }))));
-  const { user, router, queryClient } = renderApp("/tidak-ada");
+  const app = renderApp("/tidak-ada");
+  const { user, router, queryClient } = app;
   await screen.findByText("Budi");
   // As the set-up ends when it has started no session.
   leaveSignInNotice(queryClient, {
     kind: "account-ready",
-    email: credentials.email,
+    email: address,
   });
   void router.navigate({ to: "/sign-in" });
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Akunmu aktif. Tunggu kode berikutnya di aplikasi autentikator, lalu masuk dengan kata sandi barumu.",
+    "Akunmu aktif. Masuk dengan kode email, lalu pakai kode berikutnya di aplikasi autentikator.",
   );
-  expect(email()).toHaveValue(credentials.email);
-  expect(password()).toHaveFocus();
-  expect(password()).toHaveAccessibleDescription(containing("Akunmu aktif."));
-  await enter(user, credentials.password);
+  expect(email()).toHaveValue(address);
+  expect(email()).toHaveFocus();
+  expect(email()).toHaveAccessibleDescription(containing("Akunmu aktif."));
+  await openCodePageOf(app, address);
   await enter(user, "482913");
   await answer(ok(session()));
 
   expect(await findStartPage()).toBeInTheDocument();
-  expect(sent.mock.calls).toEqual([[{ ...credentials, code: "482913" }]]);
+  expect(sent.mock.calls).toEqual([[{ code: "482913" }]]);
 });

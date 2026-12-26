@@ -6,28 +6,23 @@ import { FailureBanner } from "../../../components/failure-banner.tsx";
 import { fieldProps } from "../../../components/form/field-props.ts";
 import { focusFirstInvalidField } from "../../../components/form/focus-field.ts";
 import { Button } from "../../../components/ui/button/button.tsx";
+import { TextField } from "../../../components/ui/text-field/text-field.tsx";
 import { startPlatformEmailSignIn } from "../../../lib/api/generated/endpoints.ts";
 import { useWaitMinutes } from "../../../lib/use-wait-minutes.ts";
+import { AuthCard } from "../components/auth-card.tsx";
 import formStyles from "../components/auth-form.module.css";
+import { AuthHeading } from "../components/auth-heading.tsx";
 import { emailField } from "../validation.ts";
-import {
-  EmailField,
-  FirstPageHeading,
-  type FirstPageNotice,
-} from "./first-page.tsx";
-import { QuestionRow } from "./question-row.tsx";
-import { firstClickOnly } from "./second-click.ts";
+import { type FirstPageNotice, NoticeBanner } from "./notice-banner.tsx";
 
 const messages = defineMessages({
+  title: { id: "auth.signIn.title", defaultMessage: "Masuk ke Console" },
+  email: { id: "auth.signIn.email", defaultMessage: "Email" },
+  emailPlaceholder: {
+    id: "auth.signIn.emailPlaceholder",
+    defaultMessage: "nama@lumiopos.com",
+  },
   send: { id: "auth.signIn.sendCode", defaultMessage: "Kirim kode" },
-  question: {
-    id: "auth.signIn.usePassword.question",
-    defaultMessage: "Punya kata sandi?",
-  },
-  usePassword: {
-    id: "auth.signIn.usePassword",
-    defaultMessage: "Pakai kata sandi",
-  },
 });
 
 type EmailStepProps = {
@@ -38,8 +33,6 @@ type EmailStepProps = {
   onFailure: (failure: Error | null) => void;
   /** The API has answered, which says nothing about the address. */
   onSent: (email: string) => void;
-  /** Gets the email as it is typed so far. */
-  onUsePassword: (email: string) => void;
 };
 
 /** The first page of the sign-in. */
@@ -49,7 +42,6 @@ export function EmailStep({
   failure,
   onFailure,
   onSent,
-  onUsePassword,
 }: EmailStepProps) {
   const intl = useIntl();
   const noticeId = useId();
@@ -85,58 +77,56 @@ export function EmailStep({
 
   return (
     <>
-      <FirstPageHeading
-        notice={notice}
-        noticeId={noticeId}
-        failure={failure && <FailureBanner error={failure} />}
-      />
-      <form
-        ref={formRef}
-        // A script, for example of a password manager, can submit past onSubmit.
-        // Outside a <dialog> this method sends what was typed nowhere.
-        method="dialog"
-        className={formStyles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (form.state.isSubmitting) return;
-          void form.handleSubmit();
-        }}
+      <AuthHeading title={intl.formatMessage(messages.title)} />
+      <AuthCard
+        banner={
+          failure ? (
+            <FailureBanner error={failure} />
+          ) : (
+            notice && <NoticeBanner id={noticeId} notice={notice} />
+          )
+        }
       >
-        <form.Field name="email">
-          {(field) => (
-            <EmailField
-              ref={emailRef}
-              autoFocus
-              // The focus skips the heading, so a screen reader reads the notice
-              // here.
-              aria-describedby={notice && !failure ? noticeId : undefined}
-              isReadOnly={isSending}
-              {...fieldProps(field)}
-            />
-          )}
-        </form.Field>
-        <Button
-          type="submit"
-          isFullWidth
-          isPending={isSending}
-          isDisabled={isWaiting}
+        <form
+          ref={formRef}
+          // A script, for example of a password manager, can submit past onSubmit.
+          // Outside a <dialog> this method sends what was typed nowhere.
+          method="dialog"
+          className={formStyles.form}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (form.state.isSubmitting) return;
+            void form.handleSubmit();
+          }}
         >
-          <FormattedMessage {...messages.send} />
-        </Button>
-      </form>
-      <QuestionRow question={messages.question}>
-        <Button
-          variant="ghost"
-          size="small"
-          isDisabled={isSending}
-          onClick={firstClickOnly(() =>
-            onUsePassword(form.getFieldValue("email")),
-          )}
-        >
-          <FormattedMessage {...messages.usePassword} />
-        </Button>
-      </QuestionRow>
+          <form.Field name="email">
+            {(field) => (
+              <TextField
+                ref={emailRef}
+                label={intl.formatMessage(messages.email)}
+                type="email"
+                autoComplete="username"
+                placeholder={intl.formatMessage(messages.emailPlaceholder)}
+                autoFocus
+                // The focus skips the heading, so a screen reader reads the notice
+                // here.
+                aria-describedby={notice && !failure ? noticeId : undefined}
+                isReadOnly={isSending}
+                {...fieldProps(field)}
+              />
+            )}
+          </form.Field>
+          <Button
+            type="submit"
+            isFullWidth
+            isPending={isSending}
+            isDisabled={isWaiting}
+          >
+            <FormattedMessage {...messages.send} />
+          </Button>
+        </form>
+      </AuthCard>
     </>
   );
 }

@@ -2,6 +2,7 @@ import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { FailureBanner } from "../../../components/failure-banner.tsx";
 import { Button } from "../../../components/ui/button/button.tsx";
 import { useWaitMinutes } from "../../../lib/use-wait-minutes.ts";
+import { AuthCard } from "../components/auth-card.tsx";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
 
@@ -29,15 +30,14 @@ export function StartFailed({ error, onRetry }: StartFailedProps) {
   return (
     <AuthLayout>
       <title>{intl.formatMessage(messages.documentTitle)}</title>
-      <AuthHeading
-        title={intl.formatMessage(messages.title)}
-        banner={<FailureBanner error={error} />}
-      >
+      <AuthHeading title={intl.formatMessage(messages.title)}>
         <FormattedMessage {...messages.intro} />
       </AuthHeading>
-      <Button isFullWidth isDisabled={isWaiting} onPress={onRetry}>
-        <FormattedMessage {...messages.retry} />
-      </Button>
+      <AuthCard banner={<FailureBanner error={error} />}>
+        <Button isFullWidth isDisabled={isWaiting} onPress={onRetry}>
+          <FormattedMessage {...messages.retry} />
+        </Button>
+      </AuthCard>
     </AuthLayout>
   );
 }

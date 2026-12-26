@@ -22,6 +22,7 @@ import type { PlatformSignInStep } from "../../../lib/api/generated/model/index.
 import { isError } from "../../../lib/api/request.ts";
 import { useWaitMinutes } from "../../../lib/use-wait-minutes.ts";
 import formStyles from "../components/auth-form.module.css";
+import { AuthCard } from "../components/auth-card.tsx";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { emailCodeField } from "../validation.ts";
 import { QuestionRow } from "./question-row.tsx";
@@ -85,7 +86,7 @@ type EmailCodeStepProps = {
   onBack: () => void;
 };
 
-/** The second page of a sign-in without a password. It starts no session. */
+/** The second page of the sign-in. It starts no session. */
 export function EmailCodeStep({
   email,
   failure,
@@ -160,9 +161,10 @@ export function EmailCodeStep({
 
   return (
     <>
-      <AuthHeading
-        title={intl.formatMessage(messages.title)}
-        introId={introId}
+      <AuthHeading title={intl.formatMessage(messages.title)} introId={introId}>
+        <FormattedMessage {...introMessage} values={{ email }} />
+      </AuthHeading>
+      <AuthCard
         banner={
           isRefused ? (
             <StatusBanner
@@ -181,69 +183,68 @@ export function EmailCodeStep({
           )
         }
       >
-        <FormattedMessage {...introMessage} values={{ email }} />
-      </AuthHeading>
-      <form
-        ref={formRef}
-        // A script, for example of a password manager, can submit past onSubmit.
-        // Outside a <dialog> this method sends what was typed nowhere.
-        method="dialog"
-        className={formStyles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (isSending || form.state.isSubmitting) return;
-          void form.handleSubmit();
-        }}
-      >
-        <form.Field name="code">
-          {(field) => (
-            <TextField
-              ref={codeRef}
-              label={intl.formatMessage(messages.label)}
-              placeholder={intl.formatMessage(messages.placeholder)}
-              description={intl.formatMessage(messages.description)}
-              autoComplete="one-time-code"
-              // The focus skips the heading, so a screen reader reads its text
-              // here.
-              autoFocus
-              aria-describedby={isRefused || isSentAgain ? bannerId : introId}
-              isReadOnly={isSending}
-              {...fieldProps(field)}
-            />
-          )}
-        </form.Field>
-        <Button
-          type="submit"
-          isFullWidth
-          isPending={sending === "code"}
-          isDisabled={isWaiting || sending === "email"}
+        <form
+          ref={formRef}
+          // A script, for example of a password manager, can submit past onSubmit.
+          // Outside a <dialog> this method sends what was typed nowhere.
+          method="dialog"
+          className={formStyles.form}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (isSending || form.state.isSubmitting) return;
+            void form.handleSubmit();
+          }}
         >
-          <FormattedMessage {...messages.next} />
-        </Button>
-      </form>
-      <QuestionRow question={messages.question}>
-        <Button
-          variant="ghost"
-          size="small"
-          isPending={sending === "email"}
-          isDisabled={isWaiting || sending === "code"}
-          onClick={firstClickOnly(sendAgain)}
-        >
-          <FormattedMessage {...messages.sendAgain} />
-        </Button>
-      </QuestionRow>
-      <div className={formStyles.row}>
-        <Button
-          variant="ghost"
-          size="small"
-          icon={<ArrowLeftIcon />}
-          isDisabled={isSending}
-          onClick={firstClickOnly(onBack)}
-        >
-          <FormattedMessage {...messages.back} />
-        </Button>
-      </div>
+          <form.Field name="code">
+            {(field) => (
+              <TextField
+                ref={codeRef}
+                label={intl.formatMessage(messages.label)}
+                placeholder={intl.formatMessage(messages.placeholder)}
+                description={intl.formatMessage(messages.description)}
+                autoComplete="one-time-code"
+                // The focus skips the heading, so a screen reader reads its text
+                // here.
+                autoFocus
+                aria-describedby={isRefused || isSentAgain ? bannerId : introId}
+                isReadOnly={isSending}
+                {...fieldProps(field)}
+              />
+            )}
+          </form.Field>
+          <Button
+            type="submit"
+            isFullWidth
+            isPending={sending === "code"}
+            isDisabled={isWaiting || sending === "email"}
+          >
+            <FormattedMessage {...messages.next} />
+          </Button>
+        </form>
+        <QuestionRow question={messages.question}>
+          <Button
+            variant="ghost"
+            size="small"
+            isPending={sending === "email"}
+            isDisabled={isWaiting || sending === "code"}
+            onClick={firstClickOnly(sendAgain)}
+          >
+            <FormattedMessage {...messages.sendAgain} />
+          </Button>
+        </QuestionRow>
+        <div className={formStyles.row}>
+          <Button
+            variant="ghost"
+            size="small"
+            icon={<ArrowLeftIcon />}
+            isDisabled={isSending}
+            onClick={firstClickOnly(onBack)}
+          >
+            <FormattedMessage {...messages.back} />
+          </Button>
+        </div>
+      </AuthCard>
     </>
   );
 }

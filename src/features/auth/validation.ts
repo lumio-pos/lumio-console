@@ -10,10 +10,6 @@ const messages = defineMessages({
     id: "auth.email.malformed",
     defaultMessage: "Tulis email lengkap, misalnya nama@lumiopos.com.",
   },
-  passwordEmpty: {
-    id: "auth.password.empty",
-    defaultMessage: "Tulis kata sandi kamu.",
-  },
   passwordTooShort: {
     id: "auth.password.tooShort",
     defaultMessage: "Minimal 8 karakter.",
@@ -55,13 +51,6 @@ export function emailField(intl: IntlShape) {
       (email) => email.length <= 254 && emailShape.test(email),
       malformed,
     ),
-  );
-}
-
-export function passwordField(intl: IntlShape) {
-  return v.pipe(
-    v.string(),
-    v.nonEmpty(intl.formatMessage(messages.passwordEmpty)),
   );
 }
 

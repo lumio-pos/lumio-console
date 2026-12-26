@@ -5,10 +5,9 @@ import { AuthLayout } from "../components/auth-layout.tsx";
 import { useLeaveWhenSignedIn } from "../session.ts";
 import { useSignInArrival } from "../sign-in-notice.ts";
 import { CodeStep } from "./code-step.tsx";
-import { CredentialsStep } from "./credentials-step.tsx";
 import { EmailCodeStep } from "./email-code-step.tsx";
 import { EmailStep } from "./email-step.tsx";
-import type { Setback } from "./first-page.tsx";
+import type { Setback } from "./notice-banner.tsx";
 import { useIgnoreSecondClick } from "./second-click.ts";
 
 const documentTitle = defineMessage({
@@ -16,27 +15,18 @@ const documentTitle = defineMessage({
   defaultMessage: "Masuk · Lumio Console",
 });
 
-type Step =
-  | { name: "email" | "email-code" | "credentials" }
-  | { name: "code"; password: string | null };
+type Step = { name: "email" | "email-code" | "code" };
 
-/**
- * Two ways that end on the same page. With an email code the API checks each
- * step by itself. It checks a password only together with the last code, so that
- * no answer tells whether a password works.
- */
+/** The API checks the code from the email before it asks for the one of the app. */
 export function SignInPage() {
   const intl = useIntl();
   const { notice, isAfterIdleEnd } = useSignInArrival();
   // Whoever has just set up an account signs in with it, also in a browser
   // where somebody else is signed in.
   const isAccountNew = notice?.kind === "account-ready";
-  // Neither the email nor the password may reach the URL, the history or web
-  // storage.
+  // The email may not reach the URL, the history or web storage.
   const [email, setEmail] = useState(notice?.email ?? "");
-  const [step, setStep] = useState<Step>({
-    name: isAccountNew ? "credentials" : "email",
-  });
+  const [step, setStep] = useState<Step>({ name: "email" });
   const [setback, setSetback] = useState<Setback>();
   // Outlives each page, because a wait goes on while the person corrects the
   // email.
@@ -81,10 +71,6 @@ export function SignInPage() {
             setEmail(sentTo);
             open({ name: "email-code" });
           }}
-          onUsePassword={(typed) => {
-            setEmail(typed);
-            open({ name: "credentials" });
-          }}
         />
       )}
       {step.name === "email-code" && (
@@ -93,37 +79,18 @@ export function SignInPage() {
           {...tryProps}
           onConfirmed={({ hasAuthenticator }) =>
             hasAuthenticator
-              ? open({ name: "code", password: null })
+              ? open({ name: "code" })
               : open({ name: "email" }, "no-authenticator")
           }
           onBack={() => open({ name: "email" })}
         />
       )}
-      {step.name === "credentials" && (
-        <CredentialsStep
-          email={email}
-          notice={firstPageNotice}
-          onNext={(credentials) => {
-            setEmail(credentials.email);
-            open({ name: "code", password: credentials.password });
-          }}
-          onUseEmailCode={(typed) => {
-            setEmail(typed);
-            open({ name: "email" });
-          }}
-        />
-      )}
       {step.name === "code" && (
         <CodeStep
           email={email}
-          password={step.password}
           {...tryProps}
           onExpired={() => open({ name: "email" }, "expired")}
-          onBack={() =>
-            open({
-              name: step.password === null ? "email" : "credentials",
-            })
-          }
+          onBack={() => open({ name: "email" })}
         />
       )}
     </AuthLayout>

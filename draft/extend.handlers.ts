@@ -7,7 +7,6 @@ import type {
   PlatformRoleCreate,
   PlatformRoleUpdate,
   PlatformSession,
-  PlatformSessionCreate,
   PlatformStaff,
   PlatformTenant,
   PlatformTenantDetail,
@@ -431,15 +430,6 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
     http.get("*/api/platform/auth/get-session", ({ request }) => {
       const session = readSession(request);
       return session ? ok(session) : fail(401, "E-110006");
-    }),
-    // Any password and any code will do.
-    http.post("*/api/platform/auth/sign-in", async ({ request }) => {
-      const { email } = (await request.json()) as PlatformSessionCreate;
-      const person = staff.find((one) => one.email === email.toLowerCase());
-      if (!person) return fail(401, "E-700001");
-      return ok(sessionOf(person), {
-        headers: { "Set-Cookie": `${COOKIE}=${person.id}; Path=/` },
-      });
     }),
     http.post("*/api/platform/auth/sign-out", () =>
       ok(null, { headers: { "Set-Cookie": `${COOKIE}=; Path=/; Max-Age=0` } }),

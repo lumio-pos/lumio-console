@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import type * as endpoints from "../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../src/lib/api/generated/model/index.valibot.ts";
 import { invoice } from "../src/testing/invoices.ts";
-import { session } from "../src/testing/session.ts";
+import { session, signInStep } from "../src/testing/session.ts";
 import { shop } from "../src/testing/shops.ts";
 import { role, staffMember } from "../src/testing/staff.ts";
 import { fail, ok } from "./answers.ts";
@@ -14,7 +14,6 @@ export { expect };
 
 const operations = {
   getPlatformSession: "GET /api/platform/auth/get-session",
-  createPlatformSession: "POST /api/platform/auth/sign-in",
   startPlatformEmailSignIn: "POST /api/platform/auth/sign-in/email/start",
   confirmPlatformEmailSignIn: "POST /api/platform/auth/sign-in/email",
   completePlatformSignIn: "POST /api/platform/auth/sign-in/second-step",
@@ -68,8 +67,11 @@ export const test = base.extend<{
       const answers = new Map<string, Answer<unknown> | Answer<unknown>[]>([
         // Nobody is signed in until a test says so.
         [operations.getPlatformSession, fail(401, "E-110006")],
-        // The start page, which most tests only pass through.
+        // What most tests only pass through: the start page, and the way to the
+        // last page of the sign-in.
         [operations.listPlatformTenants, ok([])],
+        [operations.startPlatformEmailSignIn, ok(null)],
+        [operations.confirmPlatformEmailSignIn, ok(signInStep)],
       ]);
       const unanswered: string[] = [];
       let endTest = () => {};
@@ -154,29 +156,27 @@ export const test = base.extend<{
   },
 });
 
-export const password = "kopi-tubruk-pagi";
+export const emailCode = "7K2-M9QX-B4T";
 
 export const emailField = (page: Page) =>
   page.getByRole("textbox", { name: "Email" });
-export const passwordField = (page: Page) =>
-  page.getByRole("textbox", { name: "Kata sandi" });
 export const appCodeField = (page: Page) =>
   page.getByRole("textbox", { name: /^Kode 6 angka/ });
 
 export const emailCodeField = (page: Page) =>
   page.getByRole("textbox", { name: "Kode dari email" });
 
-/** The email goes along from the first page of the sign-in. */
-export async function openPasswordPage(page: Page, email = "") {
-  await emailField(page).fill(email);
-  await page.getByRole("button", { name: "Pakai kata sandi" }).click();
-  await expect(passwordField(page)).toBeVisible();
+/** From the first page of the sign-in to the one that asks for the email code. */
+export async function openEmailCodePage(page: Page) {
+  await emailField(page).fill(session().email);
+  await page.keyboard.press("Enter");
+  await expect(emailCodeField(page)).toBeFocused();
 }
 
-/** From the first page of the sign-in to the one that asks for the code. */
+/** From the first page of the sign-in to the one that asks for the app code. */
 export async function openCodePage(page: Page) {
-  await openPasswordPage(page, session().email);
-  await passwordField(page).fill(password);
+  await openEmailCodePage(page);
+  await page.keyboard.type(emailCode);
   await page.keyboard.press("Enter");
   await expect(appCodeField(page)).toBeFocused();
 }

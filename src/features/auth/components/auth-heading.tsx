@@ -4,16 +4,10 @@ import styles from "./auth-heading.module.css";
 type AuthHeadingProps = {
   title: string;
   introId?: string;
-  banner?: ReactNode;
   children?: ReactNode;
 };
 
-export function AuthHeading({
-  title,
-  introId,
-  banner,
-  children,
-}: AuthHeadingProps) {
+export function AuthHeading({ title, introId, children }: AuthHeadingProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // The router does this only when the address changes, and several of these
@@ -30,22 +24,19 @@ export function AuthHeading({
   }, []);
 
   return (
-    <div className={styles.heading}>
-      <div className={styles.text}>
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className={`lumio-text-headline ${styles.title}`}
-        >
-          {title}
-        </h1>
-        {children && (
-          <p id={introId} className={`lumio-text-body-m ${styles.intro}`}>
-            {children}
-          </p>
-        )}
-      </div>
-      {banner}
+    <div className={styles.text}>
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className={`lumio-text-headline ${styles.title}`}
+      >
+        {title}
+      </h1>
+      {children && (
+        <p id={introId} className={`lumio-text-body-m ${styles.intro}`}>
+          {children}
+        </p>
+      )}
     </div>
   );
 }

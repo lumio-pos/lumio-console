@@ -17,43 +17,22 @@ import { Button } from "../../../components/ui/button/button.tsx";
 import { CodeField } from "../../../components/ui/code-field/code-field.tsx";
 import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
 import { TextField } from "../../../components/ui/text-field/text-field.tsx";
-import {
-  completePlatformSignIn,
-  createPlatformSession,
-} from "../../../lib/api/generated/endpoints.ts";
+import { completePlatformSignIn } from "../../../lib/api/generated/endpoints.ts";
 import { isError } from "../../../lib/api/request.ts";
 import { useWaitMinutes } from "../../../lib/use-wait-minutes.ts";
 import formStyles from "../components/auth-form.module.css";
+import { AuthCard } from "../components/auth-card.tsx";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { findSessionOf, leaveSignIn, startSession } from "../session.ts";
 import { appCodeField, recoveryCodeField } from "../validation.ts";
 import { QuestionRow } from "./question-row.tsx";
 import { firstClickOnly, useIgnoreSecondClick } from "./second-click.ts";
-import styles from "./sign-in-page.module.css";
+import styles from "./code-step.module.css";
 
-const submitMessage = defineMessage({
-  id: "auth.signIn.submit",
-  defaultMessage: "Masuk",
-});
-// The API locks an account for 15 minutes after five failures and does not say
-// so. `stillRefused` stands after every refusal, so that it gives no lock away.
-const passwordMessages = defineMessages({
-  // The API gives one answer for every cause, so the text has to fit them all.
-  refused: {
-    id: "auth.signIn.refused",
-    defaultMessage: "Email, kata sandi, atau kode salah",
-  },
-  stillRefused: {
-    id: "auth.signIn.stillRefused",
-    defaultMessage:
-      "Masih gagal? Cek email dan kata sandi, atau tunggu 15 menit, lalu coba lagi.",
-  },
-  back: {
-    id: "auth.signIn.back",
-    defaultMessage: "Ubah email atau kata sandi",
-  },
-});
-const secondStepMessages = defineMessages({
+const messages = defineMessages({
+  submit: { id: "auth.signIn.submit", defaultMessage: "Masuk" },
+  // The API locks an account for 15 minutes after five failures and does not
+  // say so. This stands after every refusal, so that it gives no lock away.
   stillRefused: {
     id: "auth.signIn.secondStep.stillRefused",
     defaultMessage: "Masih gagal? Tunggu 15 menit, lalu coba lagi.",
@@ -74,7 +53,6 @@ const appCodeMessages = defineMessages({
     id: "auth.signIn.appCode.label",
     defaultMessage: "Kode 6 angka dari aplikasi autentikator",
   },
-  // After a code from the email, when only this one can be wrong.
   refused: {
     id: "auth.signIn.appCode.refused",
     defaultMessage: "Kode autentikator salah",
@@ -133,8 +111,6 @@ const recoveryCodeMessages = defineMessages({
 
 type CodeStepProps = {
   email: string;
-  /** Null after a code from the email, which the API has checked already. */
-  password: string | null;
   failure: Error | null;
   onFailure: (failure: Error | null) => void;
   onTry: () => void;
@@ -143,10 +119,9 @@ type CodeStepProps = {
   onBack: () => void;
 };
 
-/** The last page of the sign-in. With a password it sends all that was typed. */
+/** The last page of the sign-in. Its answer starts the session. */
 export function CodeStep({
   email,
-  password,
   failure,
   onFailure,
   onTry,
@@ -183,9 +158,7 @@ export function CodeStep({
       onFailure(null);
       setIsSending(true);
       try {
-        const { result } = await (password === null
-          ? completePlatformSignIn(value)
-          : createPlatformSession({ email, password, ...value }));
+        const { result } = await completePlatformSignIn(value);
         startSession(queryClient, result);
         await leaveSignIn(router);
       } catch (error) {
@@ -228,10 +201,6 @@ export function CodeStep({
   const [shown, other] = isRecoveryCode
     ? [recoveryCodeMessages, appCodeMessages]
     : [appCodeMessages, recoveryCodeMessages];
-  const { refused, stillRefused, back } =
-    password === null
-      ? { ...secondStepMessages, refused: shown.refused }
-      : passwordMessages;
   const codeProps = {
     ref: codeRef,
     label: intl.formatMessage(shown.label),
@@ -243,94 +212,94 @@ export function CodeStep({
 
   return (
     <>
-      <AuthHeading
-        title={intl.formatMessage(shown.title)}
-        introId={introId}
-        banner={
-          isRefused ? (
-            <StatusBanner
-              id={refusalId}
-              tone="error"
-              title={intl.formatMessage(refused)}
-            >
-              <FormattedMessage {...shown.tryAgain} />{" "}
-              <FormattedMessage {...stillRefused} />
-            </StatusBanner>
-          ) : (
-            <FailureBanner error={failure} />
-          )
-        }
-      >
+      <AuthHeading title={intl.formatMessage(shown.title)} introId={introId}>
         {isRecoveryCode ? (
           <FormattedMessage {...recoveryCodeMessages.intro} />
         ) : (
           <FormattedMessage {...appCodeIntro} values={{ email }} />
         )}
       </AuthHeading>
-      <form
-        ref={formRef}
-        // A script, for example of a password manager, can submit past onSubmit.
-        // Outside a <dialog> this method sends what was typed nowhere.
-        method="dialog"
-        className={formStyles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (form.state.isSubmitting) return;
-          void form.handleSubmit();
-        }}
+      <AuthCard
+        banner={
+          isRefused ? (
+            <StatusBanner
+              id={refusalId}
+              tone="error"
+              title={intl.formatMessage(shown.refused)}
+            >
+              <FormattedMessage {...shown.tryAgain} />{" "}
+              <FormattedMessage {...messages.stillRefused} />
+            </StatusBanner>
+          ) : (
+            <FailureBanner error={failure} />
+          )
+        }
       >
-        <form.Field name="code">
-          {(field) =>
-            isRecoveryCode ? (
-              <TextField
-                description={intl.formatMessage(
-                  recoveryCodeMessages.description,
-                )}
-                autoComplete="off"
-                {...codeProps}
-                {...fieldProps(field)}
-              />
-            ) : (
-              <CodeField {...codeProps} {...fieldProps(field)} />
-            )
-          }
-        </form.Field>
-        <Button
-          type="submit"
-          isFullWidth
-          isPending={isSending}
-          isDisabled={isWaiting}
+        <form
+          ref={formRef}
+          // A script, for example of a password manager, can submit past onSubmit.
+          // Outside a <dialog> this method sends what was typed nowhere.
+          method="dialog"
+          className={formStyles.form}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (form.state.isSubmitting) return;
+            void form.handleSubmit();
+          }}
         >
-          <FormattedMessage {...submitMessage} />
-        </Button>
-      </form>
-      <QuestionRow question={other.question}>
-        <Button
-          variant="ghost"
-          size="small"
-          isDisabled={isSending}
-          onClick={firstClickOnly(swapCode)}
-        >
-          <FormattedMessage {...other.use} />
-        </Button>
-      </QuestionRow>
-      <div className={formStyles.row}>
-        <Button
-          variant="ghost"
-          size="small"
-          icon={<ArrowLeftIcon />}
-          isDisabled={isSending}
-          onClick={firstClickOnly(onBack)}
-        >
-          <FormattedMessage {...back} />
-        </Button>
-      </div>
-      {isRecoveryCode && (
-        <p className={`lumio-text-caption ${styles.caption}`}>
-          <FormattedMessage {...recoveryCodeMessages.newLink} />
-        </p>
-      )}
+          <form.Field name="code">
+            {(field) =>
+              isRecoveryCode ? (
+                <TextField
+                  description={intl.formatMessage(
+                    recoveryCodeMessages.description,
+                  )}
+                  autoComplete="off"
+                  {...codeProps}
+                  {...fieldProps(field)}
+                />
+              ) : (
+                <CodeField {...codeProps} {...fieldProps(field)} />
+              )
+            }
+          </form.Field>
+          <Button
+            type="submit"
+            isFullWidth
+            isPending={isSending}
+            isDisabled={isWaiting}
+          >
+            <FormattedMessage {...messages.submit} />
+          </Button>
+        </form>
+        <QuestionRow question={other.question}>
+          <Button
+            variant="ghost"
+            size="small"
+            isDisabled={isSending}
+            onClick={firstClickOnly(swapCode)}
+          >
+            <FormattedMessage {...other.use} />
+          </Button>
+        </QuestionRow>
+        <div className={formStyles.row}>
+          <Button
+            variant="ghost"
+            size="small"
+            icon={<ArrowLeftIcon />}
+            isDisabled={isSending}
+            onClick={firstClickOnly(onBack)}
+          >
+            <FormattedMessage {...messages.back} />
+          </Button>
+        </div>
+        {isRecoveryCode && (
+          <p className={`lumio-text-caption ${styles.caption}`}>
+            <FormattedMessage {...recoveryCodeMessages.newLink} />
+          </p>
+        )}
+      </AuthCard>
     </>
   );
 }
