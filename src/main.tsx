@@ -19,8 +19,8 @@ window.addEventListener("vite:preloadError", (event) => {
 
 // Back can bring a whole page out of the memory of the browser, with the data
 // of a person who has signed out since then. Unlike in lumio-web a page without
-// a session loads again too, because the sign-in holds a password for its
-// second page.
+// a session loads again too, because the sign-in holds what was typed for its
+// next page.
 window.addEventListener("pageshow", ({ persisted }) => {
   if (!persisted) return;
   // The kept page stays in use until the server answers.

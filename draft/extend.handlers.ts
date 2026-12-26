@@ -24,7 +24,7 @@ type Shop = Omit<PlatformTenantDetail, "id" | "graceEndsBefore"> & {
   id: string;
 };
 
-const COOKIE = "draft-staff";
+export const COOKIE = "draft-staff";
 /** The day on which the design is drawn. Every date moves along with today. */
 const DRAWN_ON = "2026-12-24";
 const LIMIT_DAYS = { trial: 30, grace: 14 };
@@ -697,7 +697,18 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
       return ok(role);
     }),
   ];
-  return { handlers, now, at, roles, staff, shops, invoices, log, readSession };
+  return {
+    handlers,
+    now,
+    at,
+    roles,
+    staff,
+    shops,
+    invoices,
+    log,
+    sessionOf,
+    readSession,
+  };
 }
 export type Example = ReturnType<typeof createExample>;
 

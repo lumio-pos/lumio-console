@@ -10,6 +10,7 @@ import {
   emailField,
   expect,
   openCodePage,
+  openPasswordPage,
   passwordField,
   test,
 } from "./test.ts";
@@ -68,6 +69,7 @@ test("Back to the sign-in does not bring a typed password back", async ({
   await goBack(page, 1);
 
   await expect(emailField(page)).toHaveValue("");
+  await openPasswordPage(page);
   await expect(passwordField(page)).toHaveValue("");
 });
 

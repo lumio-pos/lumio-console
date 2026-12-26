@@ -15,6 +15,9 @@ export { expect };
 const operations = {
   getPlatformSession: "GET /api/platform/auth/get-session",
   createPlatformSession: "POST /api/platform/auth/sign-in",
+  startPlatformEmailSignIn: "POST /api/platform/auth/sign-in/email/start",
+  confirmPlatformEmailSignIn: "POST /api/platform/auth/sign-in/email",
+  completePlatformSignIn: "POST /api/platform/auth/sign-in/second-step",
   deletePlatformSession: "POST /api/platform/auth/sign-out",
   listPlatformTenants: "GET /api/platform/tenants",
   getPlatformTenant: `GET /api/platform/tenants/${shop().id}`,
@@ -160,9 +163,19 @@ export const passwordField = (page: Page) =>
 export const appCodeField = (page: Page) =>
   page.getByRole("textbox", { name: /^Kode 6 angka/ });
 
+export const emailCodeField = (page: Page) =>
+  page.getByRole("textbox", { name: "Kode dari email" });
+
+/** The email goes along from the first page of the sign-in. */
+export async function openPasswordPage(page: Page, email = "") {
+  await emailField(page).fill(email);
+  await page.getByRole("button", { name: "Pakai kata sandi" }).click();
+  await expect(passwordField(page)).toBeVisible();
+}
+
 /** From the first page of the sign-in to the one that asks for the code. */
 export async function openCodePage(page: Page) {
-  await emailField(page).fill(session().email);
+  await openPasswordPage(page, session().email);
   await passwordField(page).fill(password);
   await page.keyboard.press("Enter");
   await expect(appCodeField(page)).toBeFocused();

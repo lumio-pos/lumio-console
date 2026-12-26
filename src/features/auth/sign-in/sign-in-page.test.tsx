@@ -46,9 +46,11 @@ beforeEach(() => {
   );
 });
 
+/** The page with the password. email-code.test.tsx has the one before it. */
 async function openPage() {
   const app = renderApp("/sign-in");
   await findSignInPage();
+  await app.user.click(button("Pakai kata sandi"));
   return app;
 }
 

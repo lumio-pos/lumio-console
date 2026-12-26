@@ -6,22 +6,19 @@ import { fieldProps } from "../../../components/form/field-props.ts";
 import { focusFirstInvalidField } from "../../../components/form/focus-field.ts";
 import { Button } from "../../../components/ui/button/button.tsx";
 import { PasswordField } from "../../../components/ui/password-field/password-field.tsx";
-import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
-import { TextField } from "../../../components/ui/text-field/text-field.tsx";
 import type { PlatformSessionCreate } from "../../../lib/api/generated/model/index.valibot.ts";
 import formStyles from "../components/auth-form.module.css";
-import { AuthHeading } from "../components/auth-heading.tsx";
-import type { SignInNotice } from "../sign-in-notice.ts";
 import { emailField, passwordField } from "../validation.ts";
+import {
+  EmailField,
+  FirstPageHeading,
+  type FirstPageNotice,
+} from "./first-page.tsx";
+import { QuestionRow } from "./question-row.tsx";
+import { firstClickOnly } from "./second-click.ts";
 import styles from "./sign-in-page.module.css";
 
 const messages = defineMessages({
-  title: { id: "auth.signIn.title", defaultMessage: "Masuk ke Console" },
-  email: { id: "auth.signIn.email", defaultMessage: "Email" },
-  emailPlaceholder: {
-    id: "auth.signIn.emailPlaceholder",
-    defaultMessage: "nama@lumiopos.com",
-  },
   password: { id: "auth.signIn.password", defaultMessage: "Kata sandi" },
   passwordPlaceholder: {
     id: "auth.signIn.passwordPlaceholder",
@@ -32,43 +29,35 @@ const messages = defineMessages({
     defaultMessage: "kata sandi",
   },
   next: { id: "auth.signIn.next", defaultMessage: "Lanjut" },
+  question: {
+    id: "auth.signIn.useEmailCode.question",
+    defaultMessage: "Tanpa kata sandi?",
+  },
+  useEmailCode: {
+    id: "auth.signIn.useEmailCode",
+    defaultMessage: "Pakai kode email",
+  },
   newLink: {
     id: "auth.signIn.newLink",
     defaultMessage: "Lupa kata sandi? Minta Owner kirim link baru.",
   },
 });
-const noticeMessages = defineMessages({
-  "session-ended": {
-    id: "auth.signIn.notice.sessionEnded",
-    defaultMessage: "Sesimu berakhir. Masuk lagi untuk lanjut.",
-  },
-  "account-ready": {
-    id: "auth.signIn.notice.accountReady",
-    // The code of the set-up counts as used, so the API refuses it here.
-    defaultMessage:
-      "Akunmu aktif. Tunggu kode berikutnya di aplikasi autentikator, lalu masuk dengan kata sandi barumu.",
-  },
-});
-
-const noticeTones = {
-  "session-ended": "neutral",
-  "account-ready": "success",
-} as const;
-
-export type Credentials = Omit<PlatformSessionCreate, "code">;
 
 type CredentialsStepProps = {
   /** Empty when nobody knows it yet. */
   email: string;
-  notice: SignInNotice | undefined;
-  onNext: (credentials: Credentials) => void;
+  notice: FirstPageNotice | undefined;
+  onNext: (credentials: Omit<PlatformSessionCreate, "code">) => void;
+  /** Gets the email as it is typed so far. */
+  onUseEmailCode: (email: string) => void;
 };
 
-/** The first page of the sign-in. It calls nothing. */
+/** The first page of a sign-in with a password. It calls nothing. */
 export function CredentialsStep({
   email,
   notice,
   onNext,
+  onUseEmailCode,
 }: CredentialsStepProps) {
   const intl = useIntl();
   const noticeId = useId();
@@ -92,16 +81,7 @@ export function CredentialsStep({
 
   return (
     <>
-      <AuthHeading
-        title={intl.formatMessage(messages.title)}
-        banner={
-          notice && (
-            <StatusBanner id={noticeId} tone={noticeTones[notice.kind]}>
-              <FormattedMessage {...noticeMessages[notice.kind]} />
-            </StatusBanner>
-          )
-        }
-      />
+      <FirstPageHeading notice={notice} noticeId={noticeId} />
       <form
         ref={formRef}
         // A script, for example of a password manager, can submit past onSubmit.
@@ -117,11 +97,7 @@ export function CredentialsStep({
         <div className={formStyles.fields}>
           <form.Field name="email">
             {(field) => (
-              <TextField
-                label={intl.formatMessage(messages.email)}
-                type="email"
-                autoComplete="username"
-                placeholder={intl.formatMessage(messages.emailPlaceholder)}
+              <EmailField
                 autoFocus={!isEmailKnown}
                 aria-describedby={isEmailKnown ? undefined : describedBy}
                 {...fieldProps(field)}
@@ -146,6 +122,17 @@ export function CredentialsStep({
           <FormattedMessage {...messages.next} />
         </Button>
       </form>
+      <QuestionRow question={messages.question}>
+        <Button
+          variant="ghost"
+          size="small"
+          onClick={firstClickOnly(() =>
+            onUseEmailCode(form.getFieldValue("email")),
+          )}
+        >
+          <FormattedMessage {...messages.useEmailCode} />
+        </Button>
+      </QuestionRow>
       <p className={`lumio-text-caption ${styles.caption}`}>
         <FormattedMessage {...messages.newLink} />
       </p>

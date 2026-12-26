@@ -1,4 +1,7 @@
-import type { PlatformSession } from "../lib/api/generated/model/index.valibot.ts";
+import type {
+  PlatformSession,
+  PlatformSignInStep,
+} from "../lib/api/generated/model/index.valibot.ts";
 
 export function session(
   changes: Partial<PlatformSession> = {},
@@ -19,3 +22,10 @@ export function session(
     ...changes,
   };
 }
+
+/** What the API answers to a right code from the email. */
+export const signInStep: PlatformSignInStep = {
+  hasAuthenticator: true,
+  hasPasskey: false,
+  expiresAt: "2026-12-27T03:10:00.000Z",
+};

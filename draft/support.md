@@ -81,7 +81,7 @@ A list writes one entry for its first page and none for the pages after it. The 
 
 ## The frames
 
-`bun run dev:draft`, then open `http://localhost:5174`. It shows this draft and the one of [extend.md](extend.md) with the same shops and people. Any password and any code of 6 digits work.
+`bun run dev:draft`, then open `http://localhost:5174`. It shows this draft and the one of [extend.md](extend.md) with the same shops and people. Choose "Pakai kata sandi": any password and any code of 6 digits work.
 
 - `intan@example.com` has the role Dukungan.
 - `maya@example.com` is an Owner.

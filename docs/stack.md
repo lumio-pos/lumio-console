@@ -36,8 +36,9 @@ The code was copied from that commit too, except for the parts that come from [b
 |---|---|
 | `orval.config.ts` takes every operation with the tag `platform`, not a list of operations | The console is the only client of that tag, so a page finds its operations without a change to the file. |
 | The sign-in leads back to the page that the person wanted | A link to a shop or an invoice still opens it when the person has to sign in first. The address waits in the state of the history entry and not in the URL, where a link from outside could choose it. |
-| The sign-in has two pages, and the first one calls nothing | The API checks the password only together with the code. Until then the email and the password are in the state of the page and nowhere else, so a reload starts again. |
-| A page that Back brings out of the memory of the browser always loads again | In `lumio-web` a page without a session stays as it was. Here that page can hold the password for the second page of the sign-in. |
+| The sign-in starts with a code by email, and the password is beside it | Decided on 26 December 2026 (LUM-363). The API checks the code of the email and the code of the authenticator app one after the other. It checks a password only together with the last code, so the page with the password calls nothing. |
+| The email, the password and every code are in the state of the page and nowhere else | A reload starts the sign-in again. |
+| A page that Back brings out of the memory of the browser always loads again | In `lumio-web` a page without a session stays as it was. Here that page can hold what was typed for the sign-in. |
 | The sign-in takes the place of the page 30 minutes after the last request of any tab | Decided on 26 December 2026 (LUM-381). The API ends the session by then, but the page would show the data of shops until its next request. The tabs share the time of the last request in `localStorage`, and nothing else is there. |
 | A refused read reads the session again too, not only a refused write | A page asks only for what the session allows, so a refusal means that the role has changed, and the page has to close. |
 | The router sets no `defaultPreloadStaleTime` | No page is loaded before somebody opens it, so the setting would do nothing. |

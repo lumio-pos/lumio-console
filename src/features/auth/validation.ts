@@ -30,6 +30,10 @@ const messages = defineMessages({
     id: "auth.recoveryCode.malformed",
     defaultMessage: "Tulis kode pemulihan lengkap, 10 huruf dan angka.",
   },
+  emailCodeMalformed: {
+    id: "auth.emailCode.malformed",
+    defaultMessage: "Tulis kode dari email lengkap, 10 huruf dan angka.",
+  },
 });
 
 // Looser than the server on purpose. Valibot's email() and rfcEmail() refuse
@@ -37,7 +41,7 @@ const messages = defineMessages({
 const emailShape = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // The server ignores spaces, hyphens and the letter case too.
-const recoveryCodeShape = /^(?:[\s-]*[a-z\d]){10}[\s-]*$/i;
+const longCodeShape = /^(?:[\s-]*[a-z\d]){10}[\s-]*$/i;
 
 export function emailField(intl: IntlShape) {
   const malformed = intl.formatMessage(messages.emailMalformed);
@@ -78,11 +82,13 @@ export function appCodeField(intl: IntlShape) {
 }
 
 export function recoveryCodeField(intl: IntlShape) {
-  return v.pipe(
-    v.string(),
-    v.regex(
-      recoveryCodeShape,
-      intl.formatMessage(messages.recoveryCodeMalformed),
-    ),
-  );
+  return longCodeField(intl.formatMessage(messages.recoveryCodeMalformed));
+}
+
+export function emailCodeField(intl: IntlShape) {
+  return longCodeField(intl.formatMessage(messages.emailCodeMalformed));
+}
+
+function longCodeField(malformed: string) {
+  return v.pipe(v.string(), v.regex(longCodeShape, malformed));
 }

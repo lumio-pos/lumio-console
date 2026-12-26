@@ -6,12 +6,13 @@ import {
   expect,
   keptInBrowser,
   openCodePage,
+  openPasswordPage,
   password,
   passwordField,
   test,
 } from "./test.ts";
 
-test("leads from a page through the sign-in and back to it, with the keyboard only", async ({
+test("leads from a page through the sign-in with a password and back to it, with the keyboard only", async ({
   page,
   api,
   checkPage,
@@ -30,6 +31,14 @@ test("leads from a page through the sign-in and back to it, with the keyboard on
 
   await page.keyboard.type(session().email);
   await page.keyboard.press(tab);
+  await page.keyboard.press(tab);
+  await expect(
+    page.getByRole("button", { name: "Pakai kata sandi" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(passwordField(page)).toBeFocused();
+  await expect(emailField(page)).toHaveValue(session().email);
+  await checkPage();
   await page.keyboard.type(password);
   await page.keyboard.press(tab);
   await expect(
@@ -75,6 +84,7 @@ test("a reload starts the sign-in again, because nothing typed is kept", async (
   await page.reload();
 
   await expect(emailField(page)).toHaveValue("");
+  await openPasswordPage(page);
   await expect(passwordField(page)).toHaveValue("");
 });
 
@@ -96,7 +106,7 @@ test("a form that a script submits past the app sends nothing and stays", async 
       }
     });
 
-  await emailField(page).fill(session().email);
+  await openPasswordPage(page, session().email);
   await passwordField(page).fill(password);
   await submitPastApp();
   await page.getByRole("button", { name: "Lanjut" }).click();
@@ -123,11 +133,15 @@ test("shows every message of both pages on a small screen", async ({
   const alert = page.getByRole("alert");
   const submit = page.getByRole("button", { name: "Masuk" });
 
+  await openPasswordPage(page);
   await page.getByRole("button", { name: "Lanjut" }).click();
   await expect(page.getByText("Tulis email kamu.")).toBeInViewport();
   await checkPage();
 
-  await openCodePage(page);
+  await emailField(page).fill(session().email);
+  await passwordField(page).fill(password);
+  await page.keyboard.press("Enter");
+  await expect(appCodeField(page)).toBeFocused();
   await submit.click();
   await expect(
     page.getByText("Tulis 6 angka dari aplikasi autentikator."),

@@ -6,7 +6,7 @@ The contract is settled in LUM-357: `openapi.json`, "platform.md" and "billing.m
 
 ## Try the screens
 
-`bun run dev:draft`, then open `http://localhost:5174`. Any password and any code of 6 digits work.
+`bun run dev:draft`, then open `http://localhost:5174`. Choose "Pakai kata sandi": any password and any code of 6 digits work. [sign-in.md](sign-in.md) has the codes for the way without a password.
 
 - `bagas@example.com` has the role Keuangan, which may extend.
 - `maya@example.com` is an Owner.

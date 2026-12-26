@@ -14,6 +14,7 @@ import type {
   PlatformSessionBody,
   PlatformSetupBody,
   PlatformSetupResultBody,
+  PlatformSignInStepBody,
   PlatformStaffBody,
   PlatformStaffListBody,
   PlatformTenantDetailBody,
@@ -32,6 +33,7 @@ type SuccessBody =
   | PlatformSessionBody
   | PlatformSetupBody
   | PlatformSetupResultBody
+  | PlatformSignInStepBody
   | PlatformStaffBody
   | PlatformStaffListBody
   | PlatformTenantDetailBody

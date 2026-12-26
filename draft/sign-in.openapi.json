@@ -1,0 +1,684 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Lumio API, what LUM-361 adds to v0.3.0 for the console",
+    "version": "0.0.0"
+  },
+  "paths": {
+    "/platform/auth/sign-in/email/start": {
+      "post": {
+        "tags": ["platform"],
+        "summary": "Ask for a code by email to sign in to the console",
+        "description": "Emails a code to a staff member who has access. The code lives 10 minutes and works once, and `confirmPlatformEmailSignIn` takes it. The answer is the same 200 in every case, also for an address that nobody has or that is not valid, so it does not tell who works at Lumio. The email goes out after the answer. Nothing is sent while a code that still works is younger than 5 minutes: that code is in the mailbox and works for at least 5 minutes more. A newer code does not end an older one, and a code that is used ends every other code of the person. A person gets at most 30 of these emails in 24 hours. When the email provider refuses an email or cannot be reached, its code does not work and does not count, and the next email is possible after 1 minute. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.",
+        "operationId": "startPlatformEmailSignIn",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "description": "The address to send the code to.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformEmailSignInStart"
+              },
+              "example": {
+                "email": "rina@example.com"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The request is taken. It does not tell whether an email goes out.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmptySuccessBody"
+                },
+                "example": {
+                  "success": true,
+                  "message": "OK.",
+                  "meta": {},
+                  "errors": [],
+                  "result": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not valid JSON or does not match the schema (`E-100005`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The request body is not valid JSON or does not match the schema of this operation.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-100005",
+                      "field": "_root",
+                      "message": "The request body is not valid JSON or does not match the schema of this operation."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/CrossSiteRequest"
+          },
+          "404": {
+            "description": "The request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "No route matches this path.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-100002",
+                      "field": "_root",
+                      "message": "No route matches this path."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/platform/auth/sign-in/email": {
+      "post": {
+        "tags": ["platform"],
+        "summary": "Take the first step of a sign-in with the code of the email",
+        "description": "Checks the code of the email. It starts no session: it sets the cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn`, within 10 minutes. Every call that succeeds makes a new token and ends the sign-in of the cookie that the request carries. The code and every other email code of the person are used up. The code works in any browser. A wrong, used or expired code, an address that nobody has, a person without access and a value that cannot be an email or a code all answer the same `E-700001`. A wrong code counts nothing, ends nothing and is not recorded. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.",
+        "operationId": "confirmPlatformEmailSignIn",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "description": "The address and the code of the email.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformEmailSignInConfirm"
+              },
+              "example": {
+                "email": "rina@example.com",
+                "code": "7K2-M9QX-B4T"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The first step is done.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "set-cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The cookie of the sign-in: `__Host-lumio_console_sign_in=<token>; Path=/; Max-Age=600; Secure; HttpOnly; SameSite=Strict`. The token is 64 lowercase hex characters."
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSignInStepBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not valid JSON or does not match the schema (`E-100005`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The request body is not valid JSON or does not match the schema of this operation.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-100005",
+                      "field": "_root",
+                      "message": "The request body is not valid JSON or does not match the schema of this operation."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The code is wrong, used or expired, nobody with access has the address, or a value cannot be an email or a code. The causes are not told apart.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The email, the password or the code is wrong, or the account is locked.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-700001",
+                      "field": "_root",
+                      "message": "The email, the password or the code is wrong, or the account is locked."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/CrossSiteRequest"
+          },
+          "404": {
+            "description": "The request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "No route matches this path.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-100002",
+                      "field": "_root",
+                      "message": "No route matches this path."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/platform/auth/sign-in/second-step": {
+      "post": {
+        "tags": ["platform"],
+        "summary": "Finish a sign-in with a code of the authenticator app",
+        "description": "Checks the second step of the person whose first step the cookie `__Host-lumio_console_sign_in` stands for, and starts a session. The body names nobody. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, the cookie of the sign-in is cleared, and the `csrfToken` to send in `x-csrf-token` is in the result. The codes of the 30 seconds before and after the current ones pass too. A code signs in once, and a recovery code is then gone. Without a live sign-in it answers `E-700026`, and the person starts again. A wrong code answers `E-700001` and leaves the sign-in, so the person tries again. It counts as in `createPlatformSession`: five failures lock the account for 15 minutes. While the account is locked even a right code answers `E-700001`, the lock is not extended, and the first step still works. The sign-in is recorded as `staff.sign_in` and a failure as `staff.sign_in_failed`, except while the account is locked. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.",
+        "operationId": "completePlatformSignIn",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "description": "The code.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformSignInComplete"
+              },
+              "example": {
+                "code": "482913"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The session is started.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "set-cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Sent twice: the session cookie `__Host-lumio_console=<token>; Path=/; Max-Age=28800; Secure; HttpOnly; SameSite=Strict`, whose token is 64 lowercase hex characters, and the cookie of the sign-in, cleared: `__Host-lumio_console_sign_in=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict`."
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSessionBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not valid JSON or does not match the schema (`E-100005`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The request body is not valid JSON or does not match the schema of this operation.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-100005",
+                      "field": "_root",
+                      "message": "The request body is not valid JSON or does not match the schema of this operation."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No sign-in is under way in this browser: it was never started, was finished or replaced, or is past its 10 minutes (`E-700026`). Or the code is wrong, was used or cannot be a code, or the account is locked (`E-700001`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "notUnderWay": {
+                    "summary": "No sign-in is under way in this browser.",
+                    "value": {
+                      "success": false,
+                      "message": "No sign-in is under way in this browser, or its 10 minutes are over. Start again.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700026",
+                          "field": "_root",
+                          "message": "No sign-in is under way in this browser, or its 10 minutes are over. Start again."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "refused": {
+                    "summary": "The code is refused.",
+                    "value": {
+                      "success": false,
+                      "message": "The email, the password or the code is wrong, or the account is locked.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700001",
+                          "field": "_root",
+                          "message": "The email, the password or the code is wrong, or the account is locked."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/CrossSiteRequest"
+          },
+          "404": {
+            "description": "The request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "No route matches this path.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-100002",
+                      "field": "_root",
+                      "message": "No route matches this path."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "platformSignIn": []
+          }
+        ]
+      }
+    },
+    "/platform/auth/setup": {
+      "post": {
+        "responses": {
+          "200": {
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "set-cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Sent twice: the session cookie `__Host-lumio_console=<token>; Path=/; Max-Age=28800; Secure; HttpOnly; SameSite=Strict`, whose token is 64 lowercase hex characters, and the cookie of a sign-in under way, cleared: `__Host-lumio_console_sign_in=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict`."
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PlatformEmailSignInStart": {
+        "type": "object",
+        "description": "Request body of `startPlatformEmailSignIn`.",
+        "required": ["email"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The email of the staff member. The server trims it and makes it lowercase.",
+            "examples": ["rina@example.com"]
+          }
+        }
+      },
+      "PlatformEmailSignInConfirm": {
+        "type": "object",
+        "description": "Request body of `confirmPlatformEmailSignIn`.",
+        "required": ["email", "code"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code of the email. Letter case, spaces and hyphens do not matter, `I` and `L` are read as `1`, and `O` as `0`.",
+            "examples": ["7K2-M9QX-B4T"]
+          },
+          "email": {
+            "type": "string",
+            "description": "The email that the code was sent to. The server trims it and makes it lowercase.",
+            "examples": ["rina@example.com"]
+          }
+        }
+      },
+      "PlatformSignInComplete": {
+        "type": "object",
+        "description": "Request body of `completePlatformSignIn`.",
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The 6-digit code of the authenticator app, or a recovery code in its place. Spaces do not matter. In a recovery code neither do letter case and the hyphen, `I` and `L` are read as `1`, and `O` as `0`.",
+            "examples": ["482913"]
+          }
+        }
+      },
+      "PlatformSignInStep": {
+        "type": "object",
+        "description": "What the console needs to show the second step of a sign-in.",
+        "required": ["hasAuthenticator", "hasPasskey", "expiresAt"],
+        "properties": {
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the sign-in ends without its second step: 10 minutes after the first. Nothing extends it.",
+            "examples": ["2026-12-27T03:10:00.000Z"]
+          },
+          "hasAuthenticator": {
+            "type": "boolean",
+            "description": "True when the person has an authenticator app, so `completePlatformSignIn` can take its code or a recovery code.",
+            "examples": [true]
+          },
+          "hasPasskey": {
+            "type": "boolean",
+            "description": "True when the person has a passkey. It is always false until the console has passkeys.",
+            "examples": [false]
+          }
+        }
+      },
+      "PlatformSignInStepBody": {
+        "type": "object",
+        "description": "Body of a successful response that returns what the second step of a sign-in can be.",
+        "required": ["success", "message", "meta", "errors", "result"],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "description": "Always empty on a success response.",
+            "examples": [[]],
+            "maxItems": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "Explanation in English for developers. Not meant to be shown to end users.",
+            "examples": ["OK."],
+            "minLength": 1
+          },
+          "meta": {
+            "type": "object",
+            "description": "Metadata about the response. An empty object unless a field below says otherwise.",
+            "properties": {
+              "hasMore": {
+                "type": "boolean",
+                "description": "Only on a list that pages by cursor. True when rows follow the page.",
+                "examples": [true]
+              },
+              "nextCursor": {
+                "type": "string",
+                "description": "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+                "examples": [
+                  "1797674400000000~0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cb0"
+                ],
+                "minLength": 1
+              },
+              "page": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The page returned, counted from 1.",
+                "examples": [1],
+                "minimum": 1
+              },
+              "pageSize": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The most rows a page holds.",
+                "examples": [50],
+                "maximum": 200,
+                "minimum": 1
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "description": "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+                "examples": [30],
+                "minimum": 1
+              },
+              "total": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. How many rows match, over all pages.",
+                "examples": [3],
+                "minimum": 0
+              }
+            },
+            "examples": [{}]
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformSignInStep"
+              }
+            ],
+            "type": "object",
+            "description": "The second step that is missing.",
+            "examples": [
+              {
+                "hasAuthenticator": true,
+                "hasPasskey": false,
+                "expiresAt": "2026-12-27T03:10:00.000Z"
+              }
+            ]
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Always `true` on a success response.",
+            "enum": [true],
+            "examples": [true]
+          }
+        }
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "description": "- `E-700026`: status 401. No sign-in to the console is under way in this browser: it was never started, was finished or replaced, or is past its 10 minutes.",
+            "enum": ["E-700026"]
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "platformSignIn": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-lumio_console_sign_in",
+        "description": "The cookie of a sign-in to the console that waits for its second step, set by `confirmPlatformEmailSignIn`. It holds an opaque token of 64 lowercase hex characters and lives 10 minutes. It is no session: only the sign-in reads it."
+      }
+    }
+  }
+}

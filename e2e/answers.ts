@@ -7,6 +7,7 @@ import type {
   PlatformSession,
   PlatformSetup,
   PlatformSetupResult,
+  PlatformSignInStep,
   PlatformStaff,
   PlatformTenant,
   PlatformTenantDetail,
@@ -23,6 +24,7 @@ type Result =
   | PlatformSession
   | PlatformSetup
   | PlatformSetupResult
+  | PlatformSignInStep
   | PlatformStaff[]
   | PlatformStaff
   | PlatformRole[]

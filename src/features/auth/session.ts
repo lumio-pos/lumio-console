@@ -78,6 +78,27 @@ export function startSession(
   queryClient.setQueryData(sessionQuery.queryKey, session);
 }
 
+/**
+ * The session of this browser when it belongs to `email`. For a sign-in that is
+ * over: it can have gone through in another tab, or its answer was lost.
+ */
+export async function findSessionOf(
+  queryClient: QueryClient,
+  email: string,
+): Promise<PlatformSession | undefined> {
+  try {
+    const { result } = await getPlatformSession();
+    if (result.email === email.toLowerCase()) return result;
+  } catch {
+    // Without an answer the person starts again, as without a session.
+    return undefined;
+  }
+  // The read has taken the token of somebody else. A page that is open with
+  // that session by now still needs it.
+  if (!queryClient.getQueryData(sessionQuery.queryKey)) forgetCsrfToken();
+  return undefined;
+}
+
 // Not clear(): a page that already reads the session would stay with the
 // removed query and never hear of the next session.
 function removeOtherQueries(queryClient: QueryClient): void {
