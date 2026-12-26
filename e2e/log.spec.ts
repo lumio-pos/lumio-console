@@ -66,3 +66,55 @@ for (const width of [1280, 320]) {
     ).toBeVisible();
   });
 }
+
+for (const width of [1280, 320]) {
+  test(`picks two days with the keyboard alone, ${width} wide`, async ({
+    page,
+    api,
+    checkPage,
+    tab,
+  }) => {
+    await page.clock.setFixedTime("2026-12-24T07:15:00Z");
+    api.answer("getPlatformSession", ok(session()));
+    api.answer("listPlatformAuditActors", ok([]));
+    api.answer("listPlatformAuditEntries", ok([payment("INV-1", "TRF-1")]));
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/log");
+
+    const filter = page.getByRole("button", { name: /Tanggal$/ });
+    await filter.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("option", { name: "Semua tanggal" }),
+    ).toBeFocused();
+    await checkPage();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+
+    const first = page.getByRole("button", { name: /^Dari tanggal/ });
+    await expect(first).toBeFocused();
+    await checkPage();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: /^Hari ini/ })).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Enter");
+    await expect(first).toBeFocused();
+    await expect(first).toContainText("17 Des 2026");
+    await page.keyboard.press(tab);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: /^Hari ini/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press(tab);
+    await page.keyboard.press(tab);
+    const read = page.waitForRequest(/audit-entries/);
+    await page.keyboard.press("Enter");
+
+    const { searchParams } = new URL((await read).url());
+    expect(searchParams.get("from")).toBe("2026-12-16T17:00:00.000Z");
+    expect(searchParams.get("to")).toBe("2026-12-24T17:00:00.000Z");
+    await expect(page).toHaveURL("/log?date=2026-12-17..2026-12-24");
+    await expect(filter).toBeFocused();
+    await expect(filter).toContainText("17–24 Des 2026");
+    await checkPage();
+  });
+}

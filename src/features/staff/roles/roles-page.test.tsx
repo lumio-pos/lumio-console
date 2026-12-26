@@ -297,16 +297,7 @@ const save = () => dialog().getByRole("button", { name: "Simpan perubahan" });
 function refuseAfter(meanwhile: () => void) {
   answerChange(financeChange, () => {
     meanwhile();
-    // By hand, because the contract v0.2.0 does not have the code.
-    const error = {
-      code: "E-700018",
-      field: "shownPermissions",
-      message: "The request failed.",
-    };
-    return HttpResponse.json(
-      { success: false, message: "", meta: {}, errors: [error], result: null },
-      { status: 409 },
-    );
+    return fail(409, "E-700018", { field: "shownPermissions" });
   });
 }
 

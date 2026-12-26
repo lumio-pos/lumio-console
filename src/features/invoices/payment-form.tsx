@@ -11,6 +11,7 @@ import * as v from "valibot";
 import { FailureBanner } from "../../components/failure-banner.tsx";
 import { fieldProps } from "../../components/form/field-props.ts";
 import { focusFirstInvalidField } from "../../components/form/focus-field.ts";
+import { pickedDay } from "../../components/form/picked-day.ts";
 import { Button } from "../../components/ui/button/button.tsx";
 import {
   DateField,
@@ -23,6 +24,7 @@ import { TextField } from "../../components/ui/text-field/text-field.tsx";
 import type { PlatformInvoice } from "../../lib/api/generated/model/index.valibot.ts";
 import { ApiError, isUnclear } from "../../lib/api/request.ts";
 import { cleanText } from "../../lib/clean-text.ts";
+import { midnightInWib } from "../../lib/wib.ts";
 import { formatRupiah } from "../../lib/rupiah.ts";
 import { InvoicePeriod } from "./invoice-cells.tsx";
 import { InvoiceSummary } from "./invoice-summary.tsx";
@@ -124,10 +126,7 @@ const beforeIssueMessage = defineMessage<{ date: Date }>({
 function transferSchema(intl: IntlShape) {
   return v.object({
     paidOn: v.pipe(
-      v.custom<Day | null>(
-        (day) => day !== null,
-        intl.formatMessage(messages.paidOnEmpty),
-      ),
+      pickedDay(intl.formatMessage(messages.paidOnEmpty)),
       v.transform(String),
     ),
     reference: v.pipe(
@@ -161,8 +160,7 @@ function refusedDate(
 /** Midnight in WIB, as the API takes the date of a transfer. */
 function isBefore(paidOn: Day | null, instant: string): boolean {
   return (
-    paidOn !== null &&
-    Date.parse(`${paidOn.toString()}T00:00:00+07:00`) < Date.parse(instant)
+    paidOn !== null && midnightInWib(paidOn.toString()) < new Date(instant)
   );
 }
 

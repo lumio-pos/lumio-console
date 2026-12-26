@@ -14,6 +14,7 @@ import { DaysLeft } from "../../components/days-left.tsx";
 import { FailureBanner } from "../../components/failure-banner.tsx";
 import { fieldProps } from "../../components/form/field-props.ts";
 import { focusFirstInvalidField } from "../../components/form/focus-field.ts";
+import { pickedDay } from "../../components/form/picked-day.ts";
 import { Button } from "../../components/ui/button/button.tsx";
 import {
   DateField,
@@ -129,10 +130,7 @@ function extensionSchema(
   const lastDay = lastMoment(endsAt);
   return v.object({
     endsOn: v.pipe(
-      v.custom<Day | null>(
-        (day) => day !== null,
-        intl.formatMessage(messages.endsOnEmpty),
-      ),
+      pickedDay(intl.formatMessage(messages.endsOnEmpty)),
       v.transform((day) => daysAdded(endsAt, day)),
       v.minValue(
         1,

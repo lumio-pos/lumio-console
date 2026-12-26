@@ -8,17 +8,19 @@ import {
 import { Dialog } from "../../../components/ui/dialog/dialog.tsx";
 import { StatusBanner } from "../../../components/ui/status-banner/status-banner.tsx";
 import { useToast } from "../../../components/ui/toast/use-toast.ts";
-import { listPlatformRoles } from "../../../lib/api/generated/endpoints.ts";
+import {
+  listPlatformRoles,
+  updatePlatformRole,
+} from "../../../lib/api/generated/endpoints.ts";
 import type {
   PlatformRole,
   PlatformRoleUpdate,
   PlatformStaff,
 } from "../../../lib/api/generated/model/index.valibot.ts";
-import { ApiError } from "../../../lib/api/request.ts";
+import { ApiError, isError } from "../../../lib/api/request.ts";
 import { useTeamChange } from "../use-team-change.ts";
 import { WHOLE_LIST } from "../whole-list.ts";
 import { RoleForm, type RoleValues } from "./role-form.tsx";
-import { isRoleOutdated, saveRole } from "./save-role.ts";
 
 const messages = defineMessages({
   title: { id: "staff.role.edit.title", defaultMessage: "Ubah peran" },
@@ -85,7 +87,7 @@ export function EditRoleDialog({
       return isExpected ? undefined : { role: now, isSaved: false };
     },
     send: async (data) => {
-      const { result } = await saveRole(
+      const { result } = await updatePlatformRole(
         role.id,
         data.permissions
           ? { ...data, shownPermissions: shownPermissions.current }
@@ -95,7 +97,7 @@ export function EditRoleDialog({
     },
     // Another Owner was faster, between the check and the save.
     onFailure: async (failure) => {
-      if (!isRoleOutdated(failure)) return undefined;
+      if (!isError(failure, "E-700018")) return undefined;
       const now = await readRole(role.id);
       if (now) return { role: now, isSaved: false };
       throw new ApiError(404, [

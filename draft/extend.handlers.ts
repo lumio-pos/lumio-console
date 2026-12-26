@@ -611,11 +611,16 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
 
     http.get("*/api/platform/audit-entries", ({ request }) => {
       const { searchParams } = new URL(request.url);
+      const from = searchParams.get("from") ?? "";
+      const to = searchParams.get("to");
       return ok(
-        log.filter((entry) =>
-          (["actorStaffId", "tenantId", "action"] as const).every((key) =>
-            [null, entry[key]].includes(searchParams.get(key)),
-          ),
+        log.filter(
+          (entry) =>
+            entry.at >= from &&
+            (to === null || entry.at < to) &&
+            (["actorStaffId", "tenantId", "action"] as const).every((key) =>
+              [null, entry[key]].includes(searchParams.get(key)),
+            ),
         ),
       );
     }),

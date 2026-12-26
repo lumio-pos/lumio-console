@@ -29,9 +29,11 @@ import {
 import type { PlatformAuditEntryListBody } from "../../lib/api/generated/model/index.valibot.ts";
 import type { ApiError } from "../../lib/api/request.ts";
 import { PAGE_SIZE } from "../../lib/paged-list.ts";
+import { todayInWib } from "../../lib/wib.ts";
 import { actionNames } from "./action-names.ts";
+import { formatDays, spanOf } from "./log-dates.ts";
 import { LogFilters } from "./log-filters.tsx";
-import { LogAction, type LogSearch } from "./log-search.ts";
+import { isLogPeriod, LogAction, type LogSearch } from "./log-search.ts";
 import styles from "./log-page.module.css";
 import { LogTable } from "./log-table.tsx";
 
@@ -80,10 +82,12 @@ const notFoundMessage = defineMessage<{
   shop: string;
   hasAction: string;
   action: string;
+  date: string;
+  days: string;
 }>({
   id: "log.notFound",
   defaultMessage:
-    "Tidak ada kegiatan{hasActor, select, yes { {actor}} other {}}{hasShop, select, yes { untuk {shop}} other {}}{hasAction, select, yes { dengan jenis “{action}”} other {}}.",
+    "Tidak ada kegiatan{hasActor, select, yes { {actor}} other {}}{hasShop, select, yes { untuk {shop}} other {}}{hasAction, select, yes { dengan jenis “{action}”} other {}}{date, select, none {} today { hari ini} week { dalam 7 hari terakhir} month { dalam 30 hari terakhir} other { pada {days}}}.",
 });
 
 const route = getRouteApi("/_signed-in/log");
@@ -92,13 +96,18 @@ export function LogPage({ isOwner }: { isOwner: boolean }) {
   const intl = useIntl();
   const search = route.useSearch();
   const navigate = route.useNavigate();
-  const { actorStaffId, tenantId } = search;
+  const { actorStaffId, tenantId, date } = search;
+  // Moves only with a choice of a filter. After midnight the rows after a
+  // cursor would otherwise belong to other days than the rows before it.
+  const [today, setToday] = useState(todayInWib);
   // An address can ask for what this role cannot choose.
   const actions = LogAction.options.filter(
     (value) => isOwner || value !== "staff.sign_in_failed",
   );
   const action = actions.find((value) => value === search.action);
-  const filters = { actorStaffId, tenantId, action };
+  const exact = { actorStaffId, tenantId, action };
+  const filters = { ...exact, date };
+  const asked = { ...exact, ...(date && spanOf(date, today)) };
   const isFiltered = Object.values(filters).some(Boolean);
 
   const entries = useInfiniteQuery<
@@ -108,10 +117,10 @@ export function LogPage({ isOwner }: { isOwner: boolean }) {
     QueryKey,
     string
   >({
-    queryKey: [...getListPlatformAuditEntriesQueryKey(filters), "rows"],
+    queryKey: [...getListPlatformAuditEntriesQueryKey(asked), "rows"],
     queryFn: ({ pageParam, signal }) =>
       listPlatformAuditEntries(
-        { ...filters, cursor: pageParam || undefined, limit: PAGE_SIZE },
+        { ...asked, cursor: pageParam || undefined, limit: PAGE_SIZE },
         { signal },
       ),
     // A cursor marks the last row that is shown, so an entry that arrives in
@@ -158,6 +167,7 @@ export function LogPage({ isOwner }: { isOwner: boolean }) {
       intl.formatMessage(messages.otherShop));
 
   function changeFilters(change: LogSearch) {
+    setToday(todayInWib());
     void navigate({
       search: (last) => ({ ...last, ...change }),
       replace: true,
@@ -172,6 +182,7 @@ export function LogPage({ isOwner }: { isOwner: boolean }) {
       actorStaffId: undefined,
       tenantId: undefined,
       action: undefined,
+      date: undefined,
     });
   }
 
@@ -206,6 +217,8 @@ export function LogPage({ isOwner }: { isOwner: boolean }) {
             shop: shopName ?? "",
             hasAction: action ? "yes" : "no",
             action: action ? intl.formatMessage(actionNames[action]) : "",
+            date: date ?? "none",
+            days: date && !isLogPeriod(date) ? formatDays(intl, date) : "",
           }}
         />
       </NothingFound>

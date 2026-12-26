@@ -375,7 +375,7 @@ export const getListPlatformAuditEntriesUrl = (
 };
 
 /**
- * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. `from` is included and `to` is not. Every other filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the log of Lumio staff
  */
 export const listPlatformAuditEntries = async (
@@ -446,7 +446,7 @@ export type ListPlatformAuditEntriesQueryError = ErrorType<
 >;
 
 /**
- * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. `from` is included and `to` is not. Every other filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the log of Lumio staff
  */
 export function useListPlatformAuditEntries<
@@ -482,7 +482,7 @@ export function useListPlatformAuditEntries<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. `from` is included and `to` is not. Every other filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the log of Lumio staff
  */
 export function useListPlatformAuditEntries<
@@ -518,7 +518,7 @@ export function useListPlatformAuditEntries<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. `from` is included and `to` is not. Every other filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the log of Lumio staff
  */
 export function useListPlatformAuditEntries<
@@ -546,7 +546,7 @@ export function useListPlatformAuditEntries<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. Each filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
+ * Returns one page of what Lumio staff did, newest first, by `at` and then `id`, so entries with the same time never skip or repeat across pages. It needs `audit.view` and `invoices.view` together, because the entry of a payment shows its total. There is no `sort`. `from` is included and `to` is not. Every other filter is an exact match, and the filters combine with and. A failed sign-in, `staff.sign_in_failed`, is listed only for the Owner role: for any other role the page leaves it out, and is empty when `action` asks for it. A malformed `cursor` answers 400 `E-100011`. The page holds no total: `meta.hasMore` says whether entries follow, and `meta.nextCursor` is the `cursor` of the next page.
  * @summary List the log of Lumio staff
  */
 export function useListPlatformAuditEntries<
@@ -2286,7 +2286,7 @@ export const getUpdatePlatformRoleUrl = (roleId: string) => {
 };
 
 /**
- * Changes the fields that the body names and leaves the others. It needs the Owner role. Everyone with the role gets the change at their next request. The Owner role answers 403 `E-700010`. A permission that `PlatformPermission` does not list and one given twice are refused as in `createPlatformRole`. A `name` that another role has, ignoring letter case, answers 409 `E-700008`. A body that changes nothing, a list with the same permissions in another order included, writes nothing and records nothing. The write is recorded in the log as `role.update`, with the changed fields only.
+ * Changes the fields that the body names and leaves the others. It needs the Owner role. Everyone with the role gets the change at their next request. The Owner role answers 403 `E-700010`. A name in `permissions` that `PlatformPermission` does not list, and one given twice there, are refused as in `createPlatformRole`. A `name` that another role has, ignoring letter case, answers 409 `E-700008`. When `permissions` would change the role and `shownPermissions` is not the list that it has now, somebody else changed the role in between: the answer is 409 `E-700018` and nothing is written, so the console reads the role again and asks the person. A body that changes nothing, a list with the same permissions in another order included, writes nothing and records nothing. The write is recorded in the log as `role.update`, with the changed fields only.
  * @summary Change a role of the Lumio staff
  */
 export const updatePlatformRole = async (
@@ -2369,7 +2369,7 @@ export type UpdatePlatformRoleMutationVariables = {
 };
 
 /**
- * Changes the fields that the body names and leaves the others. It needs the Owner role. Everyone with the role gets the change at their next request. The Owner role answers 403 `E-700010`. A permission that `PlatformPermission` does not list and one given twice are refused as in `createPlatformRole`. A `name` that another role has, ignoring letter case, answers 409 `E-700008`. A body that changes nothing, a list with the same permissions in another order included, writes nothing and records nothing. The write is recorded in the log as `role.update`, with the changed fields only.
+ * Changes the fields that the body names and leaves the others. It needs the Owner role. Everyone with the role gets the change at their next request. The Owner role answers 403 `E-700010`. A name in `permissions` that `PlatformPermission` does not list, and one given twice there, are refused as in `createPlatformRole`. A `name` that another role has, ignoring letter case, answers 409 `E-700008`. When `permissions` would change the role and `shownPermissions` is not the list that it has now, somebody else changed the role in between: the answer is 409 `E-700018` and nothing is written, so the console reads the role again and asks the person. A body that changes nothing, a list with the same permissions in another order included, writes nothing and records nothing. The write is recorded in the log as `role.update`, with the changed fields only.
  * @summary Change a role of the Lumio staff
  */
 export const useUpdatePlatformRole = <

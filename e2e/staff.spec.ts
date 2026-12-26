@@ -6,7 +6,7 @@ import {
   staffMember,
   supportRole,
 } from "../src/testing/staff.ts";
-import { ok } from "./answers.ts";
+import { fail, held, ok } from "./answers.ts";
 import { expect, test } from "./test.ts";
 
 const invited = staffMember({
@@ -96,27 +96,14 @@ test("a role that another Owner changed during the save is asked again", async (
   await log.press("Space");
   await expect(log).not.toBeChecked();
 
-  // Not with `api.answer`, because the contract v0.2.0 does not have the code.
-  await page.route(`**/api/platform/roles/${role().id}`, (route) => {
-    const now = role({ permissions: ["invoices.view", "audit.view"] });
-    api.answer("listPlatformRoles", ok([supportRole, now, ownerRole]));
-    const error = {
-      code: "E-700018",
-      field: "shownPermissions",
-      message: "The request failed.",
-    };
-    return route.fulfill({
-      status: 409,
-      json: {
-        success: false,
-        message: "The request failed.",
-        meta: {},
-        errors: [error],
-        result: null,
-      },
-    });
-  });
+  const refusal = held(fail(409, "E-700018"));
+  api.answer("updatePlatformRole", refusal);
+  const save = page.waitForRequest((request) => request.method() === "PATCH");
   await dialog.getByRole("button", { name: "Simpan perubahan" }).click();
+  await save;
+  const now = role({ permissions: ["invoices.view", "audit.view"] });
+  api.answer("listPlatformRoles", ok([supportRole, now, ownerRole]));
+  refusal.release();
 
   await expect(dialog.getByRole("alert")).toContainText(
     "Izin peran ini baru saja diubah Owner lain",
