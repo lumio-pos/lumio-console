@@ -6,7 +6,7 @@ The contract is settled in LUM-357: `openapi.json`, "platform.md" and "billing.m
 
 ## Try the screens
 
-`bun run dev:draft`, then open `http://localhost:5174`. Any password and any code of 6 digits work.
+`bun run dev:draft`, then open `http://localhost:5174`. [sign-in.md](sign-in.md) has the codes to sign in.
 
 - `bagas@example.com` has the role Keuangan, which may extend.
 - `maya@example.com` is an Owner.

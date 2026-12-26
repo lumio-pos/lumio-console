@@ -36,6 +36,8 @@ import type {
   PayloadTooLargeResponse,
   PlatformAuditActorListBody,
   PlatformAuditEntryListBody,
+  PlatformEmailSignInConfirm,
+  PlatformEmailSignInStart,
   PlatformFailedOperationBody,
   PlatformFailedOperationListBody,
   PlatformInvoiceBody,
@@ -51,6 +53,8 @@ import type {
   PlatformSetupComplete,
   PlatformSetupResultBody,
   PlatformSetupStart,
+  PlatformSignInComplete,
+  PlatformSignInStepBody,
   PlatformStaffBody,
   PlatformStaffCreate,
   PlatformStaffListBody,
@@ -3920,6 +3924,378 @@ export const useUnsuspendPlatformTenant = <
 > => {
   return useMutation(
     getUnsuspendPlatformTenantMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getStartPlatformEmailSignInUrl = () => {
+  return `/api/platform/auth/sign-in/email/start`;
+};
+
+/**
+ * Emails a code to a staff member who has access. The code lives 10 minutes and works once, and `confirmPlatformEmailSignIn` takes it. The answer is the same 200 in every case, also for an address that nobody has or that is not valid, so it does not tell who works at Lumio. The email goes out after the answer. Nothing is sent while a code that still works is younger than 5 minutes: that code is in the mailbox and works for at least 5 minutes more. A newer code does not end an older one, and a code that is used ends every other code of the person. A person gets at most 30 of these emails in 24 hours. When the email provider refuses an email or cannot be reached, its code does not work and does not count, and the next email is possible after 1 minute. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Ask for a code by email to sign in to the console
+ */
+export const startPlatformEmailSignIn = async (
+  platformEmailSignInStart: PlatformEmailSignInStart,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getStartPlatformEmailSignInUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(platformEmailSignInStart),
+  });
+};
+
+export const getStartPlatformEmailSignInMutationKey = () =>
+  ["startPlatformEmailSignIn"] as const;
+
+export const getStartPlatformEmailSignInMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startPlatformEmailSignIn>>,
+    TError,
+    StartPlatformEmailSignInMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startPlatformEmailSignIn>>,
+  TError,
+  StartPlatformEmailSignInMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStartPlatformEmailSignInMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startPlatformEmailSignIn>>,
+    StartPlatformEmailSignInMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return startPlatformEmailSignIn(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartPlatformEmailSignInMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startPlatformEmailSignIn>>
+>;
+export type StartPlatformEmailSignInMutationBody = PlatformEmailSignInStart;
+export type StartPlatformEmailSignInMutationError = ErrorType<
+  | ErrorBody
+  | CrossSiteRequestResponse
+  | PayloadTooLargeResponse
+  | RateLimitedResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type StartPlatformEmailSignInMutationVariables = {
+  data: PlatformEmailSignInStart;
+};
+
+/**
+ * Emails a code to a staff member who has access. The code lives 10 minutes and works once, and `confirmPlatformEmailSignIn` takes it. The answer is the same 200 in every case, also for an address that nobody has or that is not valid, so it does not tell who works at Lumio. The email goes out after the answer. Nothing is sent while a code that still works is younger than 5 minutes: that code is in the mailbox and works for at least 5 minutes more. A newer code does not end an older one, and a code that is used ends every other code of the person. A person gets at most 30 of these emails in 24 hours. When the email provider refuses an email or cannot be reached, its code does not work and does not count, and the next email is possible after 1 minute. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Ask for a code by email to sign in to the console
+ */
+export const useStartPlatformEmailSignIn = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startPlatformEmailSignIn>>,
+      TError,
+      StartPlatformEmailSignInMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startPlatformEmailSignIn>>,
+  TError,
+  StartPlatformEmailSignInMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getStartPlatformEmailSignInMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getConfirmPlatformEmailSignInUrl = () => {
+  return `/api/platform/auth/sign-in/email`;
+};
+
+/**
+ * Checks the code of the email. It starts no session: it sets the cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn`, within 10 minutes. Every call that succeeds makes a new token and ends the sign-in of the cookie that the request carries. The code and every other email code of the person are used up. The code works in any browser. A wrong, used or expired code, an address that nobody has, a person without access and a value that cannot be an email or a code all answer the same `E-700001`. A wrong code counts nothing, ends nothing and is not recorded. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Take the first step of a sign-in with the code of the email
+ */
+export const confirmPlatformEmailSignIn = async (
+  platformEmailSignInConfirm: PlatformEmailSignInConfirm,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformSignInStepBody> => {
+  return request<PlatformSignInStepBody>(getConfirmPlatformEmailSignInUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(platformEmailSignInConfirm),
+  });
+};
+
+export const getConfirmPlatformEmailSignInMutationKey = () =>
+  ["confirmPlatformEmailSignIn"] as const;
+
+export const getConfirmPlatformEmailSignInMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof confirmPlatformEmailSignIn>>,
+    TError,
+    ConfirmPlatformEmailSignInMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof confirmPlatformEmailSignIn>>,
+  TError,
+  ConfirmPlatformEmailSignInMutationVariables,
+  TContext
+> => {
+  const mutationKey = getConfirmPlatformEmailSignInMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof confirmPlatformEmailSignIn>>,
+    ConfirmPlatformEmailSignInMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return confirmPlatformEmailSignIn(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConfirmPlatformEmailSignInMutationResult = NonNullable<
+  Awaited<ReturnType<typeof confirmPlatformEmailSignIn>>
+>;
+export type ConfirmPlatformEmailSignInMutationBody = PlatformEmailSignInConfirm;
+export type ConfirmPlatformEmailSignInMutationError = ErrorType<
+  | ErrorBody
+  | CrossSiteRequestResponse
+  | PayloadTooLargeResponse
+  | RateLimitedResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type ConfirmPlatformEmailSignInMutationVariables = {
+  data: PlatformEmailSignInConfirm;
+};
+
+/**
+ * Checks the code of the email. It starts no session: it sets the cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn`, within 10 minutes. Every call that succeeds makes a new token and ends the sign-in of the cookie that the request carries. The code and every other email code of the person are used up. The code works in any browser. A wrong, used or expired code, an address that nobody has, a person without access and a value that cannot be an email or a code all answer the same `E-700001`. A wrong code counts nothing, ends nothing and is not recorded. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Take the first step of a sign-in with the code of the email
+ */
+export const useConfirmPlatformEmailSignIn = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof confirmPlatformEmailSignIn>>,
+      TError,
+      ConfirmPlatformEmailSignInMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof confirmPlatformEmailSignIn>>,
+  TError,
+  ConfirmPlatformEmailSignInMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getConfirmPlatformEmailSignInMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getCompletePlatformSignInUrl = () => {
+  return `/api/platform/auth/sign-in/second-step`;
+};
+
+/**
+ * Checks the second step of the person whose first step the cookie `__Host-lumio_console_sign_in` stands for, and starts a session. The body names nobody. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, the cookie of the sign-in is cleared, and the `csrfToken` to send in `x-csrf-token` is in the result. The codes of the 30 seconds before and after the current ones pass too. A code signs in once, and a recovery code is then gone. Without a live sign-in it answers `E-700026`, and the person starts again. A wrong code answers `E-700001` and leaves the sign-in, so the person tries again. It counts as in `createPlatformSession`: five failures lock the account for 15 minutes. While the account is locked even a right code answers `E-700001`, the lock is not extended, and the first step still works. The sign-in is recorded as `staff.sign_in` and a failure as `staff.sign_in_failed`, except while the account is locked. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Finish a sign-in with a code of the authenticator app
+ */
+export const completePlatformSignIn = async (
+  platformSignInComplete: PlatformSignInComplete,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformSessionBody> => {
+  return request<PlatformSessionBody>(getCompletePlatformSignInUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(platformSignInComplete),
+  });
+};
+
+export const getCompletePlatformSignInMutationKey = () =>
+  ["completePlatformSignIn"] as const;
+
+export const getCompletePlatformSignInMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof completePlatformSignIn>>,
+    TError,
+    CompletePlatformSignInMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof completePlatformSignIn>>,
+  TError,
+  CompletePlatformSignInMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCompletePlatformSignInMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof completePlatformSignIn>>,
+    CompletePlatformSignInMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return completePlatformSignIn(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CompletePlatformSignInMutationResult = NonNullable<
+  Awaited<ReturnType<typeof completePlatformSignIn>>
+>;
+export type CompletePlatformSignInMutationBody = PlatformSignInComplete;
+export type CompletePlatformSignInMutationError = ErrorType<
+  | ErrorBody
+  | CrossSiteRequestResponse
+  | PayloadTooLargeResponse
+  | RateLimitedResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CompletePlatformSignInMutationVariables = {
+  data: PlatformSignInComplete;
+};
+
+/**
+ * Checks the second step of the person whose first step the cookie `__Host-lumio_console_sign_in` stands for, and starts a session. The body names nobody. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, the cookie of the sign-in is cleared, and the `csrfToken` to send in `x-csrf-token` is in the result. The codes of the 30 seconds before and after the current ones pass too. A code signs in once, and a recovery code is then gone. Without a live sign-in it answers `E-700026`, and the person starts again. A wrong code answers `E-700001` and leaves the sign-in, so the person tries again. It counts as in `createPlatformSession`: five failures lock the account for 15 minutes. While the account is locked even a right code answers `E-700001`, the lock is not extended, and the first step still works. The sign-in is recorded as `staff.sign_in` and a failure as `staff.sign_in_failed`, except while the account is locked. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Finish a sign-in with a code of the authenticator app
+ */
+export const useCompletePlatformSignIn = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof completePlatformSignIn>>,
+      TError,
+      CompletePlatformSignInMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof completePlatformSignIn>>,
+  TError,
+  CompletePlatformSignInMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCompletePlatformSignInMutationOptions(options),
     queryClient,
   );
 };

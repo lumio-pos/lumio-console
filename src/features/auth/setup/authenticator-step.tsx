@@ -16,6 +16,7 @@ import type {
 import { isError } from "../../../lib/api/request.ts";
 import { useWaitMinutes } from "../../../lib/use-wait-minutes.ts";
 import formStyles from "../components/auth-form.module.css";
+import { AuthCard } from "../components/auth-card.tsx";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
 import { fieldProps } from "../../../components/form/field-props.ts";
@@ -148,82 +149,84 @@ export function AuthenticatorStep({
       <AuthHeading title={intl.formatMessage(messages.title)} introId={introId}>
         <FormattedMessage {...messages.intro} />
       </AuthHeading>
-      <AuthenticatorKey
-        titleId={keyTitleId}
-        email={account.email}
-        secret={account.secret}
-      />
-      <form
-        ref={formRef}
-        // A script, for example of a password manager, can submit past onSubmit.
-        // Outside a <dialog> this method sends what was typed nowhere.
-        method="dialog"
-        className={formStyles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (form.state.isSubmitting) return;
-          onFailure(null);
-          void form.handleSubmit();
-        }}
-      >
-        <div className={styles.section}>
-          <h2 className={styles.title}>
-            <FormattedMessage {...messages.code} />
-          </h2>
-          {isRefused ? (
-            <StatusBanner id={refusalId} tone="error">
-              <FormattedMessage {...messages.refused} />
-            </StatusBanner>
-          ) : (
-            <FailureBanner error={failure} />
-          )}
-          <form.Field name="code">
-            {(field) => {
-              const { onChange, ...props } = fieldProps(field);
-              return (
-                <CodeField
-                  ref={codeRef}
-                  label={intl.formatMessage(messages.code)}
-                  aria-describedby={
-                    isRefused ? refusalId : `${introId} ${keyTitleId}`
-                  }
-                  isInvalid={isRefused}
-                  isReadOnly={isSending}
-                  onChange={(code) => {
-                    onChange(code);
-                    if (isRefused) onFailure(null);
-                  }}
-                  {...props}
-                />
-              );
-            }}
-          </form.Field>
-        </div>
-        <Button
-          type="submit"
-          isFullWidth
-          isPending={isSending}
-          isDisabled={isWaiting}
-        >
-          <FormattedMessage {...messages.submit} />
-        </Button>
-      </form>
-      <div className={formStyles.row}>
-        <Button
-          variant="ghost"
-          size="small"
-          icon={<ArrowLeftIcon />}
-          isDisabled={isSending}
-          onPress={() => {
-            // Not a wait, which goes on whatever the person changes.
-            if (!isWaiting) onFailure(null);
-            onBack();
+      <AuthCard>
+        <AuthenticatorKey
+          titleId={keyTitleId}
+          email={account.email}
+          secret={account.secret}
+        />
+        <form
+          ref={formRef}
+          // A script, for example of a password manager, can submit past onSubmit.
+          // Outside a <dialog> this method sends what was typed nowhere.
+          method="dialog"
+          className={formStyles.form}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (form.state.isSubmitting) return;
+            onFailure(null);
+            void form.handleSubmit();
           }}
         >
-          <FormattedMessage {...messages.back} />
-        </Button>
-      </div>
+          <div className={styles.section}>
+            <h2 className={styles.title}>
+              <FormattedMessage {...messages.code} />
+            </h2>
+            {isRefused ? (
+              <StatusBanner id={refusalId} tone="error">
+                <FormattedMessage {...messages.refused} />
+              </StatusBanner>
+            ) : (
+              <FailureBanner error={failure} />
+            )}
+            <form.Field name="code">
+              {(field) => {
+                const { onChange, ...props } = fieldProps(field);
+                return (
+                  <CodeField
+                    ref={codeRef}
+                    label={intl.formatMessage(messages.code)}
+                    aria-describedby={
+                      isRefused ? refusalId : `${introId} ${keyTitleId}`
+                    }
+                    isInvalid={isRefused}
+                    isReadOnly={isSending}
+                    onChange={(code) => {
+                      onChange(code);
+                      if (isRefused) onFailure(null);
+                    }}
+                    {...props}
+                  />
+                );
+              }}
+            </form.Field>
+          </div>
+          <Button
+            type="submit"
+            isFullWidth
+            isPending={isSending}
+            isDisabled={isWaiting}
+          >
+            <FormattedMessage {...messages.submit} />
+          </Button>
+        </form>
+        <div className={formStyles.row}>
+          <Button
+            variant="ghost"
+            size="small"
+            icon={<ArrowLeftIcon />}
+            isDisabled={isSending}
+            onPress={() => {
+              // Not a wait, which goes on whatever the person changes.
+              if (!isWaiting) onFailure(null);
+              onBack();
+            }}
+          >
+            <FormattedMessage {...messages.back} />
+          </Button>
+        </div>
+      </AuthCard>
     </AuthLayout>
   );
 }

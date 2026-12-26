@@ -36,13 +36,15 @@ The code was copied from that commit too, except for the parts that come from [b
 |---|---|
 | `orval.config.ts` takes every operation with the tag `platform`, not a list of operations | The console is the only client of that tag, so a page finds its operations without a change to the file. |
 | The sign-in leads back to the page that the person wanted | A link to a shop or an invoice still opens it when the person has to sign in first. The address waits in the state of the history entry and not in the URL, where a link from outside could choose it. |
-| The sign-in has two pages, and the first one calls nothing | The API checks the password only together with the code. Until then the email and the password are in the state of the page and nowhere else, so a reload starts again. |
-| A page that Back brings out of the memory of the browser always loads again | In `lumio-web` a page without a session stays as it was. Here that page can hold the password for the second page of the sign-in. |
+| The sign-in starts with a code by email and has no way with a password | Decided on 26 December 2026 (LUM-363). The API checks the code of the email and the code of the authenticator app one after the other. The set-up of an account still asks for a password, until the API drops it (LUM-361, part 4). |
+| The email and every code are in the state of the page and nowhere else | A reload starts the sign-in again. |
+| A page that Back brings out of the memory of the browser always loads again | In `lumio-web` a page without a session stays as it was. Here that page can hold what was typed for the sign-in. |
 | The sign-in takes the place of the page 30 minutes after the last request of any tab | Decided on 26 December 2026 (LUM-381). The API ends the session by then, but the page would show the data of shops until its next request. The tabs share the time of the last request in `localStorage`, and nothing else is there. |
 | A refused read reads the session again too, not only a refused write | A page asks only for what the session allows, so a refusal means that the role has changed, and the page has to close. |
 | The router sets no `defaultPreloadStaleTime` | No page is loaded before somebody opens it, so the setting would do nothing. |
 | `qrcode.react` draws the QR code for the authenticator app | `lumio-web` has no QR code. This one holds a secret, so no outside service may draw it. |
 | The token of the set-up link leaves the address bar | In `lumio-web` the token of a link stays there. Here the link leads on to a page with an address of its own, and the token is only in memory, so after a reload the person opens the link again. |
+| The set-up opens the console, and the guard checks whose session it is | The API starts a session with the set-up since LUM-361. An older one does not, and then somebody else can still be signed in in this browser. |
 | `FailureBanner` is in `src/components`, not in the feature `auth` | The frame and the pages of every feature show it, and one feature cannot import another. |
 | Every date is in WIB, whatever the time zone of the computer | The API counts the days of a subscription and of a transfer in WIB. The unit tests run in the time zone of New York, so a date of the computer fails them. |
 | The date field has no date package | Its calendar takes only the objects of `@internationalized/date`, which React Aria Components brings along. So the form keeps the picked object, and turns it into the text for the API, such as `2026-12-24`, when it sends. |

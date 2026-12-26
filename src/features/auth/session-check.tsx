@@ -3,6 +3,7 @@ import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import { FailureBanner } from "../../components/failure-banner.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import { ApiError } from "../../lib/api/request.ts";
+import { AuthCard } from "./components/auth-card.tsx";
 import { AuthHeading } from "./components/auth-heading.tsx";
 import { AuthLayout } from "./components/auth-layout.tsx";
 
@@ -26,15 +27,14 @@ export function SessionCheckFailed({ error }: ErrorComponentProps) {
 
   return (
     <AuthLayout>
-      <AuthHeading
-        title={intl.formatMessage(messages.failedTitle)}
-        banner={<FailureBanner error={error} />}
-      >
+      <AuthHeading title={intl.formatMessage(messages.failedTitle)}>
         <FormattedMessage {...messages.failedIntro} />
       </AuthHeading>
-      <Button isFullWidth onPress={() => void router.invalidate()}>
-        <FormattedMessage {...messages.retry} />
-      </Button>
+      <AuthCard banner={<FailureBanner error={error} />}>
+        <Button isFullWidth onPress={() => void router.invalidate()}>
+          <FormattedMessage {...messages.retry} />
+        </Button>
+      </AuthCard>
     </AuthLayout>
   );
 }

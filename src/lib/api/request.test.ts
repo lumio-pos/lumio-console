@@ -4,7 +4,7 @@ import { apiServer, fail, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { session } from "../../testing/session.ts";
 import {
-  createPlatformSession,
+  completePlatformSignIn,
   deletePlatformSession,
   getPlatformSession,
   listPlatformTenants,
@@ -15,7 +15,7 @@ import {
   setSessionEndedHandler,
 } from "./request.ts";
 
-const SIGN_IN = "/api/platform/auth/sign-in";
+const SIGN_IN = "/api/platform/auth/sign-in/second-step";
 const SESSION = "/api/platform/auth/get-session";
 const SIGN_OUT = "/api/platform/auth/sign-out";
 
@@ -38,11 +38,7 @@ async function signIn(csrfToken: string) {
   apiServer.use(
     http.post(SIGN_IN, () => ok(session({ csrfToken })), { once: true }),
   );
-  await createPlatformSession({
-    email: "rina@example.com",
-    password: "teh-manis-sore",
-    code: "482913",
-  });
+  await completePlatformSignIn({ code: "482913" });
 }
 
 /** Answers the next read of the session only when the test calls the result. */

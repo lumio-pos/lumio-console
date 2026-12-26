@@ -7,7 +7,6 @@ import type {
   PlatformRoleCreate,
   PlatformRoleUpdate,
   PlatformSession,
-  PlatformSessionCreate,
   PlatformStaff,
   PlatformTenant,
   PlatformTenantDetail,
@@ -24,7 +23,7 @@ type Shop = Omit<PlatformTenantDetail, "id" | "graceEndsBefore"> & {
   id: string;
 };
 
-const COOKIE = "draft-staff";
+export const COOKIE = "draft-staff";
 /** The day on which the design is drawn. Every date moves along with today. */
 const DRAWN_ON = "2026-12-24";
 const LIMIT_DAYS = { trial: 30, grace: 14 };
@@ -432,15 +431,6 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
       const session = readSession(request);
       return session ? ok(session) : fail(401, "E-110006");
     }),
-    // Any password and any code will do.
-    http.post("*/api/platform/auth/sign-in", async ({ request }) => {
-      const { email } = (await request.json()) as PlatformSessionCreate;
-      const person = staff.find((one) => one.email === email.toLowerCase());
-      if (!person) return fail(401, "E-700001");
-      return ok(sessionOf(person), {
-        headers: { "Set-Cookie": `${COOKIE}=${person.id}; Path=/` },
-      });
-    }),
     http.post("*/api/platform/auth/sign-out", () =>
       ok(null, { headers: { "Set-Cookie": `${COOKIE}=; Path=/; Max-Age=0` } }),
     ),
@@ -697,7 +687,18 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
       return ok(role);
     }),
   ];
-  return { handlers, now, at, roles, staff, shops, invoices, log, readSession };
+  return {
+    handlers,
+    now,
+    at,
+    roles,
+    staff,
+    shops,
+    invoices,
+    log,
+    sessionOf,
+    readSession,
+  };
 }
 export type Example = ReturnType<typeof createExample>;
 

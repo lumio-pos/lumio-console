@@ -74,7 +74,7 @@ test("a session that ends in the middle of work leads back there, also after a r
   await expect(email).toHaveValue("");
   await expect(page.getByRole("alert")).toHaveCount(0);
 
-  api.answer("createPlatformSession", ok(session()));
+  api.answer("completePlatformSignIn", ok(session()));
   await openCodePage(page);
   await page.keyboard.type("482913");
   await page.keyboard.press("Enter");
@@ -136,7 +136,7 @@ test.describe("30 minutes after the last request", () => {
     ]);
     expect(requests()).toBe(0);
 
-    api.answer("createPlatformSession", ok(session()));
+    api.answer("completePlatformSignIn", ok(session()));
     await openCodePage(page);
     await page.keyboard.type("482913");
     await page.keyboard.press("Enter");

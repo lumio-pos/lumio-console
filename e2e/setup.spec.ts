@@ -4,6 +4,7 @@ import {
   recoveryCodes,
   setupToken,
 } from "../src/testing/account-setup.ts";
+import { session } from "../src/testing/session.ts";
 import { fail, held, ok } from "./answers.ts";
 import { expect, keptInBrowser, test } from "./test.ts";
 
@@ -41,8 +42,9 @@ test.beforeEach(({ api }) => {
   api.answer("completePlatformSetup", [ok({ recoveryCodes })]);
 });
 
-test("leads from the link to the sign-in with the keyboard only, and tells the secrets to nobody but the API", async ({
+test("leads from the link into the console with the keyboard only, and tells the secrets to nobody but the API", async ({
   page,
+  api,
   checkPage,
   tab,
 }) => {
@@ -88,12 +90,11 @@ test("leads from the link to the sign-in with the keyboard only, and tells the s
   await expect(checkbox(page)).toBeChecked();
   await checkPage();
   await page.keyboard.press(tab);
+  api.answer("getPlatformSession", ok(session({ email: account.email })));
   await page.keyboard.press("Enter");
 
-  await expect(page).toHaveURL("/sign-in");
-  await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue(
-    account.email,
-  );
+  await expect(page).toHaveURL("/shops");
+  await expect(heading(page, "Belum ada toko")).toBeVisible();
   expect(await page.evaluate(() => history.length)).toBe(entries);
   const left = await keptInBrowser(page);
   for (const secret of secrets) expect(left).not.toContain(secret);
@@ -138,8 +139,9 @@ test("asks before the recovery codes go, and Back does not bring them back", asy
   await expect(page.getByText(recoveryCodes[0])).toBeVisible();
 
   await page.getByText(/^Kode sudah saya simpan/).click();
-  await button(page, "Lanjut ke halaman masuk").click();
-  await expect(heading(page, "Masuk ke Console")).toBeVisible();
+  // An API that starts no session, so the sign-in follows.
+  await button(page, "Masuk ke Console").click();
+  await expect(page.getByRole("alert")).toContainText("Akunmu aktif.");
   await page.goBack();
 
   await expect(heading(page, "Buka lagi link aktivasimu")).toBeVisible();

@@ -6,6 +6,7 @@ import {
 } from "react-intl";
 import profileLocked from "../../../assets/status-profile-locked.svg";
 import { ButtonLink } from "../../../components/ui/button/button-link.tsx";
+import { AuthCard } from "../components/auth-card.tsx";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { AuthLayout } from "../components/auth-layout.tsx";
 import styles from "./dead-link.module.css";
@@ -75,22 +76,22 @@ function LinkCard({ documentTitle, title, intro }: LinkCardProps) {
   return (
     <AuthLayout>
       <title>{intl.formatMessage(documentTitle)}</title>
-      <img
-        src={profileLocked}
-        alt=""
-        width={160}
-        height={160}
-        className={styles.illustration}
-      />
-      <div className={styles.text}>
-        <AuthHeading title={intl.formatMessage(title)}>
-          <FormattedMessage {...intro} />
-        </AuthHeading>
-      </div>
-      {/* Replaces this page, so Back does not open it again. */}
-      <ButtonLink to="/sign-in" replace variant="secondary" isFullWidth>
-        <FormattedMessage {...messages.toSignIn} />
-      </ButtonLink>
+      <AuthHeading title={intl.formatMessage(title)}>
+        <FormattedMessage {...intro} />
+      </AuthHeading>
+      <AuthCard>
+        <img
+          src={profileLocked}
+          alt=""
+          width={160}
+          height={160}
+          className={styles.illustration}
+        />
+        {/* Replaces this page, so Back does not open it again. */}
+        <ButtonLink to="/sign-in" replace variant="secondary" isFullWidth>
+          <FormattedMessage {...messages.toSignIn} />
+        </ButtonLink>
+      </AuthCard>
     </AuthLayout>
   );
 }

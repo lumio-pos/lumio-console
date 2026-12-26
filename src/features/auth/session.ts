@@ -16,6 +16,7 @@ import {
 } from "../../lib/api/generated/endpoints.ts";
 import type { PlatformSession } from "../../lib/api/generated/model/index.valibot.ts";
 import { forgetCsrfToken, isError } from "../../lib/api/request.ts";
+import { dropSignInNotice, readNewAccount } from "./sign-in-notice.ts";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -54,8 +55,10 @@ export async function requireSession(
   queryClient: QueryClient,
   { href }: { href: string },
 ): Promise<void> {
+  const newAccount = readNewAccount(queryClient);
+  let session: PlatformSession;
   try {
-    await queryClient.query(sessionQuery);
+    session = await queryClient.query(sessionQuery);
   } catch (error) {
     if (isError(error, "E-110006")) {
       redirect({ to: "/sign-in", state: { returnTo: href }, throw: true });
@@ -65,6 +68,15 @@ export async function requireSession(
     if (queryClient.getQueryData(sessionQuery.queryKey)) return;
     throw error;
   }
+
+  if (newAccount === undefined) return;
+  if (session.email !== newAccount.toLowerCase()) {
+    // An API before LUM-361 starts no session after the set-up, and this one
+    // belongs to somebody else in this browser.
+    forgetSession(queryClient);
+    redirect({ to: "/sign-in", throw: true });
+  }
+  dropSignInNotice(queryClient);
 }
 
 export function startSession(
@@ -76,6 +88,27 @@ export function startSession(
   // before the sign-in.
   void queryClient.cancelQueries(sessionQuery);
   queryClient.setQueryData(sessionQuery.queryKey, session);
+}
+
+/**
+ * The session of this browser when it belongs to `email`. For a sign-in that is
+ * over: it can have gone through in another tab, or its answer was lost.
+ */
+export async function findSessionOf(
+  queryClient: QueryClient,
+  email: string,
+): Promise<PlatformSession | undefined> {
+  try {
+    const { result } = await getPlatformSession();
+    if (result.email === email.toLowerCase()) return result;
+  } catch {
+    // Without an answer the person starts again, as without a session.
+    return undefined;
+  }
+  // The read has taken the token of somebody else. A page that is open with
+  // that session by now still needs it.
+  if (!queryClient.getQueryData(sessionQuery.queryKey)) forgetCsrfToken();
+  return undefined;
 }
 
 // Not clear(): a page that already reads the session would stay with the

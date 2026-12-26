@@ -4,12 +4,6 @@
   gap: var(--lumio-space-24);
 }
 
-.fields {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lumio-space-16);
-}
-
 .row {
   display: flex;
   flex-wrap: wrap;
