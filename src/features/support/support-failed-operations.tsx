@@ -70,7 +70,7 @@ export function SupportFailedOperations({
             <FailedOperations
               operations={operations}
               loadMore={loadMore}
-              hasTill={outletId === undefined}
+              hasTill
               renderAction={(operation) => (
                 <Button
                   variant="secondary"

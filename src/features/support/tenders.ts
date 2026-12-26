@@ -12,6 +12,16 @@ const kindMessages = defineMessages({
   static_qris: { id: "support.tender.staticQris", defaultMessage: "QRIS" },
   bank_transfer: { id: "support.tender.transfer", defaultMessage: "Transfer" },
 });
+/** A newer API can have more kinds. Its own name then says what it was. */
+function tenderName(
+  intl: IntlShape,
+  { kind, name }: Pick<SaleTender, "kind" | "name">,
+): string {
+  return Object.hasOwn(kindMessages, kind)
+    ? intl.formatMessage(kindMessages[kind])
+    : name;
+}
+
 const changeMessage = defineMessage<{ paid: string; change: string }>({
   id: "support.tender.change",
   defaultMessage: "{paid}, kembali {change}",
@@ -22,20 +32,15 @@ export function tenderNames(
   intl: IntlShape,
   tenders: SaleTenderSummary[],
 ): string {
-  const names = new Set(
-    tenders.map(({ kind }) => intl.formatMessage(kindMessages[kind])),
-  );
+  const names = new Set(tenders.map((tender) => tenderName(intl, tender)));
   return [...names].join(", ") || "—";
 }
 
 /** "Tunai Rp 100.000, kembali Rp 38.000": what each payment brought. */
-export function describeTender(
-  intl: IntlShape,
-  { kind, amount, tenderedAmount }: SaleTender,
-): string {
-  const name = intl.formatMessage(kindMessages[kind]);
+export function describeTender(intl: IntlShape, tender: SaleTender): string {
+  const { amount, tenderedAmount } = tender;
   const handedOver = tenderedAmount ?? amount;
-  const paid = `${name} ${formatRupiah(handedOver)}`;
+  const paid = `${tenderName(intl, tender)} ${formatRupiah(handedOver)}`;
   return handedOver > amount
     ? intl.formatMessage(changeMessage, {
         paid,

@@ -103,7 +103,9 @@ export function AskAccessDialog({
   const queryKey = getGetPlatformSupportAccessQueryKey(tenantId);
   const { mutate, isPending, error } = useCreatePlatformSupportAccess({
     mutation: {
-      onSuccess: (body) => {
+      onSuccess: async (body) => {
+        // A read that began before the request would take it away again.
+        await queryClient.cancelQueries({ queryKey, exact: true });
         queryClient.setQueryData(queryKey, body);
         showToast(intl.formatMessage(messages.done));
         onClose();

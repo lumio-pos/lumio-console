@@ -1,6 +1,6 @@
 import { focusManager } from "@tanstack/react-query";
-import { act, screen, within } from "@testing-library/react";
-import { http } from "msw";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { getResponse, http, HttpResponse } from "msw";
 import { expect, onTestFinished, test } from "vitest";
 import { SHOP_ID } from "../../../draft/support.handlers.ts";
 import { apiServer, fail, ok } from "../../testing/api-server.ts";
@@ -10,6 +10,8 @@ import { SALES_PATH, startSupport } from "../../testing/support.ts";
 
 /** The clock on the page ticks once in a real second, later on a busy computer. */
 const TICK = 10_000;
+
+type PlatformSaleListAnswer = { result: object[] };
 
 const FAILURES = `/api/platform/tenants/${SHOP_ID}/support-access/failed-operations`;
 const SALES = `/api/platform/tenants/${SHOP_ID}/support-access/sales`;
@@ -364,4 +366,72 @@ test("a role without the permission gets no page and asks for nothing", async ()
     await screen.findByRole("heading", { name: "Penjualan toko" }),
   ).toBeVisible();
   expect(screen.queryByText("Penjualan Kopi Senja")).toBeNull();
+});
+
+test("another outlet after midnight is asked for with the days of now", async () => {
+  const { draft, user } = openSales();
+  await receipt("SDR-A-000418");
+  // 00.10 on 25 December in WIB.
+  draft.passMinutes(9 * 60 + 30);
+
+  await user.click(screen.getByRole("button", { name: /Outlet$/ }));
+  await user.click(await screen.findByRole("option", { name: "Bintaro" }));
+
+  await waitFor(() => expect(draft.reads()).toHaveLength(2));
+  expect(draft.log[0]?.details).toMatchObject({
+    outletName: "Bintaro",
+    businessDateFrom: "2026-12-25",
+  });
+});
+
+test("a payment and a status of a later API do not break the page", async () => {
+  const draft = startSupport();
+  draft.allow();
+  apiServer.use(
+    http.get(SALES, async ({ request }) => {
+      const response = await getResponse(draft.allHandlers, request.clone());
+      const body = (await response?.json()) as PlatformSaleListAnswer;
+      const [first, ...others] = body.result;
+      return HttpResponse.json({
+        ...body,
+        result: [
+          {
+            ...first,
+            status: "disputed",
+            tenders: [{ kind: "e_wallet", name: "GoPay", amount: 62_000 }],
+          },
+          ...others,
+        ],
+      });
+    }),
+  );
+  draft.open(SALES_PATH);
+
+  await receipt("SDR-A-000418");
+  const row = screen.getByRole("row", { name: /SDR-A-000418/ });
+  expect(within(row).getByText("GoPay")).toBeVisible();
+  expect(within(row).getByText("Status tidak dikenal")).toBeVisible();
+});
+
+test("a failed operation names its till, also when one outlet is chosen", async () => {
+  const draft = startSupport();
+  draft.allow();
+  const { user } = draft.open(`${SALES_PATH}?view=failed`);
+  await screen.findAllByRole("button", { name: /^Lihat isi/ });
+  await user.click(screen.getByRole("button", { name: /Outlet$/ }));
+  await user.click(await screen.findByRole("option", { name: "Kemang" }));
+
+  expect(await screen.findAllByText(/ · Kemang · Kasir A$/)).toHaveLength(3);
+});
+
+test("the sales of a shop that is gone say so", async () => {
+  startSupport();
+  apiServer.use(
+    http.get(`/api/platform/tenants/${SHOP_ID}`, () => fail(404, "E-700011")),
+  );
+  renderApp(SALES_PATH);
+
+  expect(
+    await screen.findByRole("heading", { name: "Toko ini tidak ditemukan" }),
+  ).toBeVisible();
 });

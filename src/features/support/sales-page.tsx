@@ -10,6 +10,7 @@ import {
 import profileLocked from "../../assets/status-profile-locked.svg";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { focusContent, Page } from "../../components/layout/page.tsx";
+import { ShopNotFound } from "../../components/layout/shop-not-found.tsx";
 import { StateCard } from "../../components/layout/state-card.tsx";
 import { LoadedContent } from "../../components/loaded-content.tsx";
 import { ButtonLink } from "../../components/ui/button/button-link.tsx";
@@ -121,6 +122,8 @@ export function SalesPage({ tenantId }: { tenantId: string }) {
   const intl = useIntl();
   const shopQuery = useGetPlatformTenant(tenantId);
   const accessQuery = useGetPlatformSupportAccess(tenantId);
+  if (shopQuery.error?.hasCode("E-700011")) return <ShopNotFound />;
+
   const name = shopQuery.data?.result.name ?? intl.formatMessage(messages.shop);
 
   return (
@@ -254,7 +257,7 @@ function OpenSales({ shop, expiresAt }: OpenSalesProps) {
       {view === "sales" ? (
         <SupportSales
           // New at each choice, which fixes the days that are asked for.
-          key={period}
+          key={`${period} ${outlet?.id ?? ""}`}
           tenantId={shop.id}
           outlets={shop.outlets}
           outletId={outlet?.id}

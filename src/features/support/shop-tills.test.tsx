@@ -83,7 +83,8 @@ test("while access runs, a till leads to its failed operations", async () => {
   expect(
     await screen.findAllByRole("button", { name: /^Lihat isi/ }),
   ).toHaveLength(3);
-  expect(screen.getByRole("button", { name: /Kemang.*Outlet/ })).toBeVisible();
+  // The operations keep the outlet that the till had when it made them.
+  expect(screen.getByRole("button", { name: /Semua outlet/ })).toBeVisible();
 });
 
 test("a role that may only see the tills reads no access and is told why", async () => {

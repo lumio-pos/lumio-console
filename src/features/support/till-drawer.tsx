@@ -110,7 +110,8 @@ export function TillDrawer({
             <ButtonLink
               to="/shops/$tenantId/sales"
               params={{ tenantId }}
-              search={{ view: "failed", outletId: till.outletId }}
+              // Without its outlet: the till can have moved there since.
+              search={{ view: "failed" }}
               variant="secondary"
             >
               <FormattedMessage {...messages.open} />

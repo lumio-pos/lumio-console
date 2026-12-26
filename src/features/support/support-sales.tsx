@@ -59,6 +59,10 @@ const statusMessages = defineMessages({
     id: "support.saleStatus.refunded",
     defaultMessage: "Refund penuh",
   },
+  unknown: {
+    id: "support.saleStatus.unknown",
+    defaultMessage: "Status tidak dikenal",
+  },
 });
 
 /**
@@ -215,7 +219,14 @@ function SalesTable({ sales, outletName, loadMore, onOpen }: SalesTableProps) {
             <td className={styles.total}>{formatRupiah(sale.totalAmount)}</td>
             <td>
               <Badge tone={sale.status === "paid" ? "success" : "neutral"}>
-                <FormattedMessage {...statusMessages[sale.status]} />
+                <FormattedMessage
+                  {...statusMessages[
+                    // A newer API can have more.
+                    Object.hasOwn(statusMessages, sale.status)
+                      ? sale.status
+                      : "unknown"
+                  ]}
+                />
               </Badge>
             </td>
           </tr>

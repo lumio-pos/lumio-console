@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 import { REASON, SHOP_ID } from "../../../draft/support.handlers.ts";
 import { apiServer } from "../../testing/api-server.ts";
+import { hold } from "../../testing/hold.ts";
 import { SHOP_PATH, startSupport } from "../../testing/support.ts";
 
 /** The clock on the page ticks once in a real second, later on a busy computer. */
@@ -204,3 +205,74 @@ test("the consent for one person is not the consent for another, the Owner inclu
   ).toBeVisible();
   expect(screen.queryByText("Akses berjalan")).toBeNull();
 });
+
+test("a read from before the request does not take it away again", async () => {
+  const draft = startSupport();
+  const { user, queryClient } = draft.open(SHOP_PATH);
+  await user.click(await screen.findByRole("button", { name: "Minta akses" }));
+  await user.type(screen.getByRole("textbox"), REASON);
+  const answer = hold();
+  apiServer.use(
+    http.get(ACCESS, async () => {
+      await answer.released;
+      return HttpResponse.json({
+        success: true,
+        message: "OK.",
+        meta: {},
+        errors: [],
+        result: null,
+      });
+    }),
+  );
+  void queryClient.invalidateQueries();
+
+  await user.click(screen.getByRole("button", { name: "Kirim permintaan" }));
+  await screen.findByText("Menunggu jawaban toko");
+  answer.release();
+
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(screen.getByText("Menunggu jawaban toko")).toBeVisible();
+});
+
+test(
+  "a clock that runs far ahead does not ask for ever",
+  { timeout: 9 * TICK },
+  async () => {
+    const draft = startSupport();
+    draft.allow();
+    let reads = 0;
+    const access = {
+      id: SHOP_ID,
+      reason: REASON,
+      state: "running",
+      requestedAt: "2026-12-24T07:40:00.000Z",
+      answeredAt: "2026-12-24T07:40:00.000Z",
+      expiresAt: "2026-12-24T07:41:00.000Z",
+      endedByShopAt: null,
+    };
+    apiServer.use(
+      http.get(ACCESS, () => {
+        reads += 1;
+        return HttpResponse.json({
+          success: true,
+          message: "OK.",
+          meta: {},
+          errors: [],
+          result: access,
+        });
+      }),
+    );
+    draft.open(SHOP_PATH);
+    await screen.findByText("Akses berjalan");
+
+    draft.passMinutes(2);
+    for (let tries = 1; tries <= 5; tries++) {
+      await waitFor(() => expect(reads).toBe(1 + tries), { timeout: TICK });
+      draft.passMinutes(1);
+    }
+    // Longer than a tick of the clock on the page.
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+
+    expect(reads).toBe(6);
+  },
+);
