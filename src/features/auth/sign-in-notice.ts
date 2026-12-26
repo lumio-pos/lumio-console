@@ -20,6 +20,18 @@ export function leaveSignInNotice(
   notices.set(queryClient, notice);
 }
 
+/**
+ * The email of the account that was set up here, until the app opens with it or
+ * the sign-in page has shown the notice.
+ */
+export function readNewAccount(queryClient: QueryClient): string | undefined {
+  return notices.get(queryClient)?.email;
+}
+
+export function dropSignInNotice(queryClient: QueryClient): void {
+  notices.delete(queryClient);
+}
+
 /** Says that the next visit of the sign-in page may start with nobody there. */
 export function leaveIdleEnd(queryClient: QueryClient): void {
   idleEnds.add(queryClient);

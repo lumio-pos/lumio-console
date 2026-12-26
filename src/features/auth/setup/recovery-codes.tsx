@@ -33,9 +33,9 @@ const messages = defineMessages({
     id: "auth.setup.recoveryCodes.stored",
     defaultMessage: "Kode sudah saya simpan di tempat aman",
   },
-  toSignIn: {
-    id: "auth.setup.recoveryCodes.toSignIn",
-    defaultMessage: "Lanjut ke halaman masuk",
+  openConsole: {
+    id: "auth.setup.recoveryCodes.openConsole",
+    defaultMessage: "Masuk ke Console",
   },
 });
 
@@ -51,10 +51,12 @@ export function RecoveryCodes({ email, codes }: RecoveryCodesProps) {
   // leads away from here.
   useBlocker({ enableBeforeUnload: true, shouldBlockFn: () => false });
 
-  function goToSignIn() {
+  function openConsole() {
+    // For the guard, which leads to the sign-in when the session of the set-up
+    // is over by now or was never there.
     leaveSignInNotice(queryClient, { kind: "account-ready", email });
     // Back must not lead to the set-up again.
-    void navigate({ to: "/sign-in", replace: true });
+    void navigate({ to: "/", replace: true });
   }
 
   return (
@@ -80,8 +82,8 @@ export function RecoveryCodes({ email, codes }: RecoveryCodesProps) {
           value={isStored}
           onChange={setIsStored}
         />
-        <Button isFullWidth isDisabled={!isStored} onPress={goToSignIn}>
-          <FormattedMessage {...messages.toSignIn} />
+        <Button isFullWidth isDisabled={!isStored} onPress={openConsole}>
+          <FormattedMessage {...messages.openConsole} />
         </Button>
       </div>
     </AuthLayout>

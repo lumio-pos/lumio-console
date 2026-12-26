@@ -27,3 +27,5 @@ The frames are in the section "Sign in without a password" of the page Auth.
 | Authenticator, refused | The code of the email, "Lanjut", `000000`, "Masuk" |
 | Recovery code | The code of the email, "Lanjut", "Pakai kode pemulihan" |
 | Time is up | The code of the email, "Lanjut", `111111`, "Masuk" |
+
+The set-up starts a session too. Open `http://localhost:5174/setup#token=` with 64 times the letter `a` behind it. Any password from 8 characters on and any code but `000000` go through, and "Masuk ke Console" opens the console as Bagas.

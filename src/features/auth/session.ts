@@ -16,6 +16,7 @@ import {
 } from "../../lib/api/generated/endpoints.ts";
 import type { PlatformSession } from "../../lib/api/generated/model/index.valibot.ts";
 import { forgetCsrfToken, isError } from "../../lib/api/request.ts";
+import { dropSignInNotice, readNewAccount } from "./sign-in-notice.ts";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -54,8 +55,10 @@ export async function requireSession(
   queryClient: QueryClient,
   { href }: { href: string },
 ): Promise<void> {
+  const newAccount = readNewAccount(queryClient);
+  let session: PlatformSession;
   try {
-    await queryClient.query(sessionQuery);
+    session = await queryClient.query(sessionQuery);
   } catch (error) {
     if (isError(error, "E-110006")) {
       redirect({ to: "/sign-in", state: { returnTo: href }, throw: true });
@@ -65,6 +68,15 @@ export async function requireSession(
     if (queryClient.getQueryData(sessionQuery.queryKey)) return;
     throw error;
   }
+
+  if (newAccount === undefined) return;
+  if (session.email !== newAccount.toLowerCase()) {
+    // An API before LUM-361 starts no session after the set-up, and this one
+    // belongs to somebody else in this browser.
+    forgetSession(queryClient);
+    redirect({ to: "/sign-in", throw: true });
+  }
+  dropSignInNotice(queryClient);
 }
 
 export function startSession(

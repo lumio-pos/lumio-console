@@ -417,7 +417,7 @@ test("a new account signs in after the set-up, also where somebody else is signe
   apiServer.use(http.get(SESSION, () => ok(session({ name: "Budi" }))));
   const { user, router, queryClient } = renderApp("/tidak-ada");
   await screen.findByText("Budi");
-  // The set-up ends with these two lines.
+  // As the set-up ends when it has started no session.
   leaveSignInNotice(queryClient, {
     kind: "account-ready",
     email: credentials.email,
