@@ -262,15 +262,32 @@ test("a name with markup is plain text in the list and on the page of the shop",
 
 test("a shop from an API that knows no suspension is not suspended", async () => {
   const { suspendedAt: _, ...status } = shop().subscriptionStatus;
-  openShops("/shops", () =>
+  const {
+    suspension: _suspension,
+    lastExtension: _lastExtension,
+    graceEndsBefore: _graceEndsBefore,
+    ...detail
+  } = shopDetail();
+  const { user } = openShops("/shops", () =>
     shops(1, { subscriptionStatus: status as SubscriptionStatus }),
   );
+  apiServer.use(
+    http.get("/api/platform/tenants/:id", () =>
+      ok({ ...detail, subscription: { ...detail.subscription, status } }),
+    ),
+  );
 
-  await findShop("Kopi Senja");
-
+  const link = await findShop("Kopi Senja");
   expect(screen.getByRole("row", { name: /Kopi Senja/ })).not.toHaveTextContent(
     "Dibekukan",
   );
+  await user.click(link);
+  await user.click(await screen.findByRole("button", { name: /^Aksi untuk/ }));
+  await user.click(screen.getByRole("menuitem", { name: "Bekukan toko" }));
+
+  expect(
+    screen.getByRole("dialog", { name: "Bekukan Kopi Senja?" }),
+  ).toBeInTheDocument();
 });
 
 test("a filter by state keeps the search, and a suspended shop says since when", async () => {

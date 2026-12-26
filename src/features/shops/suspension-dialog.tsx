@@ -149,7 +149,8 @@ export function SuspensionDialog({
   // The question stays the same when the page reads the shop again behind it.
   const [shop] = useState(opened);
   const { suspension } = shop;
-  const isSuspended = suspension !== null;
+  // v0.3.0 of the API does not send `suspension` yet.
+  const isSuspended = Boolean(suspension);
   const { change, isPending, error } = useShopChange({
     tenantId: shop.id,
     send: (body: PlatformTenantSuspend) =>
@@ -160,7 +161,7 @@ export function SuspensionDialog({
           })
         : suspendPlatformTenant(shop.id, body),
     isDone: ({ suspension: now }, { reason }) =>
-      isSuspended ? now === null : now?.reason === reason,
+      isSuspended ? !now : now?.reason === reason,
     onDone: ({ name }) => {
       // A suspension shows as a banner on the page.
       if (!isSuspended) return;

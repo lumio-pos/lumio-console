@@ -309,6 +309,24 @@ test("a lost answer is not looked up in a read from before the suspension", asyn
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
+test("a lost end of a suspension counts when the shop then names none", async () => {
+  const { user } = openShop("Maya Kartika");
+  answerShop({ suspension });
+  await openFromMenu(user, "Aktifkan lagi");
+  apiServer.use(
+    http.post("*/unsuspend", () => {
+      // JSON leaves the field out.
+      answerShop({ suspension: undefined });
+      return HttpResponse.error();
+    }),
+  );
+
+  await sendReason(user, "Selesai");
+
+  expect(await screen.findByText(/tidak dibekukan lagi$/)).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
 test.each([
   {
     suspension: null,
