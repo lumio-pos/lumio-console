@@ -122,8 +122,9 @@ const newDatesMessage = defineMessage<{ dueOn: string; period: string }>({
 
 function extensionSchema(
   intl: IntlShape,
-  { state, endsAt }: RunningPeriod,
+  endsAt: string,
   hasLimit: boolean,
+  limit: { date: Date; days: number },
 ) {
   const lastDay = lastMoment(endsAt);
   return v.object({
@@ -138,10 +139,8 @@ function extensionSchema(
         intl.formatMessage(dateMessages.tooEarly, { date: lastDay }),
       ),
       v.maxValue(
-        hasLimit ? LIMIT_DAYS[state] : Infinity,
-        intl.formatMessage(dateMessages.tooLate, {
-          date: addDays(lastDay, LIMIT_DAYS[state]),
-        }),
+        hasLimit ? limit.days : Infinity,
+        intl.formatMessage(dateMessages.tooLate, { date: limit.date }),
       ),
     ),
     reason: reasonSchema(intl),
@@ -178,7 +177,11 @@ export function ExtendForm({
   const intl = useIntl();
   const formRef = useRef<HTMLFormElement>(null);
   const { state, endsAt } = period;
-  const schema = extensionSchema(intl, period, hasLimit);
+  const limit = {
+    date: addDays(lastMoment(endsAt), LIMIT_DAYS[state]),
+    days: LIMIT_DAYS[state],
+  };
+  const schema = extensionSchema(intl, endsAt, hasLimit, limit);
   const defaultValues: { endsOn: Day | null; reason: string } = {
     endsOn: null,
     reason,
@@ -196,10 +199,6 @@ export function ExtendForm({
   });
   const endsOn = useStore(form.store, ({ values }) => values.endsOn);
   const days = endsOn && daysAdded(endsAt, endsOn);
-  const limit = {
-    date: addDays(lastMoment(endsAt), LIMIT_DAYS[state]),
-    days: LIMIT_DAYS[state],
-  };
 
   return (
     <form

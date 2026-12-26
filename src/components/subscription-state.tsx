@@ -1,5 +1,5 @@
 import { defineMessages, FormattedMessage } from "react-intl";
-import type { PlatformTenantState } from "../lib/api/generated/model/index.valibot.ts";
+import type { SubscriptionStatus } from "../lib/api/generated/model/index.valibot.ts";
 import { Badge } from "./ui/badge/badge.tsx";
 
 /** Also for a filter by state. */
@@ -29,14 +29,22 @@ const tones = {
   suspended: "error",
 } as const;
 
-type SubscriptionStateProps = { state: PlatformTenantState };
+type SubscriptionStateProps = {
+  state: SubscriptionStatus["state"];
+  /** Whatever its dates say. */
+  isSuspended: boolean;
+};
 
-export function SubscriptionState({ state }: SubscriptionStateProps) {
+export function SubscriptionState({
+  state,
+  isSuspended,
+}: SubscriptionStateProps) {
   // A later release of the API can add a state.
   const known = Object.hasOwn(tones, state) ? state : "unknown";
+  const shown = isSuspended ? "suspended" : known;
   return (
-    <Badge tone={tones[known]}>
-      <FormattedMessage {...stateNames[known]} />
+    <Badge tone={tones[shown]}>
+      <FormattedMessage {...stateNames[shown]} />
     </Badge>
   );
 }

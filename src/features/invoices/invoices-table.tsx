@@ -146,11 +146,8 @@ export function InvoicesTable({
                 <Received invoice={invoice} />
               ) : (
                 <SubscriptionState
-                  state={
-                    invoice.tenant.suspendedAt
-                      ? "suspended"
-                      : invoice.tenant.subscriptionStatus.state
-                  }
+                  state={invoice.tenant.subscriptionStatus.state}
+                  isSuspended={Boolean(invoice.tenant.suspendedAt)}
                 />
               )}
             </td>

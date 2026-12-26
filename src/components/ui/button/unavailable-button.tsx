@@ -1,6 +1,6 @@
 import { Button, Tooltip, TooltipTrigger } from "react-aria-components";
-import styles from "./button.module.css";
-import unavailableStyles from "./unavailable-button.module.css";
+import { buttonClass } from "./button-class.ts";
+import styles from "./unavailable-button.module.css";
 
 type UnavailableButtonProps = {
   /** Says in a tooltip why, and what to do instead. */
@@ -19,7 +19,7 @@ export function UnavailableButton({
   return (
     <TooltipTrigger delay={0} closeDelay={0}>
       <Button
-        className={`lumio-text-label ${styles.button} ${styles.secondary} ${styles.small} ${unavailableStyles.button}`}
+        className={`${buttonClass("secondary", "small")} ${styles.button}`}
         render={(buttonProps) => <button {...buttonProps} aria-disabled />}
       >
         {children}
@@ -27,7 +27,7 @@ export function UnavailableButton({
       <Tooltip
         placement="bottom end"
         offset={24}
-        className={`lumio-text-body-m ${unavailableStyles.tooltip}`}
+        className={`lumio-text-body-m ${styles.tooltip}`}
       >
         {reason}
       </Tooltip>

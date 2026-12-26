@@ -2,6 +2,7 @@ import { CircleNotchIcon } from "@phosphor-icons/react";
 import { type MouseEvent, type ReactNode, useState } from "react";
 import { Button as RacButton, VisuallyHidden } from "react-aria-components";
 import { defineMessages, useIntl } from "react-intl";
+import { buttonClass } from "./button-class.ts";
 import styles from "./button.module.css";
 
 const messages = defineMessages({
@@ -55,7 +56,7 @@ export function Button({
         onPress={onPress}
         onClick={onClick}
         onFocusChange={setIsFocused}
-        className={`lumio-text-label ${styles.button} ${styles[variant]} ${styles[size]} ${isFullWidth ? styles.fullWidth : ""} ${isIconOnly ? styles.iconOnly : ""}`}
+        className={`${buttonClass(variant, size)} ${isFullWidth ? styles.fullWidth : ""} ${isIconOnly ? styles.iconOnly : ""}`}
       >
         {isPending ? (
           <span className={`${styles.icon} ${styles.spinner}`}>

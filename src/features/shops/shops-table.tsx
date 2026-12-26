@@ -84,9 +84,8 @@ export function ShopsTable({ shops, isOutdated, pagination }: ShopsTableProps) {
             </th>
             <td>
               <SubscriptionState
-                state={
-                  shop.suspendedAt ? "suspended" : shop.subscriptionStatus.state
-                }
+                state={shop.subscriptionStatus.state}
+                isSuspended={Boolean(shop.suspendedAt)}
               />
             </td>
             <td>

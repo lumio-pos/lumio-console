@@ -126,9 +126,8 @@ export function ShopPage({
         badge={
           shop && (
             <SubscriptionState
-              state={
-                shop.suspension ? "suspended" : shop.subscription.status.state
-              }
+              state={shop.subscription.status.state}
+              isSuspended={Boolean(shop.suspension)}
             />
           )
         }
