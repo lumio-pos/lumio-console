@@ -311,6 +311,22 @@ const movedShop = shopDetail({
   },
 });
 
+const extendedShop = shopDetail({
+  ...movedShop,
+  subscription: {
+    ...movedShop.subscription,
+    status: {
+      ...movedShop.subscription.status,
+      stateEndsAt: "2027-01-03T03:00:00.000Z",
+    },
+  },
+  lastExtension: {
+    days: 7,
+    at: "2026-12-24T05:00:00.000Z",
+    actorName: "Maya Kartika",
+  },
+});
+
 test("an end that moved without an extension asks for another date", async () => {
   const { user } = openShop("Bagas Prakoso", "grace");
 
@@ -443,3 +459,35 @@ test("an extension that did not arrive can be sent again", async () => {
     await screen.findByText("Masa tenggang Kedai Mahakam sampai 3 Jan 2027"),
   ).toBeVisible();
 });
+
+test.each([
+  { person: "Maya Kartika", code: "E-700019", status: 409 },
+  { person: "Bagas Prakoso", code: "E-700020", status: 403 },
+] as const)(
+  "a second try after a lost answer counts as done, also when $person gets $code",
+  async ({ person, code, status }) => {
+    const { user } = openShop(person, "grace");
+    await openDialog(user);
+    await pickDate(user, /^Minggu, 3 Januari/);
+    await writeReason(user, "Transfer tertahan");
+    const isLost = { answer: true };
+    apiServer.use(
+      http.post(extendPath("grace"), () =>
+        isLost.answer ? HttpResponse.error() : fail(status, code),
+      ),
+      http.get(`*/api/platform/tenants/${draftShops.grace}`, () =>
+        isLost.answer ? HttpResponse.error() : ok(extendedShop),
+      ),
+    );
+    await submit(user);
+    await dialog().findByText(/^Tidak bisa terhubung/);
+    isLost.answer = false;
+
+    await submit(user);
+
+    expect(
+      await screen.findByText(/^Masa tenggang .+ sampai 3 Jan 2027$/),
+    ).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  },
+);

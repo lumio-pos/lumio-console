@@ -249,3 +249,64 @@ test("a suspension that did not arrive says so and keeps the reason", async () =
   );
   expect(reasonField()).toHaveValue("Penipuan");
 });
+
+test("a lost answer is not looked up in a read from before the suspension", async () => {
+  const { user, queryClient } = openShop("Maya Kartika");
+  await openFromMenu(user, "Bekukan toko");
+  const answer = hold();
+  let isSuspended = false;
+  apiServer.use(
+    http.get(`*/api/platform/tenants/${draftShops.active}`, async () => {
+      const now = shopDetail({
+        id: draftShops.active,
+        suspension: isSuspended ? { ...suspension, reason: "Penipuan" } : null,
+      });
+      if (!isSuspended) await answer.released;
+      return ok(now);
+    }),
+    http.post("*/suspend", () => {
+      isSuspended = true;
+      setTimeout(answer.release, 50);
+      return HttpResponse.error();
+    }),
+  );
+  void queryClient.invalidateQueries();
+
+  await sendReason(user, "Penipuan");
+
+  expect(await screen.findByText("Dibekukan")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test.each([
+  {
+    suspension: null,
+    item: "Bekukan toko",
+    lists: ["Kasir", "Data", "Tagihan"],
+  },
+  {
+    suspension,
+    item: "Aktifkan lagi",
+    lists: ["Status", "Kasir", "Tagihan"],
+  },
+])(
+  "$item works for a shop in a state of a later API",
+  async ({ suspension: current, item, lists }) => {
+    const { user } = openShop("Maya Kartika");
+    const { subscription } = shopDetail();
+    answerShop({
+      suspension: current,
+      subscription: {
+        ...subscription,
+        status: {
+          ...subscription.status,
+          state: "paused" as typeof subscription.status.state,
+        },
+      },
+    });
+
+    await openFromMenu(user, item);
+
+    expect(effects().map(([name]) => name)).toEqual(lists);
+  },
+);

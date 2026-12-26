@@ -10,6 +10,7 @@ import * as v from "valibot";
 import { FailureBanner } from "../../components/failure-banner.tsx";
 import { fieldProps } from "../../components/form/field-props.ts";
 import { focusFirstInvalidField } from "../../components/form/focus-field.ts";
+import { stateNames } from "../../components/subscription-state.tsx";
 import { Button } from "../../components/ui/button/button.tsx";
 import {
   Detail,
@@ -264,14 +265,17 @@ function EffectsOfSuspension({ shop }: EffectsProps) {
       <Detail name={intl.formatMessage(messages.invoices)}>
         <FormattedMessage {...messages.noInvoices} />
       </Detail>
-      {state !== "read_only" && stateEndsAt !== null && (
-        <Detail name={intl.formatMessage(periodNames[state])}>
-          <FormattedMessage
-            {...runsOnMessage}
-            values={{ date: lastMoment(stateEndsAt) }}
-          />
-        </Detail>
-      )}
+      {/* A newer API can have more states. */}
+      {state !== "read_only" &&
+        state in periodNames &&
+        stateEndsAt !== null && (
+          <Detail name={intl.formatMessage(periodNames[state])}>
+            <FormattedMessage
+              {...runsOnMessage}
+              values={{ date: lastMoment(stateEndsAt) }}
+            />
+          </Detail>
+        )}
     </DetailList>
   );
 }
@@ -285,11 +289,13 @@ function EffectsOfEnd({ shop }: EffectsProps) {
       <Detail name={intl.formatMessage(messages.status)}>
         {isStopped ? (
           <FormattedMessage {...returnsStoppedMessage} />
-        ) : (
+        ) : state in returnMessages ? (
           <FormattedMessage
             {...returnMessages[state]}
             values={{ date: lastMoment(stateEndsAt) }}
           />
+        ) : (
+          <FormattedMessage {...stateNames.unknown} />
         )}
       </Detail>
       <Detail name={intl.formatMessage(messages.tills)}>

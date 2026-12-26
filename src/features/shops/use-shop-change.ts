@@ -83,6 +83,9 @@ export function useShopChange<Variables>({
   const queryClient = useQueryClient();
   // Beside the state, which a second press in the same moment does not see yet.
   const isSent = useRef(false);
+  // The API may have done a try whose answer got lost. It then refuses the next
+  // one as if somebody else had been first.
+  const hasLostTry = useRef(false);
 
   const { mutateAsync, isPending, error } = useMutation({
     mutationFn: async (variables: Variables) => {
@@ -90,10 +93,13 @@ export function useShopChange<Variables>({
         return await send(variables);
       } catch (thrown) {
         const isOutdated = isError(thrown, "E-700019");
-        if (!isOutdated && !isUnclear(thrown)) throw thrown;
+        if (isUnclear(thrown)) hasLostTry.current = true;
+        if (!isOutdated && !hasLostTry.current) throw thrown;
         const now = await readAgain();
+        if (now && hasLostTry.current && isDone(now.result, variables)) {
+          return now;
+        }
         if (now && isOutdated) throw new OutdatedShopError(now.result);
-        if (now && isDone(now.result, variables)) return now;
         throw thrown;
       }
     },
@@ -101,6 +107,10 @@ export function useShopChange<Variables>({
 
   /** Undefined when it cannot be read either. */
   async function readAgain(): Promise<PlatformTenantDetailBody | undefined> {
+    // Otherwise it would join a read that began before the change.
+    await queryClient.cancelQueries({
+      queryKey: getGetPlatformTenantQueryKey(tenantId),
+    });
     try {
       return await queryClient.fetchQuery({
         ...getGetPlatformTenantQueryOptions(tenantId),
