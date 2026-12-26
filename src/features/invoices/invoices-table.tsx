@@ -147,6 +147,7 @@ export function InvoicesTable({
               ) : (
                 <SubscriptionState
                   state={invoice.tenant.subscriptionStatus.state}
+                  isSuspended={Boolean(invoice.tenant.suspendedAt)}
                 />
               )}
             </td>

@@ -17,6 +17,10 @@ const messages = defineMessages({
     id: "staff.permission.auditView",
     defaultMessage: "melihat riwayat aktivitas",
   },
+  "tenants.extend": {
+    id: "staff.permission.tenantsExtend",
+    defaultMessage: "memperpanjang masa coba dan tenggang",
+  },
 });
 const unknownMessage = defineMessage({
   id: "staff.permission.unknown",
@@ -73,9 +77,16 @@ export function lostPermissionNames(
     : lost;
 }
 
-/** The entry of a payment shows its total, so the log needs the invoices too. */
+/**
+ * The entry of a payment shows its total, and the dialog of an extension the
+ * open invoice, so these need the invoices too.
+ */
 export function needsInvoices(permission: PlatformPermission): boolean {
-  return permission === "invoices.mark-paid" || permission === "audit.view";
+  return (
+    permission === "invoices.mark-paid" ||
+    permission === "audit.view" ||
+    permission === "tenants.extend"
+  );
 }
 
 /** All that a role grants after one tick, in the form of the API. */

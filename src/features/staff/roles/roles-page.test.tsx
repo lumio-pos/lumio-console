@@ -104,6 +104,29 @@ test("the permissions that need the invoices come and go with them", async () =>
   ]);
 });
 
+test("the permission to extend a shop needs the invoices as well", async () => {
+  answerChange("POST /roles", () => ok(role({ name: "Dukungan" })));
+  const { user } = await openRoles();
+  await user.click(screen.getByRole("button", { name: "Buat peran" }));
+  await user.type(dialog().getByRole("textbox"), "Dukungan");
+  const extend = () => box("Memperpanjang masa coba dan tenggang");
+  expect(extend()).toHaveAccessibleDescription("Centang Melihat tagihan dulu.");
+
+  await user.click(box("Melihat tagihan"));
+  expect(extend()).toHaveAccessibleDescription(
+    "Sekali per toko, paling lama 30 atau 14 hari.",
+  );
+  await user.click(extend());
+  await user.click(dialog().getByRole("button", { name: "Buat peran" }));
+
+  await screen.findByText("Peran Dukungan sudah dibuat");
+  expect(sent).toHaveBeenCalledWith("POST /roles", {
+    id: expect.any(String) as string,
+    name: "Dukungan",
+    permissions: ["invoices.view", "tenants.extend"],
+  });
+});
+
 test("a changed role names who gets it, and keeps what this console does not know", async () => {
   const newerRole = role({ permissions: [...finance.permissions, newer] });
   team.roles = [supportRole, newerRole, ownerRole];

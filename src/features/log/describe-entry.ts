@@ -10,6 +10,7 @@ import {
   PlatformPermission,
 } from "../../lib/api/generated/model/index.valibot.ts";
 import { formatRupiah } from "../../lib/rupiah.ts";
+import { lastMoment } from "../../lib/wib.ts";
 import { actionNames } from "./action-names.ts";
 
 // Each part is read on its own: one that a newer API writes in another way is
@@ -33,6 +34,10 @@ const Details = v.object({
   total: lenient(v.number()),
   paidOn: lenient(v.pipe(v.string(), v.isoDate())),
   reference: text,
+  state: lenient(v.picklist(["trial", "grace"])),
+  days: lenient(v.number()),
+  endsAt: lenient(v.pipe(v.string(), v.isoTimestamp())),
+  reason: text,
   before: Changed,
   after: Changed,
 });
@@ -94,6 +99,10 @@ const permissionNames = defineMessages({
     id: "log.permission.viewLog",
     defaultMessage: "melihat riwayat aktivitas",
   },
+  "tenants.extend": {
+    id: "log.permission.extend",
+    defaultMessage: "memperpanjang masa coba dan tenggang",
+  },
 });
 const changeMessages = defineMessages<{
   role: { before: string; after: string };
@@ -114,6 +123,23 @@ const changeMessages = defineMessages<{
     id: "log.change.removed",
     defaultMessage: "Dicabut: {permissions}",
   },
+});
+const extendMessages = defineMessages<{
+  trial: { days: number };
+  grace: { days: number };
+}>({
+  trial: {
+    id: "log.entry.extendTrial",
+    defaultMessage: "Memperpanjang masa coba {days, number} hari",
+  },
+  grace: {
+    id: "log.entry.extendGrace",
+    defaultMessage: "Memperpanjang masa tenggang {days, number} hari",
+  },
+});
+const untilMessage = defineMessage<{ date: string }>({
+  id: "log.entry.until",
+  defaultMessage: "Sampai {date}",
 });
 const noPermissionMessage = defineMessage({
   id: "log.entry.noPermission",
@@ -255,6 +281,27 @@ export function describeEntry(
           data.reference,
         ),
       };
+    case "tenant.extend":
+      return {
+        title:
+          data.state && data.days !== undefined
+            ? intl.formatMessage(extendMessages[data.state], {
+                days: data.days,
+              })
+            : say(actionNames[action]),
+        detail: join(
+          data.endsAt &&
+            intl.formatMessage(untilMessage, {
+              date: intl.formatDate(lastMoment(data.endsAt), {
+                dateStyle: "medium",
+              }),
+            }),
+          data.reason,
+        ),
+      };
+    case "tenant.suspend":
+    case "tenant.unsuspend":
+      return { title: say(actionNames[action]), detail: data.reason };
     case "tenant.deleted":
       return {
         title: say(actionNames[action]),

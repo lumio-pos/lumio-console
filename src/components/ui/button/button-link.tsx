@@ -1,6 +1,7 @@
 import { createLink } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import type { ButtonProps } from "./button.tsx";
+import { buttonClass } from "./button-class.ts";
 import styles from "./button.module.css";
 
 type ButtonAnchorProps = Pick<
@@ -22,7 +23,7 @@ function ButtonAnchor({
       {...anchorProps}
       // Firefox keeps :active, and so the pressed look, after a link is dragged.
       draggable={false}
-      className={`lumio-text-label ${styles.button} ${styles[variant]} ${styles[size]} ${isFullWidth ? styles.fullWidth : ""}`}
+      className={`${buttonClass(variant, size)} ${isFullWidth ? styles.fullWidth : ""}`}
     >
       {icon && (
         <span className={styles.icon} aria-hidden>

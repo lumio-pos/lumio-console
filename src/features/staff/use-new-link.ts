@@ -6,7 +6,8 @@ import {
   listPlatformStaff,
 } from "../../lib/api/generated/endpoints.ts";
 import type { PlatformStaff } from "../../lib/api/generated/model/index.valibot.ts";
-import { isUnclear, useTeamChange } from "./use-team-change.ts";
+import { isUnclear } from "../../lib/api/request.ts";
+import { useTeamChange } from "./use-team-change.ts";
 import { WHOLE_LIST } from "./whole-list.ts";
 
 /**

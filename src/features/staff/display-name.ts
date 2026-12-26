@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { cleanText } from "../../lib/clean-text.ts";
 
 type DisplayNameRule = {
   maxLength: number;
@@ -10,11 +11,7 @@ type DisplayNameRule = {
 export function displayName({ maxLength, empty, tooLong }: DisplayNameRule) {
   return v.pipe(
     v.string(),
-    // A name out of a table or a web page can bring a tab, a line break or a
-    // blank without a width with it, which the API refuses.
-    v.transform((text) =>
-      text.replaceAll(/[\p{Cc}\p{Zl}\p{Zp}\u200b]/gu, " ").trim(),
-    ),
+    v.transform(cleanText),
     v.nonEmpty(empty),
     v.maxCodePoints(maxLength, tooLong),
   );

@@ -8,7 +8,7 @@ test("a state of a later API is called unknown and does not break the page", () 
   const state = "paused" as SubscriptionStatus["state"];
   render(
     <IntlProvider locale="id" defaultLocale="id">
-      <SubscriptionState state={state} />
+      <SubscriptionState state={state} isSuspended={false} />
     </IntlProvider>,
   );
 

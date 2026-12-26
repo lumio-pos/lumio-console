@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { draftApi } from "./draft/server.ts";
 
 const siteFile = "deploy/caddy/console.caddy";
 const policy = /Content-Security-Policy "(.+)"/.exec(
@@ -13,6 +14,7 @@ export default defineConfig({
   plugins: [
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
+    draftApi(),
   ],
   build: {
     // Vite writes files under 4 kB into the stylesheet. Every visitor would

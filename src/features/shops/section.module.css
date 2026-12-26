@@ -9,6 +9,14 @@
   background-color: var(--lumio-color-bg-surface);
 }
 
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-8) var(--lumio-space-16);
+}
+
 .title {
   margin: 0;
 }

@@ -252,3 +252,46 @@ test("a name with markup is plain text in the list and on the page of the shop",
   ).toBeInTheDocument();
   expect(document.querySelector("img[src=x]")).toBeNull();
 });
+
+test("a filter by state keeps the search, and a suspended shop says since when", async () => {
+  const { asked, user, router } = openShops("/shops?search=senja&page=2", () =>
+    shops(1, { suspendedAt: "2026-12-24T08:10:00.000Z" }),
+  );
+  await findShop("Kopi Senja");
+  expect(screen.getByRole("row", { name: /Kopi Senja/ })).toHaveTextContent(
+    "Dibekukan31 Jan 2027Dibekukan 24 Des 2026",
+  );
+
+  await user.click(screen.getByRole("button", { name: /Status toko/ }));
+  await user.click(screen.getByRole("option", { name: "Dibekukan" }));
+
+  await waitFor(() =>
+    expect(asked.at(-1)).toEqual({
+      search: "senja",
+      page: "1",
+      pageSize: "50",
+      state: "suspended",
+      sort: "-createdAt",
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: "Hapus filter" }));
+  expect(screen.getByRole("main")).toHaveFocus();
+  await waitFor(() =>
+    expect(router.state.location.search).toEqual({ search: "senja" }),
+  );
+});
+
+test("a state that no shop is in says so, and shows every shop again", async () => {
+  const { user } = openShops("/shops?state=suspended", ({ state }) =>
+    state ? shops(0) : shops(1, {}),
+  );
+  await screen.findByText("Tidak ada toko dengan status Dibekukan.");
+
+  await user.click(
+    within(screen.getByRole("main")).getAllByRole("button", {
+      name: "Hapus filter",
+    })[1],
+  );
+
+  expect(await findShop("Kopi Senja")).toBeInTheDocument();
+});

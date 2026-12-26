@@ -72,6 +72,10 @@ const helpMessages = defineMessages({
     id: "staff.role.form.help.auditView",
     defaultMessage: "Semua yang dilakukan staf di console.",
   },
+  "tenants.extend": {
+    id: "staff.role.form.help.tenantsExtend",
+    defaultMessage: "Sekali per toko, paling lama 30 atau 14 hari.",
+  },
 });
 const nameTakenMessage = defineMessage<{ name: string }>({
   id: "staff.role.form.name.taken",

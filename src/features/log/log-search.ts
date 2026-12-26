@@ -15,6 +15,9 @@ export const LogAction = v.picklist([
   "role.update",
   "role.delete",
   "invoice.mark_paid",
+  "tenant.extend",
+  "tenant.suspend",
+  "tenant.unsuspend",
   "tenant.deleted",
 ]);
 export type LogAction = v.InferOutput<typeof LogAction>;

@@ -24,7 +24,7 @@ The owner can overturn these:
 - A component that `lumio-web` has is copied when a page needs it. The two apps share no package.
 - The console is for computers, in the two newest versions of Chrome, Edge, Firefox and Safari. A window 320 px wide still works, for people who zoom in, but no page is designed for a phone. Settled by the session on 24 December 2026.
 - The log gets a filter by date once `listPlatformAuditEntries` has `from` and `to` (LUM-349). Settled by the session on 25 December 2026.
-- The list of shops gets a filter by state and the order by its end later, before there are 50 shops. Until then it has neither. Settled by the session on 25 December 2026.
+- The list of shops gets a filter by state together with the operations of LUM-346, and the order by its end later, before there are 50 shops. Settled by the session on 25 December 2026.
 
 ## Docs
 
@@ -32,7 +32,7 @@ The index is [docs/README.md](docs/README.md). Open points live only in [docs/op
 
 ## API contract
 
-The API is REST. Its contract is `openapi.json`, the unchanged file of a `lumio-api` release. `bun run gen:api` writes the client in `src/lib/api/generated` from it, with every operation that has the tag `platform`. Commit the output and never edit it by hand. When the console needs something the file does not describe, ask the owner for the API change instead of guessing.
+The API is REST. Its contract is `openapi.json`, the unchanged file of a `lumio-api` release. `bun run gen:api` writes the client in `src/lib/api/generated` from it, with every operation that has the tag `platform`. `draft/*.openapi.json` proposes operations that no release has yet, and the client has them too. When a release brings them, the files of that slice in `draft/` go. Commit the output and never edit it by hand. When the console needs something the file does not describe, ask the owner for the API change instead of guessing.
 
 ## UI language
 
@@ -41,7 +41,8 @@ Indonesian, which the owner can overturn too. The writing rules are in the layer
 ## Run
 
 - `bun run dev`: the app on `http://localhost:5174`. It passes `/api` on to an API on `http://127.0.0.1:8080`. That API needs `LUMIO_CONSOLE_ORIGIN=http://localhost:5174`, `LUMIO_OPERATOR_DATABASE_URL` and `LUMIO_CONSOLE_KEY`, which its README describes. Without them it answers every path under `/platform` with 404. Sign in with Chrome or Firefox, because Safari drops the session cookie over `http`.
-- `bun run gen:api`: writes the API client again after a change to `openapi.json` or `orval.config.ts`.
+- `bun run dev:draft`: the app on example data, for the screens whose operations `lumio-api` does not have yet. Every request under `/api` is answered from `draft/*.handlers.ts`. Each `draft/*.md` says what its operations do, how to sign in, and how to open each frame of Figma.
+- `bun run gen:api`: writes the API client again after a change to `openapi.json`, `draft/*.openapi.json` or `orval.config.ts`.
 - `bun run test:e2e`: builds the app and runs the browser tests in `e2e/` against that build. The tests answer the API themselves.
 
 ## Checks

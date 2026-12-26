@@ -51,6 +51,18 @@ export const actionNames = defineMessages({
     id: "log.action.markPaid",
     defaultMessage: "Menandai tagihan lunas",
   },
+  "tenant.extend": {
+    id: "log.action.extendShop",
+    defaultMessage: "Memperpanjang toko",
+  },
+  "tenant.suspend": {
+    id: "log.action.suspendShop",
+    defaultMessage: "Membekukan toko",
+  },
+  "tenant.unsuspend": {
+    id: "log.action.unsuspendShop",
+    defaultMessage: "Mengaktifkan lagi toko",
+  },
   "tenant.deleted": {
     id: "log.action.shopDeleted",
     defaultMessage: "Menghapus data toko",

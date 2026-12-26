@@ -21,12 +21,13 @@ import { DialogFooter } from "../../components/ui/dialog/dialog.tsx";
 import { StatusBanner } from "../../components/ui/status-banner/status-banner.tsx";
 import { TextField } from "../../components/ui/text-field/text-field.tsx";
 import type { PlatformInvoice } from "../../lib/api/generated/model/index.valibot.ts";
-import { ApiError } from "../../lib/api/request.ts";
+import { ApiError, isUnclear } from "../../lib/api/request.ts";
+import { cleanText } from "../../lib/clean-text.ts";
 import { formatRupiah } from "../../lib/rupiah.ts";
 import { InvoicePeriod } from "./invoice-cells.tsx";
 import { InvoiceSummary } from "./invoice-summary.tsx";
 import styles from "./payment-form.module.css";
-import { isUnclear, type Transfer } from "./use-payment.ts";
+import type { Transfer } from "./use-payment.ts";
 
 const messages = defineMessages({
   number: { id: "invoices.payment.number", defaultMessage: "Nomor" },
@@ -131,11 +132,7 @@ function transferSchema(intl: IntlShape) {
     ),
     reference: v.pipe(
       v.string(),
-      // A text out of a table or a web page can bring a tab, a line break or a
-      // blank without a width with it, which the API refuses.
-      v.transform((text) =>
-        text.replaceAll(/[\p{Cc}\p{Zl}\p{Zp}\u200b]/gu, " ").trim(),
-      ),
+      v.transform(cleanText),
       v.nonEmpty(intl.formatMessage(messages.referenceEmpty)),
       v.maxCodePoints(64, intl.formatMessage(messages.referenceLong)),
     ),
@@ -250,7 +247,7 @@ export function PaymentForm({
           />
         </StatusBanner>
       )}
-      {hasStopped && (
+      {hasStopped && tenant.suspendedAt === null && (
         <StatusBanner
           tone="neutral"
           title={intl.formatMessage(stoppedMessage, {

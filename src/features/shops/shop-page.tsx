@@ -1,5 +1,5 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import {
   defineMessage,
   defineMessages,
@@ -13,12 +13,16 @@ import { StateCard } from "../../components/layout/state-card.tsx";
 import { LoadedContent } from "../../components/loaded-content.tsx";
 import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { SubscriptionState } from "../../components/subscription-state.tsx";
+import { RowMenu } from "../../components/ui/menu/row-menu.tsx";
 import { Spinner } from "../../components/ui/spinner/spinner.tsx";
 import { useGetPlatformTenant } from "../../lib/api/generated/endpoints.ts";
+import { ExtendShop } from "./extend-shop.tsx";
 import styles from "./shop-page.module.css";
 import { ShopOutlets } from "./shop-outlets.tsx";
 import { ShopOwners } from "./shop-owners.tsx";
 import { ShopSubscription } from "./shop-subscription.tsx";
+import { SuspensionBanner } from "./suspension-banner.tsx";
+import { SuspensionDialog } from "./suspension-dialog.tsx";
 
 const messages = defineMessages<{
   documentTitle: { shop: string };
@@ -41,6 +45,10 @@ const failedMessage = defineMessage({
   id: "shops.shop.failed",
   defaultMessage: "Toko ini belum bisa dibuka",
 });
+const menuMessages = defineMessages({
+  suspend: { id: "shops.shop.suspend", defaultMessage: "Bekukan toko" },
+  unsuspend: { id: "shops.shop.unsuspend", defaultMessage: "Aktifkan lagi" },
+});
 const notFoundMessages = defineMessages({
   title: {
     id: "shops.shop.notFound.title",
@@ -58,13 +66,23 @@ const notFoundMessages = defineMessages({
 
 type ShopPageProps = {
   tenantId: string;
-  /** What a person can do with the shop, in the header. */
+  /** Suspends a shop, and extends it without a limit. */
+  isOwner: boolean;
+  canExtend: boolean;
+  /** What else a person can do with the shop, in the header. */
   action?: ReactNode;
   invoices: ReactNode;
 };
 
-export function ShopPage({ tenantId, action, invoices }: ShopPageProps) {
+export function ShopPage({
+  tenantId,
+  isOwner,
+  canExtend,
+  action,
+  invoices,
+}: ShopPageProps) {
   const intl = useIntl();
+  const [isSuspending, setIsSuspending] = useState(false);
   // The loader of the route has just read it, or has failed to.
   const query = useGetPlatformTenant(tenantId, {
     query: { refetchOnMount: false, retryOnMount: false },
@@ -83,9 +101,35 @@ export function ShopPage({ tenantId, action, invoices }: ShopPageProps) {
       <PageHeader
         back={<BackToShops />}
         title={title}
-        action={shop && action}
+        action={
+          shop && (
+            <div className={styles.actions}>
+              {action}
+              {isOwner && (
+                <RowMenu
+                  name={shop.name}
+                  variant="secondary"
+                  actions={[
+                    {
+                      id: "suspension",
+                      label: intl.formatMessage(
+                        menuMessages[shop.suspension ? "unsuspend" : "suspend"],
+                      ),
+                      onAction: () => setIsSuspending(true),
+                    },
+                  ]}
+                />
+              )}
+            </div>
+          )
+        }
         badge={
-          shop && <SubscriptionState state={shop.subscription.status.state} />
+          shop && (
+            <SubscriptionState
+              state={shop.subscription.status.state}
+              isSuspended={Boolean(shop.suspension)}
+            />
+          )
         }
         subtitle={
           shop && (
@@ -96,24 +140,42 @@ export function ShopPage({ tenantId, action, invoices }: ShopPageProps) {
           )
         }
       />
+      {shop?.suspension && (
+        <SuspensionBanner
+          suspension={shop.suspension}
+          onEnd={isOwner ? () => setIsSuspending(true) : undefined}
+        />
+      )}
       <LoadedContent
         query={query}
         failureTitle={intl.formatMessage(failedMessage)}
         pending={<Spinner />}
       >
-        {({ result: { subscription, owners, outlets } }) => (
+        {({ result }) => (
           <div className={styles.columns}>
             <div className={styles.column}>
-              <ShopSubscription subscription={subscription} />
+              <ShopSubscription
+                shop={result}
+                action={
+                  <ExtendShop
+                    shop={result}
+                    isOwner={isOwner}
+                    canExtend={canExtend}
+                  />
+                }
+              />
               {invoices}
             </div>
             <div className={styles.column}>
-              <ShopOwners owners={owners} />
-              <ShopOutlets outlets={outlets} />
+              <ShopOwners owners={result.owners} />
+              <ShopOutlets outlets={result.outlets} />
             </div>
           </div>
         )}
       </LoadedContent>
+      {shop && isSuspending && (
+        <SuspensionDialog shop={shop} onClose={() => setIsSuspending(false)} />
+      )}
     </Page>
   );
 }
