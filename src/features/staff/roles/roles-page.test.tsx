@@ -127,6 +127,27 @@ test("the permission to extend a shop needs the invoices as well", async () => {
   });
 });
 
+test("a role for support needs no permission for the invoices", async () => {
+  answerChange("POST /roles", () => ok(role({ name: "Dukungan senior" })));
+  const { user } = await openRoles();
+  await user.click(screen.getByRole("button", { name: "Buat peran" }));
+  await user.type(dialog().getByRole("textbox"), "Dukungan senior");
+
+  const support = within(dialog().getByRole("group", { name: "Dukungan" }));
+  for (const permission of support.getAllByRole("checkbox")) {
+    await user.click(permission);
+  }
+  expect(
+    box("Memperpanjang masa coba dan tenggang"),
+  ).toHaveAccessibleDescription("Centang Melihat tagihan dulu.");
+  await user.click(dialog().getByRole("button", { name: "Buat peran" }));
+
+  await screen.findByText("Peran Dukungan senior sudah dibuat");
+  expect(sent.mock.calls[0]?.[1]).toMatchObject({
+    permissions: ["tills.view", "support-access.request"],
+  });
+});
+
 test("a changed role names who gets it, and keeps what this console does not know", async () => {
   const newerRole = role({ permissions: [...finance.permissions, newer] });
   team.roles = [supportRole, newerRole, ownerRole];

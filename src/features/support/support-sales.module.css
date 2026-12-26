@@ -1,0 +1,17 @@
+.outlet {
+  width: 200px;
+}
+
+.staff,
+.status {
+  width: 176px;
+}
+
+.payment {
+  width: 152px;
+}
+
+.total {
+  width: 136px;
+  text-align: end;
+}

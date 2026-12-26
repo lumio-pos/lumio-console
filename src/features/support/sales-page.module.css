@@ -1,0 +1,21 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumio-space-12);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumio-space-12);
+}
+
+.outlet {
+  width: 200px;
+}
+
+.period {
+  width: 184px;
+}

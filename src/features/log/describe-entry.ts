@@ -38,6 +38,15 @@ const Details = v.object({
   days: lenient(v.number()),
   endsAt: lenient(v.pipe(v.string(), v.isoTimestamp())),
   reason: text,
+  staffName: text,
+  expiresAt: lenient(v.pipe(v.string(), v.isoTimestamp())),
+  // Null stands for all of them.
+  outletName: lenient(v.nullable(v.string())),
+  businessDateFrom: lenient(v.pipe(v.string(), v.isoDate())),
+  businessDateTo: lenient(v.pipe(v.string(), v.isoDate())),
+  receiptNumber: text,
+  errorCode: text,
+  deviceName: text,
   before: Changed,
   after: Changed,
 });
@@ -74,6 +83,14 @@ const titles = defineMessages({
     id: "log.entry.markPaid",
     defaultMessage: "Menandai {number} lunas",
   },
+  openSale: {
+    id: "log.entry.openSale",
+    defaultMessage: "Membuka penjualan {number}",
+  },
+  openFailedOperation: {
+    id: "log.entry.openFailedOperation",
+    defaultMessage: "Membuka operasi gagal {code}",
+  },
   other: { id: "log.entry.other", defaultMessage: "Kegiatan lain" },
 });
 const factors = defineMessages({
@@ -102,6 +119,14 @@ const permissionNames = defineMessages({
   "tenants.extend": {
     id: "log.permission.extend",
     defaultMessage: "memperpanjang masa coba dan tenggang",
+  },
+  "tills.view": {
+    id: "log.permission.viewTills",
+    defaultMessage: "melihat kondisi perangkat",
+  },
+  "support-access.request": {
+    id: "log.permission.requestAccess",
+    defaultMessage: "meminta akses penjualan",
   },
 });
 const changeMessages = defineMessages<{
@@ -153,6 +178,27 @@ const retentionMessage = defineMessage({
   id: "log.entry.retention",
   defaultMessage: "12 bulan setelah toko tidak aktif",
 });
+const accessMessages = defineMessages<{
+  allowed: { name: string; end: string };
+  refused: { name: string };
+}>({
+  allowed: {
+    id: "log.entry.accessAllowed",
+    defaultMessage: "Untuk {name}, sampai {end}",
+  },
+  refused: {
+    id: "log.entry.accessRefused",
+    defaultMessage: "Untuk {name}",
+  },
+});
+const throughAccessMessage = defineMessage({
+  id: "log.entry.throughAccess",
+  defaultMessage: "Lewat akses dukungan",
+});
+const allOutletsMessage = defineMessage({
+  id: "log.entry.allOutlets",
+  defaultMessage: "Semua outlet",
+});
 
 /** One entry of the log in words: what was done, and the details below it. */
 export function describeEntry(
@@ -192,6 +238,26 @@ export function describeEntry(
       from !== undefined &&
       to !== undefined &&
       intl.formatMessage(changeMessages[key], { before: from, after: to })
+    );
+  }
+
+  function day(date: string) {
+    return new Date(`${date}T00:00:00+07:00`);
+  }
+
+  function outlet() {
+    return data.outletName === null
+      ? intl.formatMessage(allOutletsMessage)
+      : data.outletName;
+  }
+
+  function days() {
+    const { businessDateFrom: from, businessDateTo: to } = data;
+    // One day alone when both are the same.
+    return (
+      from &&
+      to &&
+      intl.formatDateTimeRange(day(from), day(to), { dateStyle: "medium" })
     );
   }
 
@@ -274,9 +340,7 @@ export function describeEntry(
           data.total !== undefined && formatRupiah(data.total),
           data.paidOn &&
             intl.formatMessage(receivedMessage, {
-              date: intl.formatDate(`${data.paidOn}T00:00:00+07:00`, {
-                dateStyle: "medium",
-              }),
+              date: intl.formatDate(day(data.paidOn), { dateStyle: "medium" }),
             }),
           data.reference,
         ),
@@ -306,6 +370,49 @@ export function describeEntry(
       return {
         title: say(actionNames[action]),
         detail: intl.formatMessage(retentionMessage),
+      };
+    case "support_access.request":
+      return { title: say(actionNames[action]), detail: data.reason };
+    case "support_access.allow":
+      return {
+        title: say(actionNames[action]),
+        detail:
+          data.staffName &&
+          data.expiresAt &&
+          intl.formatMessage(accessMessages.allowed, {
+            name: data.staffName,
+            end: `${intl.formatDate(data.expiresAt, { dateStyle: "medium" })}, ${intl.formatTime(data.expiresAt, { timeStyle: "short" })}`,
+          }),
+      };
+    case "support_access.refuse":
+      return {
+        title: say(actionNames[action]),
+        detail:
+          data.staffName &&
+          intl.formatMessage(accessMessages.refused, { name: data.staffName }),
+      };
+    case "support_access.end":
+      return { title: say(actionNames[action]) };
+    case "support_access.list_sales":
+      return {
+        title: say(actionNames[action]),
+        detail: [outlet(), days()].filter(Boolean).join(", ") || undefined,
+      };
+    case "support_access.open_sale":
+      return {
+        title: data.receiptNumber
+          ? say(titles.openSale, { number: data.receiptNumber })
+          : say(actionNames[action]),
+        detail: intl.formatMessage(throughAccessMessage),
+      };
+    case "support_access.list_failed_operations":
+      return { title: say(actionNames[action]), detail: outlet() };
+    case "support_access.open_failed_operation":
+      return {
+        title: data.errorCode
+          ? say(titles.openFailedOperation, { code: data.errorCode })
+          : say(actionNames[action]),
+        detail: join(data.deviceName, outlet()),
       };
     default:
       return { title: say(titles.other), detail: action };

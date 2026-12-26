@@ -28,11 +28,16 @@ import type {
   ListPlatformInvoicesParams,
   ListPlatformRolesParams,
   ListPlatformStaffParams,
+  ListPlatformSupportFailedOperationsParams,
+  ListPlatformSupportSalesParams,
   ListPlatformTenantsParams,
+  ListPlatformTillFailedOperationsParams,
   NotSignedInResponse,
   PayloadTooLargeResponse,
   PlatformAuditActorListBody,
   PlatformAuditEntryListBody,
+  PlatformFailedOperationBody,
+  PlatformFailedOperationListBody,
   PlatformInvoiceBody,
   PlatformInvoiceListBody,
   PlatformInvoiceMarkPaid,
@@ -50,13 +55,18 @@ import type {
   PlatformStaffCreate,
   PlatformStaffListBody,
   PlatformStaffUpdate,
+  PlatformSupportAccessBody,
+  PlatformSupportAccessCreate,
   PlatformTenantDetailBody,
   PlatformTenantExtend,
   PlatformTenantListBody,
   PlatformTenantSuspend,
   PlatformTenantUnsuspend,
+  PlatformTillListBody,
   RateLimitedOrBusyResponse,
   RateLimitedResponse,
+  SaleBody,
+  SaleListBody,
 } from "./model/index.valibot.ts";
 
 import { request } from "../request.ts";
@@ -3913,3 +3923,1800 @@ export const useUnsuspendPlatformTenant = <
     queryClient,
   );
 };
+
+export const getListPlatformTillsUrl = (tenantId: string) => {
+  return `/api/platform/tenants/${tenantId}/tills`;
+};
+
+/**
+ * Returns every till of the shop that is not revoked, by the name of the outlet and then of the till, in one piece without pages. It needs `tills.view` and no consent of the shop, because it holds no content. An empty list means that the shop never connected a till, or revoked all of them.
+ * @summary List the tills of a shop
+ */
+export const listPlatformTills = async (
+  tenantId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformTillListBody> => {
+  return request<PlatformTillListBody>(getListPlatformTillsUrl(tenantId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPlatformTillsQueryKey = (tenantId: string) => {
+  return [`/api/platform/tenants/${tenantId}/tills`] as const;
+};
+
+export const getListPlatformTillsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlatformTills>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTills>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPlatformTillsQueryKey(tenantId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPlatformTills>>
+  > = ({ signal }) =>
+    listPlatformTills(tenantId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: tenantId !== null && tenantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlatformTills>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListPlatformTillsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlatformTills>>
+>;
+export type ListPlatformTillsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns every till of the shop that is not revoked, by the name of the outlet and then of the till, in one piece without pages. It needs `tills.view` and no consent of the shop, because it holds no content. An empty list means that the shop never connected a till, or revoked all of them.
+ * @summary List the tills of a shop
+ */
+export function useListPlatformTills<
+  TData = Awaited<ReturnType<typeof listPlatformTills>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTills>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformTills>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformTills>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns every till of the shop that is not revoked, by the name of the outlet and then of the till, in one piece without pages. It needs `tills.view` and no consent of the shop, because it holds no content. An empty list means that the shop never connected a till, or revoked all of them.
+ * @summary List the tills of a shop
+ */
+export function useListPlatformTills<
+  TData = Awaited<ReturnType<typeof listPlatformTills>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTills>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformTills>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformTills>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns every till of the shop that is not revoked, by the name of the outlet and then of the till, in one piece without pages. It needs `tills.view` and no consent of the shop, because it holds no content. An empty list means that the shop never connected a till, or revoked all of them.
+ * @summary List the tills of a shop
+ */
+export function useListPlatformTills<
+  TData = Awaited<ReturnType<typeof listPlatformTills>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTills>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns every till of the shop that is not revoked, by the name of the outlet and then of the till, in one piece without pages. It needs `tills.view` and no consent of the shop, because it holds no content. An empty list means that the shop never connected a till, or revoked all of them.
+ * @summary List the tills of a shop
+ */
+export function useListPlatformTills<
+  TData = Awaited<ReturnType<typeof listPlatformTills>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTills>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListPlatformTillsQueryOptions(tenantId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListPlatformTillFailedOperationsUrl = (
+  tenantId: string,
+  deviceId: string,
+  params?: ListPlatformTillFailedOperationsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/platform/tenants/${tenantId}/tills/${deviceId}/failed-operations?${stringifiedParams}`
+    : `/api/platform/tenants/${tenantId}/tills/${deviceId}/failed-operations`;
+};
+
+/**
+ * Returns one page of the operations of a till that the server put aside, newest first, by `failedAt` and then `id`. It needs `tills.view` and no consent of the shop: it gives the time and the error code, never the content. The page holds no total: `meta.hasMore` says whether rows follow.
+ * @summary List the failed operations of a till
+ */
+export const listPlatformTillFailedOperations = async (
+  tenantId: string,
+  deviceId: string,
+  params?: ListPlatformTillFailedOperationsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformFailedOperationListBody> => {
+  return request<PlatformFailedOperationListBody>(
+    getListPlatformTillFailedOperationsUrl(tenantId, deviceId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListPlatformTillFailedOperationsQueryKey = (
+  tenantId: string,
+  deviceId: string,
+  params?: ListPlatformTillFailedOperationsParams,
+) => {
+  return [
+    `/api/platform/tenants/${tenantId}/tills/${deviceId}/failed-operations`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListPlatformTillFailedOperationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  deviceId: string,
+  params?: ListPlatformTillFailedOperationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListPlatformTillFailedOperationsQueryKey(tenantId, deviceId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPlatformTillFailedOperations>>
+  > = ({ signal }) =>
+    listPlatformTillFailedOperations(tenantId, deviceId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      tenantId !== null &&
+      tenantId !== undefined &&
+      deviceId !== null &&
+      deviceId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListPlatformTillFailedOperationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlatformTillFailedOperations>>
+>;
+export type ListPlatformTillFailedOperationsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the operations of a till that the server put aside, newest first, by `failedAt` and then `id`. It needs `tills.view` and no consent of the shop: it gives the time and the error code, never the content. The page holds no total: `meta.hasMore` says whether rows follow.
+ * @summary List the failed operations of a till
+ */
+export function useListPlatformTillFailedOperations<
+  TData = Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  deviceId: string,
+  params: undefined | ListPlatformTillFailedOperationsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformTillFailedOperations>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the operations of a till that the server put aside, newest first, by `failedAt` and then `id`. It needs `tills.view` and no consent of the shop: it gives the time and the error code, never the content. The page holds no total: `meta.hasMore` says whether rows follow.
+ * @summary List the failed operations of a till
+ */
+export function useListPlatformTillFailedOperations<
+  TData = Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  deviceId: string,
+  params?: ListPlatformTillFailedOperationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformTillFailedOperations>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the operations of a till that the server put aside, newest first, by `failedAt` and then `id`. It needs `tills.view` and no consent of the shop: it gives the time and the error code, never the content. The page holds no total: `meta.hasMore` says whether rows follow.
+ * @summary List the failed operations of a till
+ */
+export function useListPlatformTillFailedOperations<
+  TData = Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  deviceId: string,
+  params?: ListPlatformTillFailedOperationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the operations of a till that the server put aside, newest first, by `failedAt` and then `id`. It needs `tills.view` and no consent of the shop: it gives the time and the error code, never the content. The page holds no total: `meta.hasMore` says whether rows follow.
+ * @summary List the failed operations of a till
+ */
+export function useListPlatformTillFailedOperations<
+  TData = Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  deviceId: string,
+  params?: ListPlatformTillFailedOperationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformTillFailedOperations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListPlatformTillFailedOperationsQueryOptions(
+    tenantId,
+    deviceId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetPlatformSupportAccessUrl = (tenantId: string) => {
+  return `/api/platform/tenants/${tenantId}/support-access`;
+};
+
+/**
+ * Returns the latest support request of the caller for the shop, or null when they never asked. It needs `support-access.request`. The request of a colleague is not shown, because every reader needs one of their own.
+ * @summary Get the own support access to a shop
+ */
+export const getPlatformSupportAccess = async (
+  tenantId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformSupportAccessBody> => {
+  return request<PlatformSupportAccessBody>(
+    getGetPlatformSupportAccessUrl(tenantId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetPlatformSupportAccessQueryKey = (tenantId: string) => {
+  return [`/api/platform/tenants/${tenantId}/support-access`] as const;
+};
+
+export const getGetPlatformSupportAccessQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPlatformSupportAccessQueryKey(tenantId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPlatformSupportAccess>>
+  > = ({ signal }) =>
+    getPlatformSupportAccess(tenantId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: tenantId !== null && tenantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPlatformSupportAccessQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlatformSupportAccess>>
+>;
+export type GetPlatformSupportAccessQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the latest support request of the caller for the shop, or null when they never asked. It needs `support-access.request`. The request of a colleague is not shown, because every reader needs one of their own.
+ * @summary Get the own support access to a shop
+ */
+export function useGetPlatformSupportAccess<
+  TData = Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportAccess>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the latest support request of the caller for the shop, or null when they never asked. It needs `support-access.request`. The request of a colleague is not shown, because every reader needs one of their own.
+ * @summary Get the own support access to a shop
+ */
+export function useGetPlatformSupportAccess<
+  TData = Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportAccess>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the latest support request of the caller for the shop, or null when they never asked. It needs `support-access.request`. The request of a colleague is not shown, because every reader needs one of their own.
+ * @summary Get the own support access to a shop
+ */
+export function useGetPlatformSupportAccess<
+  TData = Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the latest support request of the caller for the shop, or null when they never asked. It needs `support-access.request`. The request of a colleague is not shown, because every reader needs one of their own.
+ * @summary Get the own support access to a shop
+ */
+export function useGetPlatformSupportAccess<
+  TData = Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportAccess>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetPlatformSupportAccessQueryOptions(
+    tenantId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreatePlatformSupportAccessUrl = (tenantId: string) => {
+  return `/api/platform/tenants/${tenantId}/support-access`;
+};
+
+/**
+ * Asks the owner of the shop for access to its sales. It needs `support-access.request`. The owner answers in the web back office. Once allowed, the access runs for 24 hours, and the shop can end it earlier. A repeat with the same `id` and the same reason answers 200 with the request as it is now. After a refusal or an end the caller may ask again. It writes `support_access.request` to the log.
+ * @summary Ask a shop for support access
+ */
+export const createPlatformSupportAccess = async (
+  tenantId: string,
+  platformSupportAccessCreate: PlatformSupportAccessCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformSupportAccessBody> => {
+  return request<PlatformSupportAccessBody>(
+    getCreatePlatformSupportAccessUrl(tenantId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(platformSupportAccessCreate),
+    },
+  );
+};
+
+export const getCreatePlatformSupportAccessMutationKey = () =>
+  ["createPlatformSupportAccess"] as const;
+
+export const getCreatePlatformSupportAccessMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPlatformSupportAccess>>,
+    TError,
+    CreatePlatformSupportAccessMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPlatformSupportAccess>>,
+  TError,
+  CreatePlatformSupportAccessMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreatePlatformSupportAccessMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPlatformSupportAccess>>,
+    CreatePlatformSupportAccessMutationVariables
+  > = (props) => {
+    const { tenantId, data } = props ?? {};
+
+    return createPlatformSupportAccess(tenantId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePlatformSupportAccessMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPlatformSupportAccess>>
+>;
+export type CreatePlatformSupportAccessMutationBody =
+  PlatformSupportAccessCreate;
+export type CreatePlatformSupportAccessMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreatePlatformSupportAccessMutationVariables = {
+  tenantId: string;
+  data: PlatformSupportAccessCreate;
+};
+
+/**
+ * Asks the owner of the shop for access to its sales. It needs `support-access.request`. The owner answers in the web back office. Once allowed, the access runs for 24 hours, and the shop can end it earlier. A repeat with the same `id` and the same reason answers 200 with the request as it is now. After a refusal or an end the caller may ask again. It writes `support_access.request` to the log.
+ * @summary Ask a shop for support access
+ */
+export const useCreatePlatformSupportAccess = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createPlatformSupportAccess>>,
+      TError,
+      CreatePlatformSupportAccessMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createPlatformSupportAccess>>,
+  TError,
+  CreatePlatformSupportAccessMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreatePlatformSupportAccessMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListPlatformSupportSalesUrl = (
+  tenantId: string,
+  params?: ListPlatformSupportSalesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/platform/tenants/${tenantId}/support-access/sales?${stringifiedParams}`
+    : `/api/platform/tenants/${tenantId}/support-access/sales`;
+};
+
+/**
+ * Returns one page of the sales of the shop, newest first, by `soldAt` and then `id`, in the shape of `listSales`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_sales` to the log and to the history of the shop, except for a page after the first.
+ * @summary List sales of a shop under support access
+ */
+export const listPlatformSupportSales = async (
+  tenantId: string,
+  params?: ListPlatformSupportSalesParams,
+  options?: Parameters<typeof request>[1],
+): Promise<SaleListBody> => {
+  return request<SaleListBody>(
+    getListPlatformSupportSalesUrl(tenantId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListPlatformSupportSalesQueryKey = (
+  tenantId: string,
+  params?: ListPlatformSupportSalesParams,
+) => {
+  return [
+    `/api/platform/tenants/${tenantId}/support-access/sales`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListPlatformSupportSalesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlatformSupportSales>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  params?: ListPlatformSupportSalesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformSupportSales>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListPlatformSupportSalesQueryKey(tenantId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPlatformSupportSales>>
+  > = ({ signal }) =>
+    listPlatformSupportSales(tenantId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: tenantId !== null && tenantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlatformSupportSales>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListPlatformSupportSalesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlatformSupportSales>>
+>;
+export type ListPlatformSupportSalesQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the sales of the shop, newest first, by `soldAt` and then `id`, in the shape of `listSales`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_sales` to the log and to the history of the shop, except for a page after the first.
+ * @summary List sales of a shop under support access
+ */
+export function useListPlatformSupportSales<
+  TData = Awaited<ReturnType<typeof listPlatformSupportSales>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  params: undefined | ListPlatformSupportSalesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformSupportSales>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformSupportSales>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformSupportSales>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the sales of the shop, newest first, by `soldAt` and then `id`, in the shape of `listSales`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_sales` to the log and to the history of the shop, except for a page after the first.
+ * @summary List sales of a shop under support access
+ */
+export function useListPlatformSupportSales<
+  TData = Awaited<ReturnType<typeof listPlatformSupportSales>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  params?: ListPlatformSupportSalesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformSupportSales>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformSupportSales>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformSupportSales>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the sales of the shop, newest first, by `soldAt` and then `id`, in the shape of `listSales`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_sales` to the log and to the history of the shop, except for a page after the first.
+ * @summary List sales of a shop under support access
+ */
+export function useListPlatformSupportSales<
+  TData = Awaited<ReturnType<typeof listPlatformSupportSales>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  params?: ListPlatformSupportSalesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformSupportSales>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the sales of the shop, newest first, by `soldAt` and then `id`, in the shape of `listSales`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_sales` to the log and to the history of the shop, except for a page after the first.
+ * @summary List sales of a shop under support access
+ */
+export function useListPlatformSupportSales<
+  TData = Awaited<ReturnType<typeof listPlatformSupportSales>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  params?: ListPlatformSupportSalesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformSupportSales>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListPlatformSupportSalesQueryOptions(
+    tenantId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetPlatformSupportSaleUrl = (
+  tenantId: string,
+  saleId: string,
+) => {
+  return `/api/platform/tenants/${tenantId}/support-access/sales/${saleId}`;
+};
+
+/**
+ * Returns one sale in the shape of `getSale`, with `costAmount` null on every line, because no support case needs what the shop pays. It holds no PIN. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_sale` to the log and to the history of the shop.
+ * @summary Get a sale of a shop under support access
+ */
+export const getPlatformSupportSale = async (
+  tenantId: string,
+  saleId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<SaleBody> => {
+  return request<SaleBody>(getGetPlatformSupportSaleUrl(tenantId, saleId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPlatformSupportSaleQueryKey = (
+  tenantId: string,
+  saleId: string,
+) => {
+  return [
+    `/api/platform/tenants/${tenantId}/support-access/sales/${saleId}`,
+  ] as const;
+};
+
+export const getGetPlatformSupportSaleQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlatformSupportSale>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  saleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportSale>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetPlatformSupportSaleQueryKey(tenantId, saleId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPlatformSupportSale>>
+  > = ({ signal }) =>
+    getPlatformSupportSale(tenantId, saleId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      tenantId !== null &&
+      tenantId !== undefined &&
+      saleId !== null &&
+      saleId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlatformSupportSale>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPlatformSupportSaleQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlatformSupportSale>>
+>;
+export type GetPlatformSupportSaleQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one sale in the shape of `getSale`, with `costAmount` null on every line, because no support case needs what the shop pays. It holds no PIN. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_sale` to the log and to the history of the shop.
+ * @summary Get a sale of a shop under support access
+ */
+export function useGetPlatformSupportSale<
+  TData = Awaited<ReturnType<typeof getPlatformSupportSale>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  saleId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportSale>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportSale>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportSale>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one sale in the shape of `getSale`, with `costAmount` null on every line, because no support case needs what the shop pays. It holds no PIN. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_sale` to the log and to the history of the shop.
+ * @summary Get a sale of a shop under support access
+ */
+export function useGetPlatformSupportSale<
+  TData = Awaited<ReturnType<typeof getPlatformSupportSale>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  saleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportSale>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportSale>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportSale>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one sale in the shape of `getSale`, with `costAmount` null on every line, because no support case needs what the shop pays. It holds no PIN. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_sale` to the log and to the history of the shop.
+ * @summary Get a sale of a shop under support access
+ */
+export function useGetPlatformSupportSale<
+  TData = Awaited<ReturnType<typeof getPlatformSupportSale>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  saleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportSale>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one sale in the shape of `getSale`, with `costAmount` null on every line, because no support case needs what the shop pays. It holds no PIN. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_sale` to the log and to the history of the shop.
+ * @summary Get a sale of a shop under support access
+ */
+export function useGetPlatformSupportSale<
+  TData = Awaited<ReturnType<typeof getPlatformSupportSale>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  saleId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportSale>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetPlatformSupportSaleQueryOptions(
+    tenantId,
+    saleId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListPlatformSupportFailedOperationsUrl = (
+  tenantId: string,
+  params?: ListPlatformSupportFailedOperationsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/platform/tenants/${tenantId}/support-access/failed-operations?${stringifiedParams}`
+    : `/api/platform/tenants/${tenantId}/support-access/failed-operations`;
+};
+
+/**
+ * Returns one page of the failed operations of every till of the shop, newest first, by `failedAt` and then `id`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_failed_operations` to the log and to the history of the shop, except for a page after the first.
+ * @summary List the failed operations of a shop under support access
+ */
+export const listPlatformSupportFailedOperations = async (
+  tenantId: string,
+  params?: ListPlatformSupportFailedOperationsParams,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformFailedOperationListBody> => {
+  return request<PlatformFailedOperationListBody>(
+    getListPlatformSupportFailedOperationsUrl(tenantId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListPlatformSupportFailedOperationsQueryKey = (
+  tenantId: string,
+  params?: ListPlatformSupportFailedOperationsParams,
+) => {
+  return [
+    `/api/platform/tenants/${tenantId}/support-access/failed-operations`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListPlatformSupportFailedOperationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  params?: ListPlatformSupportFailedOperationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListPlatformSupportFailedOperationsQueryKey(tenantId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>
+  > = ({ signal }) =>
+    listPlatformSupportFailedOperations(tenantId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: tenantId !== null && tenantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListPlatformSupportFailedOperationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>
+>;
+export type ListPlatformSupportFailedOperationsQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the failed operations of every till of the shop, newest first, by `failedAt` and then `id`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_failed_operations` to the log and to the history of the shop, except for a page after the first.
+ * @summary List the failed operations of a shop under support access
+ */
+export function useListPlatformSupportFailedOperations<
+  TData = Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  params: undefined | ListPlatformSupportFailedOperationsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the failed operations of every till of the shop, newest first, by `failedAt` and then `id`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_failed_operations` to the log and to the history of the shop, except for a page after the first.
+ * @summary List the failed operations of a shop under support access
+ */
+export function useListPlatformSupportFailedOperations<
+  TData = Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  params?: ListPlatformSupportFailedOperationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the failed operations of every till of the shop, newest first, by `failedAt` and then `id`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_failed_operations` to the log and to the history of the shop, except for a page after the first.
+ * @summary List the failed operations of a shop under support access
+ */
+export function useListPlatformSupportFailedOperations<
+  TData = Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  params?: ListPlatformSupportFailedOperationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the failed operations of every till of the shop, newest first, by `failedAt` and then `id`. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.list_failed_operations` to the log and to the history of the shop, except for a page after the first.
+ * @summary List the failed operations of a shop under support access
+ */
+export function useListPlatformSupportFailedOperations<
+  TData = Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  params?: ListPlatformSupportFailedOperationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformSupportFailedOperations>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListPlatformSupportFailedOperationsQueryOptions(
+    tenantId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetPlatformSupportFailedOperationUrl = (
+  tenantId: string,
+  operationId: string,
+) => {
+  return `/api/platform/tenants/${tenantId}/support-access/failed-operations/${operationId}`;
+};
+
+/**
+ * Returns one failed operation with what the server could read of its content. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_failed_operation` to the log and to the history of the shop.
+ * @summary Get a failed operation under support access
+ */
+export const getPlatformSupportFailedOperation = async (
+  tenantId: string,
+  operationId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformFailedOperationBody> => {
+  return request<PlatformFailedOperationBody>(
+    getGetPlatformSupportFailedOperationUrl(tenantId, operationId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetPlatformSupportFailedOperationQueryKey = (
+  tenantId: string,
+  operationId: string,
+) => {
+  return [
+    `/api/platform/tenants/${tenantId}/support-access/failed-operations/${operationId}`,
+  ] as const;
+};
+
+export const getGetPlatformSupportFailedOperationQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  operationId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetPlatformSupportFailedOperationQueryKey(tenantId, operationId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>
+  > = ({ signal }) =>
+    getPlatformSupportFailedOperation(tenantId, operationId, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      tenantId !== null &&
+      tenantId !== undefined &&
+      operationId !== null &&
+      operationId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPlatformSupportFailedOperationQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>
+>;
+export type GetPlatformSupportFailedOperationQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one failed operation with what the server could read of its content. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_failed_operation` to the log and to the history of the shop.
+ * @summary Get a failed operation under support access
+ */
+export function useGetPlatformSupportFailedOperation<
+  TData = Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  operationId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one failed operation with what the server could read of its content. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_failed_operation` to the log and to the history of the shop.
+ * @summary Get a failed operation under support access
+ */
+export function useGetPlatformSupportFailedOperation<
+  TData = Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  operationId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one failed operation with what the server could read of its content. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_failed_operation` to the log and to the history of the shop.
+ * @summary Get a failed operation under support access
+ */
+export function useGetPlatformSupportFailedOperation<
+  TData = Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  operationId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one failed operation with what the server could read of its content. It needs `support-access.request` and a running support access of the caller, whatever the role: without one it answers 403 `E-700030`, also to the Owner role and also when the access of a colleague runs. Every answer writes `support_access.open_failed_operation` to the log and to the history of the shop.
+ * @summary Get a failed operation under support access
+ */
+export function useGetPlatformSupportFailedOperation<
+  TData = Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  tenantId: string,
+  operationId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSupportFailedOperation>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetPlatformSupportFailedOperationQueryOptions(
+    tenantId,
+    operationId,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

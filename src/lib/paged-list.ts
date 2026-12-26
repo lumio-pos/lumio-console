@@ -20,6 +20,11 @@ export const PageNumber = v.optional(
   1,
 );
 
+/** Of what a list is filtered by. */
+export const FilterId = v.optional(
+  v.fallback(v.optional(v.pipe(v.string(), v.uuid())), undefined),
+);
+
 /**
  * The `placeholderData` of a list: its last rows stay until the next ones are
  * there. A last answer without rows does not, because the page says why it was

@@ -1,0 +1,33 @@
+.button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* The row holds what the button covers, not the button as in a Table. */
+.cell .button {
+  position: static;
+}
+
+.button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.button:hover {
+  text-decoration: underline;
+}
+
+.button:focus-visible {
+  outline: none;
+}
+
+.button:focus-visible::after {
+  outline: 2px solid var(--lumio-color-border-focus);
+  outline-offset: calc(-1 * var(--lumio-space-2));
+}

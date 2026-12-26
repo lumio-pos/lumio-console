@@ -67,4 +67,36 @@ export const actionNames = defineMessages({
     id: "log.action.shopDeleted",
     defaultMessage: "Menghapus data toko",
   },
+  "support_access.request": {
+    id: "log.action.requestAccess",
+    defaultMessage: "Meminta akses penjualan",
+  },
+  "support_access.allow": {
+    id: "log.action.allowAccess",
+    defaultMessage: "Mengizinkan akses dukungan",
+  },
+  "support_access.refuse": {
+    id: "log.action.refuseAccess",
+    defaultMessage: "Menolak akses dukungan",
+  },
+  "support_access.end": {
+    id: "log.action.endAccess",
+    defaultMessage: "Mengakhiri akses dukungan",
+  },
+  "support_access.list_sales": {
+    id: "log.action.listSales",
+    defaultMessage: "Membuka daftar penjualan",
+  },
+  "support_access.open_sale": {
+    id: "log.action.openSale",
+    defaultMessage: "Membuka penjualan",
+  },
+  "support_access.list_failed_operations": {
+    id: "log.action.listFailedOperations",
+    defaultMessage: "Membuka daftar operasi gagal",
+  },
+  "support_access.open_failed_operation": {
+    id: "log.action.openFailedOperation",
+    defaultMessage: "Membuka operasi gagal",
+  },
 });

@@ -133,9 +133,12 @@ export const ErrorDetail = v.pipe(
         "E-700021",
         "E-700022",
         "E-700023",
+        "E-700030",
+        "E-700031",
+        "E-700032",
       ]),
       v.description(
-        "Machine-readable error code, `E-` then a 2-digit feature block and a 4-digit serial. Block `10` holds the codes any route can return. The HTTP status is not part of the code. Clients branch on this value, never on `message`.\n\n- `E-100001`: status 500. An unexpected error in the service. The cause is logged with the request id, never returned.\n- `E-100002`: status 404. No route matches the path.\n- `E-100003`: status 405. The path exists but not for this method. The `Allow` header lists the methods it accepts.\n- `E-100004`: status 503. The database cannot serve the request now, a statement ran past its time limit, or the request was stopped to end a deadlock. Retry later.\n- `E-100005`: status 400. The request body is not JSON, is not valid JSON, does not match the schema of the operation, breaks a rule of one field, or is JSON that took more than 30 seconds to arrive, except on `pushOperations`. `field` names the field, or is `_root` when the body as a whole is refused.\n- `E-100006`: status 413. The request body is over the size limit of the operation.\n- `E-100007`: status 429. A request budget is used up: one of the client, or one of the whole service where the operation says so. The `Retry-After` header gives the whole seconds to wait. Nothing of the request was done.\n- `E-100008`: status 400. A query or path parameter is missing, malformed or out of range. `field` names the parameter, or is `_root` when the query cannot be read as a whole.\n- `E-100009`: status 409. A create repeats the `id` of an existing record with other values, or an option of a modifier group has the `id` of an option of another group, and `field` names it. The same `id` with the same values answers like the first create.\n- `E-100010`: status 403. The tenant is `read_only`, so the write is refused. Reads and the writes that keep the account in order stay open.\n- `E-100011`: status 400, field `cursor`. The cursor is malformed. Take it from `meta.nextCursor` of the previous page and send it unchanged.\n- `E-110001`: status 400, field `email`. Not a plain ASCII address `local@domain` of 3 to 254 characters: the local part is dot-separated atoms of letters, digits and the RFC 5322 symbols, 1 to 64 characters, and the domain has two or more labels of letters, digits and hyphens, none starting or ending with a hyphen.\n- `E-110002`: status 400, field `password`, or `newPassword` on `changePassword`. Not 8 to 128 characters.\n- `E-110003`: status 400, field `businessName`. Empty, over 100 characters, blank at either end, or holding a control character.\n- `E-110004`: status 400, field `code`. The code is wrong, expired or tried too often.\n- `E-110005`: status 401. Wrong email or password, locked account or deactivated profile. The causes are not told apart.\n- `E-110006`: status 401. No live session: no cookie and no bearer token, both of them, or a credential that is unknown, of another kind, signed out, revoked or expired. Also a cashier device whose `x-lumio-staff` header is missing or does not fit, on an operation that needs the staff member.\n- `E-110007`: status 403. A browser request that comes from another site, or an unsafe request whose `x-csrf-token` header is missing or does not match its session.\n- `E-110008`: status 400, field `token`. The reset link is unknown, used or expired.\n- `E-110009`: status 429. Too many password checks or PIN hashes at once. Retry after a few seconds.\n- `E-110010`: status 400, field `currentPassword`. The current password is wrong, or the account is locked.\n- `E-110011`: status 403. The signed-in user lacks the permission the operation needs.\n- `E-110012`: status 401. The refresh token is unknown, expired or reused.\n- `E-110013`: status 400, field `token`. The invitation link is malformed, unknown, used, cancelled or expired, or its staff profile is inactive. The causes are not told apart.\n- `E-110014`: status 409. The email of the invitation already has an account.\n- `E-110015`: status 404. The invitation is not found. An invitation of another tenant, or of a staff profile outside the outlets the caller works in, is not found either.\n- `E-110016`: status 409. The staff profile cannot be invited: it is inactive, has an account, or has a pending invitation.\n- `E-110017`: status 400, field `turnstileToken`. The Turnstile token is missing, too long, not valid, expired or used already. Get a new token from the widget and send the request again.\n- `E-120001`: status 403. A billing operation is called with a bearer token or a device credential. Billing is for the web back office only.\n- `E-120002`: status 404. The invoice is not found. An invoice of another tenant is not found either.\n- `E-130001`: status 403. The Owner role cannot be edited or deleted.\n- `E-130002`: status 409, field `name`. A role with this name exists, ignoring letter case.\n- `E-130003`: status 404. The role is not found. A role of another tenant is not found either.\n- `E-130004`: status 409. A staff profile holds the role, so it cannot be deleted.\n- `E-130005`: status 403. The caller lacks a permission that the change would give to a role, or the staff profile it changes holds, or would hold, a role with a permission the caller lacks. A cashier device gets it too when it gives a profile with a back-office account a new role or deactivates it.\n- `E-130007`: status 409. The change would leave the tenant without an active staff profile that holds the Owner role, works in all outlets and has a back-office account.\n- `E-130008`: status 400, field `permissions.<n>`, `n` counting from 0. The list holds `roles.manage`, which the Owner role alone holds.\n- `E-140001`: status 409, field `name`. A tender with this name exists, ignoring letter case.\n- `E-140002`: status 400, field `kind`. A `cash` tender cannot be created, because every tenant has one.\n- `E-140003`: status 404. The tender is not found. A tender of another tenant is not found either.\n- `E-140004`: status 409, field `isActive`. The `cash` tender cannot be made inactive.\n- `E-140005`: status 400, field `tenderIds`. The list of tenders of an outlet lacks the `cash` tender or holds an inactive or unknown tender.\n- `E-140006`: status 400, field `pbjtRate`. The PBJT rate is above 10.\n- `E-140007`: status 409, field `name`. A discount with this name exists, ignoring letter case.\n- `E-140008`: status 400, the field that is wrong. A value does not fit the `kind` of the discount, or `percent` is 0.\n- `E-140009`: status 404. The discount is not found. A discount of another tenant is not found either.\n- `E-140010`: status 409. The device already holds the most printers it may, which is 5.\n- `E-140011`: status 404. The printer is not found on this device. A printer of another device or tenant is not found either.\n- `E-150001`: status 404. The shift is not found. A shift of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-150003`: status 409. The shift is closed already, so it cannot be closed again.\n- `E-160001`: status 404. The staff profile is not found. A profile of another tenant, or outside the outlets the caller works in, is not found either.\n- `E-160002`: status 400, field `pin`. The PIN is not exactly 6 digits.\n- `E-160003`: status 400, field `pin`. The PIN is too easy. The rule that matched is not told.\n- `E-160004`: status 409. The staff profile cannot be deleted, because a record names it.\n- `E-160005`: status 403. The staff PIN of a device call is wrong. An unknown profile, a profile with no PIN and a profile that is deactivated or does not work in the outlet of the device are not told apart from a wrong PIN.\n- `E-160006`: status 403. The staff profile is locked, for a while or until a manager sets a new PIN. The right PIN does not help.\n- `E-160007`: status 403. The staff member that a device names in `x-lumio-staff` is unknown, deactivated, without a PIN or not in the outlet of the device. The causes are not told apart. `createRefund` answers it when the PIN was right and the profile stopped being active in that outlet before the refund was written.\n- `E-170001`: status 404. The device is not found. A device of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-170002`: status 400, field `code`. The enrolment code is unknown, expired, used or ended, or its device is not the one the till names. The causes are not told apart.\n- `E-170003`: status 400, field `publicKey`. Not a P-256 public key in the format of `publicKey` in `enrolDevice`, or the proof does not verify with it.\n- `E-170004`: status 401. The device proof is invalid, or the refresh token is unknown, expired or reused. The causes are not told apart.\n- `E-170005`: status 403. The device is revoked.\n- `E-170006`: status 409. All 26 device letters of the outlet are in use.\n- `E-180001`: status 404. The outlet is not found. An outlet of another tenant is not found either.\n- `E-180002`: status 403. The outlet is outside the outlets the caller works in, or the operation needs a caller who works in all of them.\n- `E-180003`: status 409. The outlet has a device that is not revoked, so it cannot be archived.\n- `E-180004`: status 409. The outlet is archived, so it cannot be changed or given to a staff profile.\n- `E-180005`: status 404. The legal entity is not found.\n- `E-200001`: status 409. The `deviceEpoch` of the request is not the current enrolment of the device, so it was reset or enrolled again. Nothing is done. The device asks for a new enrolment.\n- `E-210003`: status 409, field `name`. A category with this name exists, ignoring letter case.\n- `E-210004`: status 404. The category is not found. A category of another tenant is not found either.\n- `E-210005`: status 409, field `isActive` or `categoryId`, or field `categoryName` of a row that `importItems` skipped. The category cannot be archived while it holds an active item, and an active item cannot be put in an archived category.\n- `E-210006`: status 409, field `barcode`. Another active item has this barcode.\n- `E-210007`: status 400, the field names which. A category, outlet, modifier group, item or ingredient that the body names does not exist, the ingredient is not an ingredient, or the item is not sold as goods.\n- `E-210009`: status 404. The item is not found. An item of another tenant is not found either.\n- `E-210010`: status 415, field `content-type`. The content type of the photo is not `image/jpeg`, `image/png` or `image/webp`.\n- `E-210011`: status 400. The bytes are not a readable JPEG, PNG or WebP image.\n- `E-210012`: status 400, field `minChoices`. `minChoices` is above `maxChoices`.\n- `E-210013`: status 400, field `options`. An active modifier group has fewer active options than the larger of `minChoices` and 1.\n- `E-210014`: status 400, the field names which. An option or a recipe names the same ingredient twice.\n- `E-210015`: status 404. The modifier group is not found. A group of another tenant is not found either.\n- `E-210017`: status 400, the field names which. A recipe quantity is zero or negative.\n- `E-210018`: status 400. The image is more than 8000 pixels on a side or more than 16 megapixels.\n- `E-210019`: status 503. The photo storage cannot take the file now, or is not set up. Nothing is stored. Retry later.\n- `E-220001`: status 404, the field names which. An item that a stock operation names does not exist in the tenant, or has no stock level in the outlet where `getStockLevel` asks for it, or a stock count that is asked for is not in the outlet. An item or a count of another tenant is not found either.\n- `E-220002`: status 409, the field names which. The item is not stocked, so it has no stock to change. A recipe does not change this.\n- `E-220003`: status 400, the field names which. A quantity is zero or negative where it must be above 0, a quantity change is zero, a threshold is negative, or the change would take the quantity on hand out of the range the API keeps, or a cost worked out from a count is too large to keep.\n- `E-220004`: status 400, the field names which. A unit cost is negative.\n- `E-220005`: status 400, field `reason` or `note`. The reason does not fit the operation or is `refund`, or the reason is `other` and there is no note.\n- `E-220006`: status 400, field `lines`, or the position of the line. The lines are empty, more than the operation takes (200 for goods in, 500 for a count), or name an item twice.\n- `E-400001`: status 404. The sale is not found. A sale of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-400002`: status 404. The refund is not found. A refund of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-400003`: status 400, field `lines.<n>.saleLineId`. A refund line names a line that is not on the sale, or names a line twice.\n- `E-400004`: status 409, field `lines.<n>.quantity`. The quantity is above what remains refundable on the line.\n- `E-400005`: status 400, field `tenderId`. The tender is unknown, is off, or is not accepted at the outlet of the sale.\n- `E-400006`: status 400, field `shiftId`. The refund names no shift, and its tender is cash or a cashier device makes it.\n- `E-400007`: status 409, field `shiftId`. The shift is unknown, is closed, or is not a shift of the outlet of the sale.\n- `E-400008`: status 400, field `note`. The reason is `other` and there is no note.\n- `E-600001`: status 400, field `businessDateFrom`. The first business date is after the last.\n- `E-600002`: status 400, field `businessDateTo`. The range is longer than 93 days.\n- `E-600003`: status 503. Another export holds the one export slot of the service, and it did not come free in 30 seconds. Nothing of the request was done. The `Retry-After` header gives the whole seconds to wait.\n- `E-600004`: status 503. The service already holds as many open owner dashboard streams as it allows: 50 in all, 10 of one tenant and 5 of one sign-in of the app. Nothing of the request was done. The `Retry-After` header gives the whole seconds to wait.\n- `E-600005`: status 404. The expense is not found. One of another tenant, or outside the outlets the caller works in, is not found either.\n- `E-700001`: status 401. The email, the password or the code of a member of the Lumio staff is wrong, or the account is locked.\n- `E-700002`: status 400, field `token`. The set-up link is malformed, unknown, used, replaced or past its 24 hours.\n- `E-700003`: status 400, field `code`. The code does not belong to the latest secret of the set-up link, or its 30 seconds are over.\n- `E-700004`: status 404. The member of the Lumio staff is not found.\n- `E-700005`: status 409. The change would leave the console without an Owner who has finished the set-up.\n- `E-700006`: status 409, field `email`. A member of the Lumio staff with this email exists.\n- `E-700007`: status 404. The role of the Lumio staff is not found.\n- `E-700008`: status 409, field `name`. A role of the Lumio staff with this name exists, ignoring letter case.\n- `E-700009`: status 409. A member of the Lumio staff has the role, so it cannot be deleted.\n- `E-700010`: status 403. The Owner role of the Lumio staff cannot be changed or deleted.\n- `E-700011`: status 404. The tenant is not found. A deleted tenant is not found either.\n- `E-700012`: status 404. The invoice is not found. An invoice of a deleted tenant is not found either.\n- `E-700013`: status 409. The invoice is already paid.\n- `E-700014`: status 409, field `total`. The total of the invoice is not the total that was sent. Nothing is paid.\n- `E-700015`: status 400, field `paidOn`. The date is after today in WIB.\n- `E-700016`: status 400, field `paidOn`. The date is before the WIB date the invoice was issued.\n- `E-700017`: status 409. The date gives a period that has already ended. Nothing is paid.\n- `E-700018`: status 409. No unpaid trial and no grace period of the shop is running, so there is nothing to extend: it has paid meanwhile, or its grace has ended.\n- `E-700019`: status 409, field `stateEndsAt`. The trial or the grace period does not end when the console showed. It was extended meanwhile, or the trial ran out and the grace period began.\n- `E-700020`: status 403. The shop was extended before, and only the Owner role extends it again.\n- `E-700021`: status 403, field `days`. More than 30 days on a trial or 14 on a grace period, which only the Owner role may give.\n- `E-700022`: status 409. The shop is suspended.\n- `E-700023`: status 409. The shop is not suspended.",
+        "Machine-readable error code, `E-` then a 2-digit feature block and a 4-digit serial. Block `10` holds the codes any route can return. The HTTP status is not part of the code. Clients branch on this value, never on `message`.\n\n- `E-100001`: status 500. An unexpected error in the service. The cause is logged with the request id, never returned.\n- `E-100002`: status 404. No route matches the path.\n- `E-100003`: status 405. The path exists but not for this method. The `Allow` header lists the methods it accepts.\n- `E-100004`: status 503. The database cannot serve the request now, a statement ran past its time limit, or the request was stopped to end a deadlock. Retry later.\n- `E-100005`: status 400. The request body is not JSON, is not valid JSON, does not match the schema of the operation, breaks a rule of one field, or is JSON that took more than 30 seconds to arrive, except on `pushOperations`. `field` names the field, or is `_root` when the body as a whole is refused.\n- `E-100006`: status 413. The request body is over the size limit of the operation.\n- `E-100007`: status 429. A request budget is used up: one of the client, or one of the whole service where the operation says so. The `Retry-After` header gives the whole seconds to wait. Nothing of the request was done.\n- `E-100008`: status 400. A query or path parameter is missing, malformed or out of range. `field` names the parameter, or is `_root` when the query cannot be read as a whole.\n- `E-100009`: status 409. A create repeats the `id` of an existing record with other values, or an option of a modifier group has the `id` of an option of another group, and `field` names it. The same `id` with the same values answers like the first create.\n- `E-100010`: status 403. The tenant is `read_only`, so the write is refused. Reads and the writes that keep the account in order stay open.\n- `E-100011`: status 400, field `cursor`. The cursor is malformed. Take it from `meta.nextCursor` of the previous page and send it unchanged.\n- `E-110001`: status 400, field `email`. Not a plain ASCII address `local@domain` of 3 to 254 characters: the local part is dot-separated atoms of letters, digits and the RFC 5322 symbols, 1 to 64 characters, and the domain has two or more labels of letters, digits and hyphens, none starting or ending with a hyphen.\n- `E-110002`: status 400, field `password`, or `newPassword` on `changePassword`. Not 8 to 128 characters.\n- `E-110003`: status 400, field `businessName`. Empty, over 100 characters, blank at either end, or holding a control character.\n- `E-110004`: status 400, field `code`. The code is wrong, expired or tried too often.\n- `E-110005`: status 401. Wrong email or password, locked account or deactivated profile. The causes are not told apart.\n- `E-110006`: status 401. No live session: no cookie and no bearer token, both of them, or a credential that is unknown, of another kind, signed out, revoked or expired. Also a cashier device whose `x-lumio-staff` header is missing or does not fit, on an operation that needs the staff member.\n- `E-110007`: status 403. A browser request that comes from another site, or an unsafe request whose `x-csrf-token` header is missing or does not match its session.\n- `E-110008`: status 400, field `token`. The reset link is unknown, used or expired.\n- `E-110009`: status 429. Too many password checks or PIN hashes at once. Retry after a few seconds.\n- `E-110010`: status 400, field `currentPassword`. The current password is wrong, or the account is locked.\n- `E-110011`: status 403. The signed-in user lacks the permission the operation needs.\n- `E-110012`: status 401. The refresh token is unknown, expired or reused.\n- `E-110013`: status 400, field `token`. The invitation link is malformed, unknown, used, cancelled or expired, or its staff profile is inactive. The causes are not told apart.\n- `E-110014`: status 409. The email of the invitation already has an account.\n- `E-110015`: status 404. The invitation is not found. An invitation of another tenant, or of a staff profile outside the outlets the caller works in, is not found either.\n- `E-110016`: status 409. The staff profile cannot be invited: it is inactive, has an account, or has a pending invitation.\n- `E-110017`: status 400, field `turnstileToken`. The Turnstile token is missing, too long, not valid, expired or used already. Get a new token from the widget and send the request again.\n- `E-120001`: status 403. A billing operation is called with a bearer token or a device credential. Billing is for the web back office only.\n- `E-120002`: status 404. The invoice is not found. An invoice of another tenant is not found either.\n- `E-130001`: status 403. The Owner role cannot be edited or deleted.\n- `E-130002`: status 409, field `name`. A role with this name exists, ignoring letter case.\n- `E-130003`: status 404. The role is not found. A role of another tenant is not found either.\n- `E-130004`: status 409. A staff profile holds the role, so it cannot be deleted.\n- `E-130005`: status 403. The caller lacks a permission that the change would give to a role, or the staff profile it changes holds, or would hold, a role with a permission the caller lacks. A cashier device gets it too when it gives a profile with a back-office account a new role or deactivates it.\n- `E-130007`: status 409. The change would leave the tenant without an active staff profile that holds the Owner role, works in all outlets and has a back-office account.\n- `E-130008`: status 400, field `permissions.<n>`, `n` counting from 0. The list holds `roles.manage`, which the Owner role alone holds.\n- `E-140001`: status 409, field `name`. A tender with this name exists, ignoring letter case.\n- `E-140002`: status 400, field `kind`. A `cash` tender cannot be created, because every tenant has one.\n- `E-140003`: status 404. The tender is not found. A tender of another tenant is not found either.\n- `E-140004`: status 409, field `isActive`. The `cash` tender cannot be made inactive.\n- `E-140005`: status 400, field `tenderIds`. The list of tenders of an outlet lacks the `cash` tender or holds an inactive or unknown tender.\n- `E-140006`: status 400, field `pbjtRate`. The PBJT rate is above 10.\n- `E-140007`: status 409, field `name`. A discount with this name exists, ignoring letter case.\n- `E-140008`: status 400, the field that is wrong. A value does not fit the `kind` of the discount, or `percent` is 0.\n- `E-140009`: status 404. The discount is not found. A discount of another tenant is not found either.\n- `E-140010`: status 409. The device already holds the most printers it may, which is 5.\n- `E-140011`: status 404. The printer is not found on this device. A printer of another device or tenant is not found either.\n- `E-150001`: status 404. The shift is not found. A shift of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-150003`: status 409. The shift is closed already, so it cannot be closed again.\n- `E-160001`: status 404. The staff profile is not found. A profile of another tenant, or outside the outlets the caller works in, is not found either.\n- `E-160002`: status 400, field `pin`. The PIN is not exactly 6 digits.\n- `E-160003`: status 400, field `pin`. The PIN is too easy. The rule that matched is not told.\n- `E-160004`: status 409. The staff profile cannot be deleted, because a record names it.\n- `E-160005`: status 403. The staff PIN of a device call is wrong. An unknown profile, a profile with no PIN and a profile that is deactivated or does not work in the outlet of the device are not told apart from a wrong PIN.\n- `E-160006`: status 403. The staff profile is locked, for a while or until a manager sets a new PIN. The right PIN does not help.\n- `E-160007`: status 403. The staff member that a device names in `x-lumio-staff` is unknown, deactivated, without a PIN or not in the outlet of the device. The causes are not told apart. `createRefund` answers it when the PIN was right and the profile stopped being active in that outlet before the refund was written.\n- `E-170001`: status 404. The device is not found. A device of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-170002`: status 400, field `code`. The enrolment code is unknown, expired, used or ended, or its device is not the one the till names. The causes are not told apart.\n- `E-170003`: status 400, field `publicKey`. Not a P-256 public key in the format of `publicKey` in `enrolDevice`, or the proof does not verify with it.\n- `E-170004`: status 401. The device proof is invalid, or the refresh token is unknown, expired or reused. The causes are not told apart.\n- `E-170005`: status 403. The device is revoked.\n- `E-170006`: status 409. All 26 device letters of the outlet are in use.\n- `E-180001`: status 404. The outlet is not found. An outlet of another tenant is not found either.\n- `E-180002`: status 403. The outlet is outside the outlets the caller works in, or the operation needs a caller who works in all of them.\n- `E-180003`: status 409. The outlet has a device that is not revoked, so it cannot be archived.\n- `E-180004`: status 409. The outlet is archived, so it cannot be changed or given to a staff profile.\n- `E-180005`: status 404. The legal entity is not found.\n- `E-200001`: status 409. The `deviceEpoch` of the request is not the current enrolment of the device, so it was reset or enrolled again. Nothing is done. The device asks for a new enrolment.\n- `E-210003`: status 409, field `name`. A category with this name exists, ignoring letter case.\n- `E-210004`: status 404. The category is not found. A category of another tenant is not found either.\n- `E-210005`: status 409, field `isActive` or `categoryId`, or field `categoryName` of a row that `importItems` skipped. The category cannot be archived while it holds an active item, and an active item cannot be put in an archived category.\n- `E-210006`: status 409, field `barcode`. Another active item has this barcode.\n- `E-210007`: status 400, the field names which. A category, outlet, modifier group, item or ingredient that the body names does not exist, the ingredient is not an ingredient, or the item is not sold as goods.\n- `E-210009`: status 404. The item is not found. An item of another tenant is not found either.\n- `E-210010`: status 415, field `content-type`. The content type of the photo is not `image/jpeg`, `image/png` or `image/webp`.\n- `E-210011`: status 400. The bytes are not a readable JPEG, PNG or WebP image.\n- `E-210012`: status 400, field `minChoices`. `minChoices` is above `maxChoices`.\n- `E-210013`: status 400, field `options`. An active modifier group has fewer active options than the larger of `minChoices` and 1.\n- `E-210014`: status 400, the field names which. An option or a recipe names the same ingredient twice.\n- `E-210015`: status 404. The modifier group is not found. A group of another tenant is not found either.\n- `E-210017`: status 400, the field names which. A recipe quantity is zero or negative.\n- `E-210018`: status 400. The image is more than 8000 pixels on a side or more than 16 megapixels.\n- `E-210019`: status 503. The photo storage cannot take the file now, or is not set up. Nothing is stored. Retry later.\n- `E-220001`: status 404, the field names which. An item that a stock operation names does not exist in the tenant, or has no stock level in the outlet where `getStockLevel` asks for it, or a stock count that is asked for is not in the outlet. An item or a count of another tenant is not found either.\n- `E-220002`: status 409, the field names which. The item is not stocked, so it has no stock to change. A recipe does not change this.\n- `E-220003`: status 400, the field names which. A quantity is zero or negative where it must be above 0, a quantity change is zero, a threshold is negative, or the change would take the quantity on hand out of the range the API keeps, or a cost worked out from a count is too large to keep.\n- `E-220004`: status 400, the field names which. A unit cost is negative.\n- `E-220005`: status 400, field `reason` or `note`. The reason does not fit the operation or is `refund`, or the reason is `other` and there is no note.\n- `E-220006`: status 400, field `lines`, or the position of the line. The lines are empty, more than the operation takes (200 for goods in, 500 for a count), or name an item twice.\n- `E-400001`: status 404. The sale is not found. A sale of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-400002`: status 404. The refund is not found. A refund of another tenant, or in an outlet outside the outlets the caller works in, is not found either.\n- `E-400003`: status 400, field `lines.<n>.saleLineId`. A refund line names a line that is not on the sale, or names a line twice.\n- `E-400004`: status 409, field `lines.<n>.quantity`. The quantity is above what remains refundable on the line.\n- `E-400005`: status 400, field `tenderId`. The tender is unknown, is off, or is not accepted at the outlet of the sale.\n- `E-400006`: status 400, field `shiftId`. The refund names no shift, and its tender is cash or a cashier device makes it.\n- `E-400007`: status 409, field `shiftId`. The shift is unknown, is closed, or is not a shift of the outlet of the sale.\n- `E-400008`: status 400, field `note`. The reason is `other` and there is no note.\n- `E-600001`: status 400, field `businessDateFrom`. The first business date is after the last.\n- `E-600002`: status 400, field `businessDateTo`. The range is longer than 93 days.\n- `E-600003`: status 503. Another export holds the one export slot of the service, and it did not come free in 30 seconds. Nothing of the request was done. The `Retry-After` header gives the whole seconds to wait.\n- `E-600004`: status 503. The service already holds as many open owner dashboard streams as it allows: 50 in all, 10 of one tenant and 5 of one sign-in of the app. Nothing of the request was done. The `Retry-After` header gives the whole seconds to wait.\n- `E-600005`: status 404. The expense is not found. One of another tenant, or outside the outlets the caller works in, is not found either.\n- `E-700001`: status 401. The email, the password or the code of a member of the Lumio staff is wrong, or the account is locked.\n- `E-700002`: status 400, field `token`. The set-up link is malformed, unknown, used, replaced or past its 24 hours.\n- `E-700003`: status 400, field `code`. The code does not belong to the latest secret of the set-up link, or its 30 seconds are over.\n- `E-700004`: status 404. The member of the Lumio staff is not found.\n- `E-700005`: status 409. The change would leave the console without an Owner who has finished the set-up.\n- `E-700006`: status 409, field `email`. A member of the Lumio staff with this email exists.\n- `E-700007`: status 404. The role of the Lumio staff is not found.\n- `E-700008`: status 409, field `name`. A role of the Lumio staff with this name exists, ignoring letter case.\n- `E-700009`: status 409. A member of the Lumio staff has the role, so it cannot be deleted.\n- `E-700010`: status 403. The Owner role of the Lumio staff cannot be changed or deleted.\n- `E-700011`: status 404. The tenant is not found. A deleted tenant is not found either.\n- `E-700012`: status 404. The invoice is not found. An invoice of a deleted tenant is not found either.\n- `E-700013`: status 409. The invoice is already paid.\n- `E-700014`: status 409, field `total`. The total of the invoice is not the total that was sent. Nothing is paid.\n- `E-700015`: status 400, field `paidOn`. The date is after today in WIB.\n- `E-700016`: status 400, field `paidOn`. The date is before the WIB date the invoice was issued.\n- `E-700017`: status 409. The date gives a period that has already ended. Nothing is paid.\n- `E-700018`: status 409. No unpaid trial and no grace period of the shop is running, so there is nothing to extend: it has paid meanwhile, or its grace has ended.\n- `E-700019`: status 409, field `stateEndsAt`. The trial or the grace period does not end when the console showed. It was extended meanwhile, or the trial ran out and the grace period began.\n- `E-700020`: status 403. The shop was extended before, and only the Owner role extends it again.\n- `E-700021`: status 403, field `days`. More than 30 days on a trial or 14 on a grace period, which only the Owner role may give.\n- `E-700022`: status 409. The shop is suspended.\n- `E-700023`: status 409. The shop is not suspended.\n- `E-700030`: status 403. No support access of the signed-in staff member runs for this shop: none was asked for, the shop has not answered or has refused, the shop ended it, or its 24 hours are over. The causes are told apart by `getPlatformSupportAccess`.\n- `E-700031`: status 409. A support request of the signed-in staff member for this shop waits for its answer, or their support access runs.\n- `E-700032`: status 404. The failed operation is not found. One of another shop is not found either.",
       ),
     ),
     field: v.pipe(
@@ -391,7 +394,7 @@ export const PlatformAuditEntry = v.pipe(
     action: v.pipe(
       v.string(),
       v.description(
-        "What was done: `staff.sign_in`, `staff.sign_in_failed`, `staff.sign_out`, `staff.set_up`, `staff.create`, `staff.update`, `staff.delete`, `staff.send_setup_link`, `staff.owner_link`, `role.create`, `role.update`, `role.delete`, `invoice.mark_paid` or `tenant.deleted`.\nFrom slice 2 on also `tenant.extend`, `tenant.suspend` and `tenant.unsuspend`.",
+        "What was done: `staff.sign_in`, `staff.sign_in_failed`, `staff.sign_out`, `staff.set_up`, `staff.create`, `staff.update`, `staff.delete`, `staff.send_setup_link`, `staff.owner_link`, `role.create`, `role.update`, `role.delete`, `invoice.mark_paid` or `tenant.deleted`.\nFrom slice 2 on also `tenant.extend`, `tenant.suspend` and `tenant.unsuspend`.\nFrom slice 3 on also `support_access.request`, `support_access.allow`, `support_access.refuse`, `support_access.end`, `support_access.list_sales`, `support_access.open_sale`, `support_access.list_failed_operations` and `support_access.open_failed_operation`. No entry is written when the 24 hours are over, because nobody acted.",
       ),
     ),
     actorName: v.pipe(
@@ -425,7 +428,7 @@ export const PlatformAuditEntry = v.pipe(
       v.pipe(
         v.record(v.string(), v.unknown()),
         v.description(
-          "What changed. The keys follow from `action`: `clientAddress` and `factor` for `staff.sign_in` and `staff.sign_in_failed`; `clientAddress` for `staff.set_up`; `staffId`, `name`, `email`, `roleId` and `roleName` for `staff.create` and `staff.delete`; `staffId`, `name` and `email` for `staff.send_setup_link` and `staff.owner_link`; `roleId`, `name` and `permissions` for `role.create` and `role.delete`; `total`, `paidOn` and `reference`, which is null when none was entered, for `invoice.mark_paid`. `staff.update` and `role.update` have the id, the `name`, and `before` and `after` with the changed fields only. Null for `staff.sign_out`, for `tenant.deleted` and for an entry written before the console existed. Never a password, a code, a secret or a token.\n`state` (`trial` or `grace`), `days`, `endsAt` and `reason` for `tenant.extend`; `reason` for `tenant.suspend` and `tenant.unsuspend`.",
+          "What changed. The keys follow from `action`: `clientAddress` and `factor` for `staff.sign_in` and `staff.sign_in_failed`; `clientAddress` for `staff.set_up`; `staffId`, `name`, `email`, `roleId` and `roleName` for `staff.create` and `staff.delete`; `staffId`, `name` and `email` for `staff.send_setup_link` and `staff.owner_link`; `roleId`, `name` and `permissions` for `role.create` and `role.delete`; `total`, `paidOn` and `reference`, which is null when none was entered, for `invoice.mark_paid`. `staff.update` and `role.update` have the id, the `name`, and `before` and `after` with the changed fields only. Null for `staff.sign_out`, for `tenant.deleted` and for an entry written before the console existed. Never a password, a code, a secret or a token.\n`state` (`trial` or `grace`), `days`, `endsAt` and `reason` for `tenant.extend`; `reason` for `tenant.suspend` and `tenant.unsuspend`.\nOf the actions of support access: `reason` for `support_access.request`; `staffName` and `expiresAt` for `support_access.allow`; `staffName` for `support_access.refuse` and `support_access.end`; `outletName`, which is null for all outlets, `businessDateFrom` and `businessDateTo` for `support_access.list_sales`; `receiptNumber` for `support_access.open_sale`; `outletName` for `support_access.list_failed_operations`; `errorCode`, `deviceName` and `outletName` for `support_access.open_failed_operation`. Never what the page showed.",
         ),
       ),
     ),
@@ -469,6 +472,12 @@ export const PlatformAuditEntry = v.pipe(
         v.description(
           "The name of the shop at that time. Null when `tenantId` is null, in a `tenant.deleted` entry, and in an entry written before the console existed.",
         ),
+      ),
+    ),
+    actorKind: v.pipe(
+      v.picklist(["staff", "shop", "server"]),
+      v.description(
+        "Who acted.\n\n- `staff`: an account of the Lumio staff.\n- `shop`: a person of the shop, who has no account here. `actorStaffId` is null and `actorName` is their name at that time.\n- `server`: a server command or a job of the server. `actorStaffId` is null.",
       ),
     ),
   }),
@@ -584,9 +593,11 @@ export const PlatformPermission = v.pipe(
     "invoices.mark-paid",
     "audit.view",
     "tenants.extend",
+    "tills.view",
+    "support-access.request",
   ]),
   v.description(
-    "The name of one permission of Lumio staff. A new permission comes with a release of the API. Every signed-in staff member sees the shops, and only the Owner role manages staff and roles, so neither has a name here.\n\n- `invoices.view`: See the invoices of every shop, with their amounts.\n- `invoices.mark-paid`: Mark an invoice paid. It works only together with `invoices.view`, because the dialog shows the invoice.\n- `audit.view`: Read the log of staff actions. It works only together with `invoices.view`, because the entry of a payment shows its total.\n- `tenants.extend`: Extend a trial or a grace period, once per shop, by up to 30 days on a trial or 14 on a grace period. It works only together with `invoices.view`, because the dialog shows the invoice.",
+    "The name of one permission of Lumio staff. A new permission comes with a release of the API. Every signed-in staff member sees the shops, and only the Owner role manages staff and roles, so neither has a name here.\n\n- `invoices.view`: See the invoices of every shop, with their amounts.\n- `invoices.mark-paid`: Mark an invoice paid. It works only together with `invoices.view`, because the dialog shows the invoice.\n- `audit.view`: Read the log of staff actions. It works only together with `invoices.view`, because the entry of a payment shows its total.\n- `tenants.extend`: Extend a trial or a grace period, once per shop, by up to 30 days on a trial or 14 on a grace period. It works only together with `invoices.view`, because the dialog shows the invoice.\n- `tills.view`: See the health of the tills of every shop: last contact, lock, and the count, time and error code of failed operations. It shows no content, so it needs no consent of the shop.\n- `support-access.request`: Ask a shop for support access, and read its sales and failed operations while that access runs. Without the consent of the shop it shows nothing, also to the Owner role.",
   ),
 );
 export type PlatformPermission = v.InferInput<typeof PlatformPermission>;
@@ -2794,6 +2805,1891 @@ export type PlatformTenantUnsuspendOutput = v.InferOutput<
   typeof PlatformTenantUnsuspend
 >;
 
+export const PlatformTill = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The till."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of the till."),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet the till is enrolled to."),
+    ),
+    outletName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of that outlet."),
+    ),
+    state: v.pipe(
+      v.picklist(["active", "locked"]),
+      v.description(
+        "Worked out on every read, as `state` of a `Device`. A revoked till is not listed.\n\n- `active`: the till may sell.\n- `locked`: `locksAt` is over. The till sells nothing until it reaches the server again.",
+      ),
+    ),
+    lastContactAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("The last sync call of the till that counted as contact."),
+    ),
+    locksAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the till locks, or since when it is locked: 7 days after `lastContactAt`.",
+      ),
+    ),
+    failedOperationCount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "How many operations of the till the server put aside because it could not take them.",
+      ),
+    ),
+  }),
+  v.description(
+    "The health of one till of a shop. It holds nothing that the till sold.",
+  ),
+);
+export type PlatformTill = v.InferInput<typeof PlatformTill>;
+export type PlatformTillOutput = v.InferOutput<typeof PlatformTill>;
+
+export const PlatformTillListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(v.array(PlatformTill), v.description("The tills.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the tills of a shop.",
+  ),
+);
+export type PlatformTillListBody = v.InferInput<typeof PlatformTillListBody>;
+export type PlatformTillListBodyOutput = v.InferOutput<
+  typeof PlatformTillListBody
+>;
+
+export const PlatformFailedOperation = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The operation, with the id the till gave it."),
+    ),
+    deviceId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The till that sent it."),
+    ),
+    deviceName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of the till now."),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The outlet the till was enrolled to when it made the operation.",
+      ),
+    ),
+    outletName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of the outlet now."),
+    ),
+    failedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the server put it aside."),
+    ),
+    errorCode: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Why the server put it aside: `E-200002`, the type or the version of the operation is unknown; `E-200003`, its content cannot be read; `E-200004`, its id or its sequence is held already with other content. A client reads any other code as unknown.",
+      ),
+    ),
+  }),
+  v.description(
+    "An operation of a till that the server put aside. It says nothing about its content.",
+  ),
+);
+export type PlatformFailedOperation = v.InferInput<
+  typeof PlatformFailedOperation
+>;
+export type PlatformFailedOperationOutput = v.InferOutput<
+  typeof PlatformFailedOperation
+>;
+
+export const PlatformFailedOperationListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(PlatformFailedOperation),
+      v.description("The failed operations of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns a page of failed operations.",
+  ),
+);
+export type PlatformFailedOperationListBody = v.InferInput<
+  typeof PlatformFailedOperationListBody
+>;
+export type PlatformFailedOperationListBodyOutput = v.InferOutput<
+  typeof PlatformFailedOperationListBody
+>;
+
+export const PlatformSupportAccess = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The request."),
+    ),
+    reason: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(200),
+      v.description("The reason that the owner of the shop reads."),
+    ),
+    state: v.pipe(
+      v.picklist(["waiting", "refused", "running", "ended"]),
+      v.description(
+        "Worked out on every read.\n\n- `waiting`: the shop has not answered.\n- `refused`: the shop has refused.\n- `running`: the shop has allowed it, and `expiresAt` is ahead.\n- `ended`: the shop ended it, or `expiresAt` is over.",
+      ),
+    ),
+    requestedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When it was asked for."),
+    ),
+    answeredAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the shop allowed or refused it. Null while it waits.",
+        ),
+      ),
+    ),
+    expiresAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "The latest end: 24 hours after the shop allowed it. Null unless the shop allowed it.",
+        ),
+      ),
+    ),
+    endedByShopAt: v.nullable(
+      v.pipe(
+        v.string(),
+        v.isoTimestamp(),
+        v.description(
+          "When the shop ended it before `expiresAt`. Null otherwise.",
+        ),
+      ),
+    ),
+  }),
+  v.description(
+    "The latest support request of the signed-in staff member for a shop, with its answer.",
+  ),
+);
+export type PlatformSupportAccess = v.InferInput<typeof PlatformSupportAccess>;
+export type PlatformSupportAccessOutput = v.InferOutput<
+  typeof PlatformSupportAccess
+>;
+
+export const PlatformSupportAccessBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.union([v.null(), PlatformSupportAccess]),
+      v.description(
+        "The latest request. Null when this staff member never asked this shop.",
+      ),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns the support access of the signed-in staff member, or null.",
+  ),
+);
+export type PlatformSupportAccessBody = v.InferInput<
+  typeof PlatformSupportAccessBody
+>;
+export type PlatformSupportAccessBodyOutput = v.InferOutput<
+  typeof PlatformSupportAccessBody
+>;
+
+export const PlatformSupportAccessCreate = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the new request, made by the client. A UUID in its 36-character form.",
+      ),
+    ),
+    reason: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(200),
+      v.description(
+        "Why Support needs to see the sales. The owner of the shop reads it before the answer. 1 to 200 characters, no blank at either end and no control character.",
+      ),
+    ),
+  }),
+  v.description("Request body of `createPlatformSupportAccess`."),
+);
+export type PlatformSupportAccessCreate = v.InferInput<
+  typeof PlatformSupportAccessCreate
+>;
+export type PlatformSupportAccessCreateOutput = v.InferOutput<
+  typeof PlatformSupportAccessCreate
+>;
+
+export const SaleFlag = v.pipe(
+  v.picklist([
+    "clock_out_of_range",
+    "receipt_number_reused",
+    "staff_lacked_permission",
+    "totals_mismatch",
+    "unknown_reference",
+  ]),
+  v.description(
+    "A fact about a sale that the server accepted and that the owner should look at.\n\n- `unknown_reference`: the sale names an item, a tender, a staff member or a shift that the server does not know, or a shift of another till.\n- `receipt_number_reused`: another sale of the same till has this receipt number already.\n- `totals_mismatch`: the amounts of the sale do not add up. The server adds up what the till sent and never works out a price or a tax itself. It is also set when the stock the sale takes out, or the cost of a line, is more than the records can hold, and then the sale takes no stock out and has no costs.\n- `staff_lacked_permission`: the role of the staff member lacks a permission the sale needed, such as selling or giving a manual discount. The role is the one the staff member holds when the server receives it, so a role changed since can cause the flag.\n- `clock_out_of_range`: the time the till gave for the sale is more than 5 minutes after the server received it, or more than 7 days before.",
+  ),
+);
+export type SaleFlag = v.InferInput<typeof SaleFlag>;
+export type SaleFlagOutput = v.InferOutput<typeof SaleFlag>;
+
+export const SaleTenderSummary = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The amount applied to the bill, in rupiah. For cash it is net of the change given.",
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description(
+        "What kind of payment a tender stands for. Every kind but `cash` is one that the cashier confirms by hand.\n\n- `cash`: cash. One per tenant, made with the tenant.\n- `edc_card`: a card paid on an EDC terminal.\n- `edc_qris`: a QRIS paid on an EDC terminal.\n- `static_qris`: the merchant's printed QRIS code.\n- `bank_transfer`: a bank transfer.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of the tender at the time of sale."),
+    ),
+    tenderId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The configured tender, as the till held it."),
+    ),
+  }),
+  v.description("What a till took for one payment of a sale."),
+);
+export type SaleTenderSummary = v.InferInput<typeof SaleTenderSummary>;
+export type SaleTenderSummaryOutput = v.InferOutput<typeof SaleTenderSummary>;
+
+export const SaleSummary = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The business date of `soldAt` by the cut-off and the time zone the outlet had then. A later change of the cut-off never moves it.",
+      ),
+    ),
+    deviceId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The till that made the sale."),
+    ),
+    deviceName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the till now, not when it made the sale."),
+    ),
+    discountAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the discounts of every line, in rupiah."),
+    ),
+    flags: v.pipe(
+      v.array(SaleFlag),
+      v.description(
+        "What the server found odd about the sale when it took it, in a fixed order. Empty when nothing.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Sale id, made on the till."),
+    ),
+    orderNumber: v.pipe(
+      v.string(),
+      v.description(
+        "The short daily order number, such as `A-017`. It is for display and is not unique.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The outlet the till was enrolled to when it made the sale. A till that is enrolled to another outlet later does not move its sales.",
+      ),
+    ),
+    receiptNumber: v.pipe(
+      v.string(),
+      v.description(
+        "The receipt number, made of the `deviceLetter` of the till and a counter of the till that a new enrolment does not restart.",
+      ),
+    ),
+    shiftId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The shift the sale belongs to. The server may not know it, and then the sale is flagged `unknown_reference`.",
+      ),
+    ),
+    soldAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "The till clock when the sale was paid, in UTC, to the millisecond.",
+      ),
+    ),
+    staffId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The staff member who rang the sale."),
+    ),
+    staffName: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description(
+          "The name of the staff member now, not when the sale was made. Null when the tenant has no profile with `staffId`, and then the sale is flagged `unknown_reference`.",
+        ),
+      ),
+    ),
+    status: v.pipe(
+      v.picklist(["paid", "partially_refunded", "refunded"]),
+      v.description(
+        "The refund state of a sale.\n\n- `paid`: no line of the sale is refunded.\n- `partially_refunded`: at least one line quantity is refunded and some quantity remains refundable.\n- `refunded`: every line quantity is refunded.",
+      ),
+    ),
+    taxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the taxes, in rupiah."),
+    ),
+    tenders: v.pipe(
+      v.array(SaleTenderSummary),
+      v.description("How the sale was paid. More than one is a split payment."),
+    ),
+    totalAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("What the customer owed, in rupiah."),
+    ),
+  }),
+  v.description("One row of the list of sales."),
+);
+export type SaleSummary = v.InferInput<typeof SaleSummary>;
+export type SaleSummaryOutput = v.InferOutput<typeof SaleSummary>;
+
+export const SaleListBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      v.array(SaleSummary),
+      v.description("The sales of the page."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns a page of sales."),
+);
+export type SaleListBody = v.InferInput<typeof SaleListBody>;
+export type SaleListBodyOutput = v.InferOutput<typeof SaleListBody>;
+
+export const SaleLineDiscount = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(-10000000000000),
+      v.maxValue(10000000000000),
+      v.description(
+        "The rupiah that this line carries of the discount, from -10000000000000 to 10000000000000. It is what the discount really takes off, never more than what is left of the line: a voucher of 10000 on a line of 8000 sends 8000. A negative value is kept as sent and flags the sale `totals_mismatch`.",
+      ),
+    ),
+    applicationId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Shared by every line that carries a share of one order discount. For a line discount it belongs to that discount alone.",
+      ),
+    ),
+    beneficiaryStaffId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The staff member who gets an employee discount. Null or absent otherwise. The server keeps it as sent.",
+        ),
+      ),
+    ),
+    discountId: v.nullish(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The preset discount a manager created. Null or absent for a manual discount. The server keeps it as sent.",
+        ),
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist(["percent", "amount"]),
+      v.description(
+        "How a discount of a sale was worked out. The free units of a `buy_get` discount are an `amount`.\n\n- `percent`: a percent of the base.\n- `amount`: rupiah.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.maxCodePoints(1000),
+      v.description(
+        "The name of the discount at the time of sale. The till sends 1 to 120 characters, and up to 1000 characters are kept as sent.",
+      ),
+    ),
+    origin: v.pipe(
+      v.picklist(["preset", "manual"]),
+      v.description(
+        "Who chose a discount of a sale.\n\n- `preset`: a discount a manager created, which the cashier picked or the till gave by itself.\n- `manual`: a discount typed by staff whose role has the permission to give one. A staff member whose role lacks it flags the sale `staff_lacked_permission`.",
+      ),
+    ),
+    percent: v.nullish(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,3}(\\.[0-9]{1,2})?$")),
+        v.description(
+          "The percent when `kind` is `percent`, as a decimal text with up to 3 whole digits and up to 2 decimals. Null or absent otherwise.",
+        ),
+      ),
+    ),
+    reason: v.nullish(
+      v.pipe(
+        v.string(),
+        v.maxCodePoints(1000),
+        v.description(
+          "The reason the cashier gave. The till sends up to 200 characters, and up to 1000 characters are kept as sent. Null or absent when there is none.",
+        ),
+      ),
+    ),
+    scope: v.pipe(
+      v.picklist(["line", "order"]),
+      v.description(
+        "Where a discount applies.\n\n- `line`: one line of the sale.\n- `order`: the whole order, which the sale spreads across its lines.",
+      ),
+    ),
+  }),
+  v.description("The share of a discount that one line carries."),
+);
+export type SaleLineDiscount = v.InferInput<typeof SaleLineDiscount>;
+export type SaleLineDiscountOutput = v.InferOutput<typeof SaleLineDiscount>;
+
+export const IngredientQuantity = v.pipe(
+  v.object({
+    ingredientId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Id of the ingredient. A recipe or a modifier option names an item of the tenant whose `isIngredient` is true. A sale keeps the id its till sent, without a check.",
+      ),
+    ),
+    quantity: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^-?[0-9]{1,9}(\\.[0-9]{1,3})?$")),
+      v.description(
+        "Amount in the unit of the ingredient, as a decimal text with up to 9 whole digits and up to 3 decimals. Never a number, so no rounding happens on the way. A recipe needs an amount above 0, and an option may also take an amount away with a minus sign.",
+      ),
+    ),
+  }),
+  v.description(
+    "An ingredient and an amount of it, in the unit of the ingredient.",
+  ),
+);
+export type IngredientQuantity = v.InferInput<typeof IngredientQuantity>;
+export type IngredientQuantityOutput = v.InferOutput<typeof IngredientQuantity>;
+
+export const SaleLineModifier = v.pipe(
+  v.object({
+    ingredientDeltas: v.pipe(
+      v.array(IngredientQuantity),
+      v.maxLength(20),
+      v.description(
+        "The ingredient changes of the option as the till held them at the sale, 0 to 20. A negative quantity takes an ingredient away. Stock reads these and never the current catalogue.",
+      ),
+    ),
+    modifierGroupId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The group of the option. The server keeps it as sent."),
+    ),
+    modifierId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The option chosen. The server keeps it as sent."),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.maxCodePoints(1000),
+      v.description(
+        "The name of the option at the time of sale. The till sends 1 to 120 characters, and up to 1000 characters are kept as sent.",
+      ),
+    ),
+    priceDelta: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(-10000000000000),
+      v.maxValue(10000000000000),
+      v.description(
+        "The change of the price of one unit of the line, in rupiah, from -10000000000000 to 10000000000000. It may be negative.",
+      ),
+    ),
+  }),
+  v.description("A modifier option chosen on a line, as the till held it."),
+);
+export type SaleLineModifier = v.InferInput<typeof SaleLineModifier>;
+export type SaleLineModifierOutput = v.InferOutput<typeof SaleLineModifier>;
+
+export const SaleLineDetail = v.pipe(
+  v.object({
+    barcode: v.nullable(
+      v.pipe(
+        v.string(),
+        v.description(
+          "The barcode the item held at the time of sale. Null when there was none.",
+        ),
+      ),
+    ),
+    costAmount: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]+(\\.[0-9]{1,4})?$")),
+        v.description(
+          "The cost of the whole line in rupiah, with up to 4 decimals and no trailing zero, when the server stored the sale: at the moving-average cost, or at the typed cost while no goods were received. `0` is known to cost nothing. Null when any part of it is unknown, on a line with `isPassThrough` true (its cost is on the fee line), without `costs.view`, and always for a cashier device.",
+        ),
+      ),
+    ),
+    discounts: v.pipe(
+      v.array(SaleLineDiscount),
+      v.maxLength(5),
+      v.description("The shares of discounts that this line carries, 0 to 5."),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Line id, made on the till. It is unique inside the sale."),
+    ),
+    isPassThrough: v.pipe(
+      v.boolean(),
+      v.description(
+        "True for money that the shop only handed on, such as the amount of a top-up. The sales reports show it apart.",
+      ),
+    ),
+    itemId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The item sold. The catalogue may have moved on since, so the item may be gone or renamed.",
+      ),
+    ),
+    itemName: v.pipe(
+      v.string(),
+      v.description("The name of the item at the time of sale."),
+    ),
+    lineAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The line before discounts: the list price plus the price changes of the modifiers, taken as 0 when that sum is below 0, times the quantity, in rupiah.",
+      ),
+    ),
+    listUnitPrice: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "The price of one unit at the time of sale, in rupiah: the catalogue price, or the typed price of an `open_price` item. On a line with `isPassThrough` true, the amount the customer named.",
+      ),
+    ),
+    modifiers: v.pipe(
+      v.array(SaleLineModifier),
+      v.maxLength(1000),
+      v.description("The modifier options chosen on the line, 0 to 1000."),
+    ),
+    netAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The line less its discounts, in rupiah."),
+    ),
+    note: v.nullable(
+      v.pipe(
+        v.string(),
+        v.description("The note of the line. Null when there is none."),
+      ),
+    ),
+    position: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "Place of the line on the receipt, from 1. Lines come in this order.",
+      ),
+    ),
+    quantity: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("Units sold, a whole number."),
+    ),
+    recipeVersionId: v.nullable(
+      v.pipe(
+        v.string(),
+        v.uuid(),
+        v.regex(
+          new RegExp(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          ),
+        ),
+        v.description(
+          "The recipe version the till held for the item. Null for an item with no recipe.",
+        ),
+      ),
+    ),
+    refundedAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "The amount refunded so far, in rupiah, as `createRefund` works it out for `refundedQuantity`. A refund that a till pushed can have paid back another amount, and is then flagged.",
+      ),
+    ),
+    refundedQuantity: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("The quantity refunded so far, a whole number."),
+    ),
+    taxRatePercent: v.nullable(
+      v.pipe(
+        v.string(),
+        v.regex(new RegExp("^[0-9]{1,2}(\\.[0-9]{1,2})?$")),
+        v.description(
+          "The tax rate that applied to the line, in percent with no trailing zero. Null when the item carried no tax at the time of sale.",
+        ),
+      ),
+    ),
+    totalAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description(
+        "What the line was charged, in rupiah: the net amount, plus the share of the tax when the tax was added on top.",
+      ),
+    ),
+  }),
+  v.description(
+    "A line of a sale as the till sold it, with its cost and what is refunded so far.",
+  ),
+);
+export type SaleLineDetail = v.InferInput<typeof SaleLineDetail>;
+export type SaleLineDetailOutput = v.InferOutput<typeof SaleLineDetail>;
+
+export const RefundFlag = v.pipe(
+  v.picklist([
+    "clock_out_of_range",
+    "quantity_exceeded",
+    "staff_lacked_permission",
+    "totals_mismatch",
+    "unknown_reference",
+  ]),
+  v.description(
+    "A problem the server found in a refund that a till pushed. The refund is stored, and the owner should look at it.\n\n- `clock_out_of_range`: the time the till gave for the refund is more than 5 minutes after the server received it, or more than 7 days before.\n- `quantity_exceeded`: more units were refunded than were left on a line. The money counts in full, the units, the tax, the cost and the stock only once.\n- `staff_lacked_permission`: the role of the staff member lacks the permission to refund. The role is the one the staff member holds when the server receives the refund, so a role changed since can cause the flag.\n- `totals_mismatch`: an amount is more than 1 rupiah from the amount that `createRefund` works out for the units, or the stock is beyond what the records can hold, and then the refund moves no stock.\n- `unknown_reference`: the shift is unknown, or another till opened it.",
+  ),
+);
+export type RefundFlag = v.InferInput<typeof RefundFlag>;
+export type RefundFlagOutput = v.InferOutput<typeof RefundFlag>;
+
+export const RefundSummary = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description("The business date of the refund, not of the sale."),
+    ),
+    createdAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "When the refund was made, in UTC: the server clock for `createRefund`, and the till clock for one that a till pushed.",
+      ),
+    ),
+    flags: v.pipe(
+      v.array(RefundFlag),
+      v.description(
+        "What the server found odd about the refund when it took it from a till, in a fixed order. Empty when nothing, and for every refund of `createRefund`.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Refund id, made by the client."),
+    ),
+    kind: v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description(
+        "What kind of payment a tender stands for. Every kind but `cash` is one that the cashier confirms by hand.\n\n- `cash`: cash. One per tenant, made with the tenant.\n- `edc_card`: a card paid on an EDC terminal.\n- `edc_qris`: a QRIS paid on an EDC terminal.\n- `static_qris`: the merchant's printed QRIS code.\n- `bank_transfer`: a bank transfer.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The outlet of the sale."),
+    ),
+    reason: v.pipe(
+      v.picklist([
+        "customer_returned",
+        "wrong_item",
+        "quality_issue",
+        "cashier_error",
+        "other",
+      ]),
+      v.description(
+        "Why a refund was made.\n\n- `customer_returned`: the customer brought the goods back.\n- `wrong_item`: the wrong item was sold or served.\n- `quality_issue`: the item or drink was spoiled or defective.\n- `cashier_error`: the sale was keyed wrongly.\n- `other`: any other reason, and then `createRefund` asks for a note.",
+      ),
+    ),
+    saleId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The sale refunded."),
+    ),
+    staffId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The staff member who made the refund."),
+    ),
+    staffName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of the staff member when the refund was made."),
+    ),
+    taxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description("The tax inside `totalAmount`, in rupiah."),
+    ),
+    tenderId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The tender the money went back by."),
+    ),
+    tenderName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name the tender has now."),
+    ),
+    totalAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.description(
+        "The amount paid back, in rupiah. It is 0 when the refund holds only free lines.",
+      ),
+    ),
+  }),
+  v.description(
+    "A refund of a sale, as one row of the list and of the history of the sale.",
+  ),
+);
+export type RefundSummary = v.InferInput<typeof RefundSummary>;
+export type RefundSummaryOutput = v.InferOutput<typeof RefundSummary>;
+
+export const SaleTax = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(-10000000000000),
+      v.maxValue(10000000000000),
+      v.description(
+        "The tax of the bill, in rupiah, from -10000000000000 to 10000000000000. The server never works it out again.",
+      ),
+    ),
+    baseAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(-10000000000000),
+      v.maxValue(10000000000000),
+      v.description(
+        "The amount the tax is worked out on, after discounts, in rupiah, from -10000000000000 to 10000000000000. When `isTaxInclusive` is true it is that amount less the tax. With one tax on the bill, a value that does not match flags the sale `totals_mismatch`, and it is kept as sent.",
+      ),
+    ),
+    ratePercent: v.pipe(
+      v.string(),
+      v.regex(new RegExp("^[0-9]{1,2}(\\.[0-9]{1,2})?$")),
+      v.description(
+        "The rate that applied, as a decimal text in percent with up to 2 whole digits and up to 2 decimals: the rate of the tenant or the override of the outlet.",
+      ),
+    ),
+    taxType: v.pipe(
+      v.literal("pbjt"),
+      v.description(
+        "What a tax of a sale is.\n\n- `pbjt`: the regional restaurant tax.",
+      ),
+    ),
+  }),
+  v.description("A tax of the bill."),
+);
+export type SaleTax = v.InferInput<typeof SaleTax>;
+export type SaleTaxOutput = v.InferOutput<typeof SaleTax>;
+
+export const SaleTender = v.pipe(
+  v.object({
+    amount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(-10000000000000),
+      v.maxValue(10000000000000),
+      v.description(
+        "The amount applied to the bill, in rupiah, from -10000000000000 to 10000000000000. The till sends 1 or more. The cash of the shift counts this amount of a `cash` payment, never the cash handed over.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "Payment id made on the till. It is unique inside the sale, and a repeat of it in the same sale is quarantined.",
+      ),
+    ),
+    kind: v.pipe(
+      v.picklist([
+        "cash",
+        "edc_card",
+        "edc_qris",
+        "static_qris",
+        "bank_transfer",
+      ]),
+      v.description(
+        "What kind of payment a tender stands for. Every kind but `cash` is one that the cashier confirms by hand.\n\n- `cash`: cash. One per tenant, made with the tenant.\n- `edc_card`: a card paid on an EDC terminal.\n- `edc_qris`: a QRIS paid on an EDC terminal.\n- `static_qris`: the merchant's printed QRIS code.\n- `bank_transfer`: a bank transfer.",
+      ),
+    ),
+    name: v.pipe(
+      v.string(),
+      v.maxCodePoints(1000),
+      v.description(
+        "The name of the tender at the time of sale. The till sends 1 to 60 characters, and up to 1000 characters are kept as sent.",
+      ),
+    ),
+    referenceNumber: v.nullish(
+      v.pipe(
+        v.string(),
+        v.maxCodePoints(1000),
+        v.description(
+          "The number the cashier typed for a payment that is not `cash`, to match it at the close of the till. The till sends up to 64 characters, and up to 1000 characters are kept as sent. Null or absent when there is none.",
+        ),
+      ),
+    ),
+    tenderId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The configured tender. A tender the tenant does not hold flags the sale `unknown_reference`. A tender that is turned off is known.",
+      ),
+    ),
+    tenderedAmount: v.nullish(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(-10000000000000),
+        v.maxValue(10000000000000),
+        v.description(
+          "The cash handed over, in rupiah, from -10000000000000 to 10000000000000. Null or absent for a payment that is not `cash`. A value below `amount`, or one on a payment that is not `cash`, flags the sale `totals_mismatch`.",
+        ),
+      ),
+    ),
+  }),
+  v.description("One payment of a sale."),
+);
+export type SaleTender = v.InferInput<typeof SaleTender>;
+export type SaleTenderOutput = v.InferOutput<typeof SaleTender>;
+
+export const Sale = v.pipe(
+  v.object({
+    businessDate: v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "The business date of `soldAt` by the cut-off and the time zone the outlet had then. A later change of the cut-off never moves it.",
+      ),
+    ),
+    changeAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The cash change handed back, in rupiah."),
+    ),
+    deviceId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The till that made the sale."),
+    ),
+    deviceName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(100),
+      v.description("The name of the till now, not when it made the sale."),
+    ),
+    discountAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the discounts of every line, in rupiah."),
+    ),
+    flags: v.pipe(
+      v.array(SaleFlag),
+      v.description(
+        "What the server found odd about the sale when it took it, in a fixed order. Empty when nothing.",
+      ),
+    ),
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("Sale id, made on the till."),
+    ),
+    isTaxInclusive: v.pipe(
+      v.boolean(),
+      v.description(
+        "The price mode the till billed with: true when item prices already held the tax, false when the tax was added on top.",
+      ),
+    ),
+    itemsAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the `lineAmount` of the lines, in rupiah."),
+    ),
+    lines: v.pipe(
+      v.array(SaleLineDetail),
+      v.description("The sold lines, in the order of `position`."),
+    ),
+    orderNote: v.nullable(
+      v.pipe(
+        v.string(),
+        v.description(
+          "Free text for the whole order. Null when there is none.",
+        ),
+      ),
+    ),
+    orderNumber: v.pipe(
+      v.string(),
+      v.description(
+        "The short daily order number, such as `A-017`. It is for display and is not unique.",
+      ),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The outlet the till was enrolled to when it made the sale. A till that is enrolled to another outlet later does not move its sales.",
+      ),
+    ),
+    receiptNumber: v.pipe(
+      v.string(),
+      v.description(
+        "The receipt number, made of the `deviceLetter` of the till and a counter of the till that a new enrolment does not restart.",
+      ),
+    ),
+    receivedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("The server clock when it took the sale, in UTC."),
+    ),
+    refunds: v.pipe(
+      v.array(RefundSummary),
+      v.description("The refunds of the sale, oldest first. Empty when none."),
+    ),
+    shiftId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The shift the sale belongs to. The server may not know it, and then the sale is flagged `unknown_reference`.",
+      ),
+    ),
+    soldAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description(
+        "The till clock when the sale was paid, in UTC, to the millisecond.",
+      ),
+    ),
+    staffId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The staff member who rang the sale."),
+    ),
+    staffName: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.maxCodePoints(100),
+        v.description(
+          "The name of the staff member now, not when the sale was made. Null when the tenant has no profile with `staffId`, and then the sale is flagged `unknown_reference`.",
+        ),
+      ),
+    ),
+    status: v.pipe(
+      v.picklist(["paid", "partially_refunded", "refunded"]),
+      v.description(
+        "The refund state of a sale.\n\n- `paid`: no line of the sale is refunded.\n- `partially_refunded`: at least one line quantity is refunded and some quantity remains refundable.\n- `refunded`: every line quantity is refunded.",
+      ),
+    ),
+    taxAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("The sum of the taxes, in rupiah."),
+    ),
+    taxes: v.pipe(
+      v.array(SaleTax),
+      v.maxLength(4),
+      v.description(
+        "The taxes of the bill, 0 to 4. Empty when the outlet charges none.",
+      ),
+    ),
+    tenders: v.pipe(
+      v.array(SaleTender),
+      v.maxLength(5),
+      v.description(
+        "How the sale was paid, 0 to 5 payments. More than one is a split payment. Empty exactly when `totalAmount` is 0, and any other combination flags the sale `totals_mismatch`.",
+      ),
+    ),
+    totalAmount: v.pipe(
+      v.number(),
+      v.integer(),
+      v.description("What the customer owed, in rupiah."),
+    ),
+  }),
+  v.description(
+    "One paid sale as the till pushed it, with its lines, taxes and payments, and what is refunded.",
+  ),
+);
+export type Sale = v.InferInput<typeof Sale>;
+export type SaleOutput = v.InferOutput<typeof Sale>;
+
+export const SaleBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(Sale, v.description("The sale.")),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description("Body of a successful response that returns one sale."),
+);
+export type SaleBody = v.InferInput<typeof SaleBody>;
+export type SaleBodyOutput = v.InferOutput<typeof SaleBody>;
+
+export const PlatformFailedOperationDetail = v.pipe(
+  v.object({
+    id: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The operation, with the id the till gave it."),
+    ),
+    deviceId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description("The till that sent it."),
+    ),
+    deviceName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of the till now."),
+    ),
+    outletId: v.pipe(
+      v.string(),
+      v.uuid(),
+      v.regex(
+        new RegExp(
+          "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        ),
+      ),
+      v.description(
+        "The outlet the till was enrolled to when it made the operation.",
+      ),
+    ),
+    outletName: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description("The name of the outlet now."),
+    ),
+    failedAt: v.pipe(
+      v.string(),
+      v.isoTimestamp(),
+      v.description("When the server put it aside."),
+    ),
+    errorCode: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Why the server put it aside: `E-200002`, the type or the version of the operation is unknown; `E-200003`, its content cannot be read; `E-200004`, its id or its sequence is held already with other content. A client reads any other code as unknown.",
+      ),
+    ),
+    type: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.description(
+          "What the till wanted to store, as `SyncOperationType`: `sale.create`, `refund.create`, `shift.open`, `shift.close`, `cash_movement.create` or `staff_lock.report`. A type that the server does not know is given as the till sent it. Null when the till sent none.",
+        ),
+      ),
+    ),
+    totalAmount: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description("The total of the sale or the refund, in rupiah."),
+      ),
+    ),
+    tenders: v.pipe(
+      v.array(SaleTender),
+      v.description("How the sale was paid."),
+    ),
+    changeAmount: v.nullable(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.description("The change that was given, in rupiah."),
+      ),
+    ),
+    staffName: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.description("The name the staff member of the shop has now."),
+      ),
+    ),
+    problemField: v.nullable(
+      v.pipe(
+        v.string(),
+        v.minLength(1),
+        v.description(
+          "The part of the operation that the server could not take, as `field` of an `ErrorDetail`. Null when it is the operation as a whole.",
+        ),
+      ),
+    ),
+  }),
+  v.description(
+    "A failed operation with what the server could read of its content. A part that it could not read is null, and the list of payments is then empty. It never holds a PIN, a password or a token.",
+  ),
+);
+export type PlatformFailedOperationDetail = v.InferInput<
+  typeof PlatformFailedOperationDetail
+>;
+export type PlatformFailedOperationDetailOutput = v.InferOutput<
+  typeof PlatformFailedOperationDetail
+>;
+
+export const PlatformFailedOperationBody = v.pipe(
+  v.object({
+    errors: v.pipe(
+      v.array(ErrorDetail),
+      v.maxLength(0),
+      v.description("Always empty on a success response."),
+    ),
+    message: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.description(
+        "Explanation in English for developers. Not meant to be shown to end users.",
+      ),
+    ),
+    meta: v.pipe(
+      v.object({
+        hasMore: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description(
+              "Only on a list that pages by cursor. True when rows follow the page.",
+            ),
+          ),
+        ),
+        nextCursor: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.description(
+              "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+            ),
+          ),
+        ),
+        page: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a list that pages by offset. The page returned, counted from 1.",
+            ),
+          ),
+        ),
+        pageSize: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.maxValue(200),
+            v.description(
+              "Only on a list that pages by offset. The most rows a page holds.",
+            ),
+          ),
+        ),
+        retryAfterSeconds: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(1),
+            v.description(
+              "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+            ),
+          ),
+        ),
+        total: v.optional(
+          v.pipe(
+            v.number(),
+            v.integer(),
+            v.minValue(0),
+            v.description(
+              "Only on a list that pages by offset. How many rows match, over all pages.",
+            ),
+          ),
+        ),
+      }),
+      v.description(
+        "Metadata about the response. An empty object unless a field below says otherwise.",
+      ),
+    ),
+    result: v.pipe(
+      PlatformFailedOperationDetail,
+      v.description("The failed operation."),
+    ),
+    success: v.pipe(
+      v.literal(true),
+      v.description("Always `true` on a success response."),
+    ),
+  }),
+  v.description(
+    "Body of a successful response that returns one failed operation.",
+  ),
+);
+export type PlatformFailedOperationBody = v.InferInput<
+  typeof PlatformFailedOperationBody
+>;
+export type PlatformFailedOperationBodyOutput = v.InferOutput<
+  typeof PlatformFailedOperationBody
+>;
+
 export const ListPlatformAuditActorsParams = v.object({
   page: v.optional(
     v.pipe(
@@ -3518,6 +5414,280 @@ export type UnsuspendPlatformTenantHeaders = v.InferInput<
 >;
 export type UnsuspendPlatformTenantHeadersOutput = v.InferOutput<
   typeof UnsuspendPlatformTenantHeaders
+>;
+
+export const ListPlatformTillsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListPlatformTillsHeaders = v.InferInput<
+  typeof ListPlatformTillsHeaders
+>;
+export type ListPlatformTillsHeadersOutput = v.InferOutput<
+  typeof ListPlatformTillsHeaders
+>;
+
+export const ListPlatformTillFailedOperationsParams = v.object({
+  cursor: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged. Absent starts at the first row.",
+      ),
+    ),
+  ),
+  limit: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many operations a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+});
+export type ListPlatformTillFailedOperationsParams = v.InferInput<
+  typeof ListPlatformTillFailedOperationsParams
+>;
+export type ListPlatformTillFailedOperationsParamsOutput = v.InferOutput<
+  typeof ListPlatformTillFailedOperationsParams
+>;
+
+export const ListPlatformTillFailedOperationsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListPlatformTillFailedOperationsHeaders = v.InferInput<
+  typeof ListPlatformTillFailedOperationsHeaders
+>;
+export type ListPlatformTillFailedOperationsHeadersOutput = v.InferOutput<
+  typeof ListPlatformTillFailedOperationsHeaders
+>;
+
+export const GetPlatformSupportAccessHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetPlatformSupportAccessHeaders = v.InferInput<
+  typeof GetPlatformSupportAccessHeaders
+>;
+export type GetPlatformSupportAccessHeadersOutput = v.InferOutput<
+  typeof GetPlatformSupportAccessHeaders
+>;
+
+export const CreatePlatformSupportAccessHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type CreatePlatformSupportAccessHeaders = v.InferInput<
+  typeof CreatePlatformSupportAccessHeaders
+>;
+export type CreatePlatformSupportAccessHeadersOutput = v.InferOutput<
+  typeof CreatePlatformSupportAccessHeaders
+>;
+
+export const ListPlatformSupportSalesParams = v.object({
+  cursor: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged. Absent starts at the first row.",
+      ),
+    ),
+  ),
+  limit: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many sales a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only this outlet. One that the shop does not have gives an empty page.",
+      ),
+    ),
+  ),
+  businessDateFrom: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the sales whose business date is this day or later, written `YYYY-MM-DD`.",
+      ),
+    ),
+  ),
+  businessDateTo: v.optional(
+    v.pipe(
+      v.string(),
+      v.isoDate(),
+      v.description(
+        "Only the sales whose business date is this day or earlier, written `YYYY-MM-DD`. Left out, the list goes up to the business date of today of the outlet that is furthest ahead, and the entry in the log names that day.",
+      ),
+    ),
+  ),
+});
+export type ListPlatformSupportSalesParams = v.InferInput<
+  typeof ListPlatformSupportSalesParams
+>;
+export type ListPlatformSupportSalesParamsOutput = v.InferOutput<
+  typeof ListPlatformSupportSalesParams
+>;
+
+export const ListPlatformSupportSalesHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListPlatformSupportSalesHeaders = v.InferInput<
+  typeof ListPlatformSupportSalesHeaders
+>;
+export type ListPlatformSupportSalesHeadersOutput = v.InferOutput<
+  typeof ListPlatformSupportSalesHeaders
+>;
+
+export const GetPlatformSupportSaleHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetPlatformSupportSaleHeaders = v.InferInput<
+  typeof GetPlatformSupportSaleHeaders
+>;
+export type GetPlatformSupportSaleHeadersOutput = v.InferOutput<
+  typeof GetPlatformSupportSaleHeaders
+>;
+
+export const ListPlatformSupportFailedOperationsParams = v.object({
+  cursor: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        "Where the page starts: the `meta.nextCursor` of the previous page, sent unchanged. Absent starts at the first row.",
+      ),
+    ),
+  ),
+  limit: v.optional(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(1),
+      v.maxValue(200),
+      v.description("How many operations a page holds, 1 to 200. Default 50."),
+    ),
+  ),
+  outletId: v.optional(
+    v.pipe(
+      v.string(),
+      v.uuid(),
+      v.description(
+        "Only this outlet. One that the shop does not have gives an empty page.",
+      ),
+    ),
+  ),
+});
+export type ListPlatformSupportFailedOperationsParams = v.InferInput<
+  typeof ListPlatformSupportFailedOperationsParams
+>;
+export type ListPlatformSupportFailedOperationsParamsOutput = v.InferOutput<
+  typeof ListPlatformSupportFailedOperationsParams
+>;
+
+export const ListPlatformSupportFailedOperationsHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type ListPlatformSupportFailedOperationsHeaders = v.InferInput<
+  typeof ListPlatformSupportFailedOperationsHeaders
+>;
+export type ListPlatformSupportFailedOperationsHeadersOutput = v.InferOutput<
+  typeof ListPlatformSupportFailedOperationsHeaders
+>;
+
+export const GetPlatformSupportFailedOperationHeaders = v.object({
+  "x-request-id": v.optional(
+    v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxCodePoints(64),
+      v.regex(new RegExp("^[A-Za-z0-9._-]+$")),
+      v.description(
+        "Optional correlation id for this request. Used when it is 1 to 64 characters, each a letter A to Z (either case), a digit, a dot, an underscore or a hyphen. Otherwise it is ignored and the service generates a UUID v4. If the header is sent more than once, only the first value is checked.",
+      ),
+    ),
+  ),
+});
+export type GetPlatformSupportFailedOperationHeaders = v.InferInput<
+  typeof GetPlatformSupportFailedOperationHeaders
+>;
+export type GetPlatformSupportFailedOperationHeadersOutput = v.InferOutput<
+  typeof GetPlatformSupportFailedOperationHeaders
 >;
 
 export const NotSignedInResponse = v.pipe(

@@ -1,7 +1,7 @@
 .permissions {
   display: flex;
   flex-direction: column;
-  gap: var(--lumio-space-8);
+  gap: var(--lumio-space-4);
 }
 
 .heading {

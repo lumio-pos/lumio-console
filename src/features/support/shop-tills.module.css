@@ -1,0 +1,81 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-12);
+}
+
+.title {
+  margin: 0;
+}
+
+.lastContact,
+.status {
+  width: 168px;
+}
+
+.failures {
+  width: 112px;
+  text-align: end;
+}
+
+.arrow {
+  width: 64px;
+}
+
+.till {
+  display: flex;
+  align-items: center;
+  gap: var(--lumio-space-12);
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--lumio-radius-full);
+  background-color: var(--lumio-color-bg-subtle);
+}
+
+.icon {
+  display: block;
+  width: var(--lumio-icon-20);
+  height: var(--lumio-icon-20);
+}
+
+.name {
+  min-width: 0;
+}
+
+.none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumio-space-24);
+  /* Figma draws the border inside the padding. */
+  padding: calc(var(--lumio-space-24) - 1px);
+  border: 1px solid var(--lumio-color-border-default);
+  border-radius: var(--lumio-radius-12);
+  background-color: var(--lumio-color-bg-surface);
+}
+
+.noneText {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: var(--lumio-space-4);
+}
+
+.noneText > p {
+  margin: 0;
+}
+
+.noneText > :first-child {
+  /* Title/S of the design, which the tokens do not have. */
+  font-weight: 600;
+}
+
+.noneText > :not(:first-child) {
+  color: var(--lumio-color-text-secondary);
+}

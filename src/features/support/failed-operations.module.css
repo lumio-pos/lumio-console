@@ -1,0 +1,9 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumio-space-8);
+  margin: 0;
+  padding: 0;
+  outline: none;
+  list-style: none;
+}

@@ -1,4 +1,3 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { type ReactNode, useState } from "react";
 import {
   defineMessage,
@@ -6,16 +5,18 @@ import {
   FormattedMessage,
   useIntl,
 } from "react-intl";
-import emptySearch from "../../assets/empty-search.svg";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Page } from "../../components/layout/page.tsx";
-import { StateCard } from "../../components/layout/state-card.tsx";
+import {
+  BackToShops,
+  ShopNotFound,
+} from "../../components/layout/shop-not-found.tsx";
 import { LoadedContent } from "../../components/loaded-content.tsx";
-import { ButtonLink } from "../../components/ui/button/button-link.tsx";
 import { SubscriptionState } from "../../components/subscription-state.tsx";
 import { RowMenu } from "../../components/ui/menu/row-menu.tsx";
 import { Spinner } from "../../components/ui/spinner/spinner.tsx";
 import { useGetPlatformTenant } from "../../lib/api/generated/endpoints.ts";
+import type { PlatformTenantDetail } from "../../lib/api/generated/model/index.valibot.ts";
 import { ExtendShop } from "./extend-shop.tsx";
 import styles from "./shop-page.module.css";
 import { ShopOutlets } from "./shop-outlets.tsx";
@@ -49,20 +50,6 @@ const menuMessages = defineMessages({
   suspend: { id: "shops.shop.suspend", defaultMessage: "Bekukan toko" },
   unsuspend: { id: "shops.shop.unsuspend", defaultMessage: "Aktifkan lagi" },
 });
-const notFoundMessages = defineMessages({
-  title: {
-    id: "shops.shop.notFound.title",
-    defaultMessage: "Toko ini tidak ditemukan",
-  },
-  description: {
-    id: "shops.shop.notFound.description",
-    defaultMessage: "Alamatnya salah, atau data tokonya sudah dihapus.",
-  },
-  list: {
-    id: "shops.shop.notFound.list",
-    defaultMessage: "Ke daftar toko",
-  },
-});
 
 type ShopPageProps = {
   tenantId: string;
@@ -72,6 +59,9 @@ type ShopPageProps = {
   /** What else a person can do with the shop, in the header. */
   action?: ReactNode;
   invoices: ReactNode;
+  tills?: (shop: PlatformTenantDetail) => ReactNode;
+  /** Whether the person may read the sales of the shop. */
+  supportAccess?: (shop: PlatformTenantDetail) => ReactNode;
 };
 
 export function ShopPage({
@@ -80,6 +70,8 @@ export function ShopPage({
   canExtend,
   action,
   invoices,
+  tills,
+  supportAccess,
 }: ShopPageProps) {
   const intl = useIntl();
   const [isSuspending, setIsSuspending] = useState(false);
@@ -165,8 +157,10 @@ export function ShopPage({
                 }
               />
               {invoices}
+              {tills?.(result)}
             </div>
             <div className={styles.column}>
+              {supportAccess?.(result)}
               <ShopOwners owners={result.owners} />
               <ShopOutlets outlets={result.outlets} />
             </div>
@@ -176,46 +170,6 @@ export function ShopPage({
       {shop && isSuspending && (
         <SuspensionDialog shop={shop} onClose={() => setIsSuspending(false)} />
       )}
-    </Page>
-  );
-}
-
-function BackToShops() {
-  return (
-    <ButtonLink
-      to="/shops"
-      variant="ghost"
-      size="small"
-      icon={<ArrowLeftIcon />}
-    >
-      <FormattedMessage {...titleMessage} />
-    </ButtonLink>
-  );
-}
-
-function ShopNotFound() {
-  const intl = useIntl();
-  const title = intl.formatMessage(notFoundMessages.title);
-  return (
-    <Page
-      documentTitle={intl.formatMessage(messages.documentTitle, {
-        shop: title,
-      })}
-    >
-      <div>
-        <BackToShops />
-      </div>
-      <StateCard
-        illustration={emptySearch}
-        title={title}
-        action={
-          <ButtonLink to="/shops">
-            <FormattedMessage {...notFoundMessages.list} />
-          </ButtonLink>
-        }
-      >
-        <FormattedMessage {...notFoundMessages.description} />
-      </StateCard>
     </Page>
   );
 }

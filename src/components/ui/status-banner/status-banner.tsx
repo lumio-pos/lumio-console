@@ -20,6 +20,11 @@ type StatusBannerProps = {
   id?: string;
   /** A button at its end. */
   action?: ReactNode;
+  /**
+   * False for one that belongs to the page from the start. A screen reader then
+   * reads it in its place, and stays silent when its text changes.
+   */
+  isAlert?: boolean;
   children: ReactNode;
 };
 
@@ -28,6 +33,7 @@ export function StatusBanner({
   title,
   id,
   action,
+  isAlert = true,
   children,
 }: StatusBannerProps) {
   const Icon = icons[tone];
@@ -35,13 +41,13 @@ export function StatusBanner({
 
   // On a short screen it can appear above the part of the page that is visible.
   useEffect(() => {
-    bannerRef.current?.scrollIntoView({ block: "nearest" });
-  }, []);
+    if (isAlert) bannerRef.current?.scrollIntoView({ block: "nearest" });
+  }, [isAlert]);
 
   return (
     <div
       ref={bannerRef}
-      role="alert"
+      role={isAlert ? "alert" : undefined}
       id={id}
       className={`${styles.banner} ${styles[tone]} ${action ? styles.withAction : ""}`}
     >

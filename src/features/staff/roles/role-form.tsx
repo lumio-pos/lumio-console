@@ -15,9 +15,9 @@ import { Button } from "../../../components/ui/button/button.tsx";
 import { Checkbox } from "../../../components/ui/checkbox/checkbox.tsx";
 import { DialogFooter } from "../../../components/ui/dialog/dialog.tsx";
 import { TextField } from "../../../components/ui/text-field/text-field.tsx";
-import {
+import type {
   PlatformPermission,
-  type PlatformRole,
+  PlatformRole,
 } from "../../../lib/api/generated/model/index.valibot.ts";
 import { ApiError } from "../../../lib/api/request.ts";
 import { displayName } from "../display-name.ts";
@@ -25,7 +25,10 @@ import {
   capitalize,
   hasUnknownPermission,
   needsInvoices,
+  type PermissionGroup,
+  permissionGroups,
   permissionName,
+  permissionsOf,
   withPermission,
 } from "./permissions.ts";
 import styles from "./role-form.module.css";
@@ -44,10 +47,6 @@ const messages = defineMessages({
     id: "staff.role.form.name.long",
     defaultMessage: "Tulis nama paling panjang 60 karakter.",
   },
-  permissions: {
-    id: "staff.role.form.permissions",
-    defaultMessage: "Izin tambahan",
-  },
   needsInvoices: {
     id: "staff.role.form.needsInvoices",
     defaultMessage: "Centang Melihat tagihan dulu.",
@@ -58,6 +57,14 @@ const messages = defineMessages({
       "Peran ini juga punya izin yang belum dikenal console ini. Izin itu tidak berubah.",
   },
   cancel: { id: "staff.role.form.cancel", defaultMessage: "Batal" },
+});
+const groupMessages = defineMessages({
+  billing: { id: "staff.role.form.billing", defaultMessage: "Tagihan" },
+  support: { id: "staff.role.form.support", defaultMessage: "Dukungan" },
+  oversight: {
+    id: "staff.role.form.oversight",
+    defaultMessage: "Pengawasan",
+  },
 });
 const helpMessages = defineMessages({
   "invoices.view": {
@@ -75,6 +82,14 @@ const helpMessages = defineMessages({
   "tenants.extend": {
     id: "staff.role.form.help.tenantsExtend",
     defaultMessage: "Sekali per toko, paling lama 30 atau 14 hari.",
+  },
+  "tills.view": {
+    id: "staff.role.form.help.tillsView",
+    defaultMessage: "Kontak terakhir dan kode error, tanpa isi penjualan.",
+  },
+  "support-access.request": {
+    id: "staff.role.form.help.supportAccessRequest",
+    defaultMessage: "Berlaku 24 jam setelah toko mengizinkan.",
   },
 });
 const nameTakenMessage = defineMessage<{ name: string }>({
@@ -125,7 +140,6 @@ export function RoleForm({
   children,
 }: RoleFormProps) {
   const intl = useIntl();
-  const permissionsId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const schema = roleSchema(intl);
   const defaultValues: RoleValues = {
@@ -182,44 +196,22 @@ export function RoleForm({
       </form.Field>
       <form.Field name="permissions">
         {({ state: { value: granted }, handleChange }) => (
-          <div
-            role="group"
-            aria-labelledby={permissionsId}
-            className={styles.permissions}
-          >
-            <div
-              id={permissionsId}
-              className={`lumio-text-body-m ${styles.heading}`}
-            >
-              <FormattedMessage {...messages.permissions} />
-            </div>
-            {PlatformPermission.options.map((permission) => {
-              const isGranted = granted.includes(permission);
-              const isOff =
-                needsInvoices(permission) && !granted.includes("invoices.view");
-              return (
-                <Checkbox
-                  key={permission}
-                  label={capitalize(permissionName(intl, permission))}
-                  description={intl.formatMessage(
-                    isOff ? messages.needsInvoices : helpMessages[permission],
-                  )}
-                  value={isGranted}
-                  onChange={(isTicked) =>
-                    handleChange(withPermission(granted, permission, isTicked))
-                  }
-                  // The API can hold one without the invoices. It has no effect
-                  // then, and can still be taken away.
-                  isReadOnly={(isOff && !isGranted) || isPending}
-                />
-              );
-            })}
+          <>
+            {permissionGroups.map((group) => (
+              <PermissionBoxes
+                key={group}
+                group={group}
+                granted={granted}
+                isPending={isPending}
+                onChange={handleChange}
+              />
+            ))}
             {hasUnknownPermission(granted) && (
               <p className={`lumio-text-caption ${styles.unknown}`}>
                 <FormattedMessage {...messages.unknown} />
               </p>
             )}
-          </div>
+          </>
         )}
       </form.Field>
       <DialogFooter>
@@ -231,5 +223,54 @@ export function RoleForm({
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+type PermissionBoxesProps = {
+  group: PermissionGroup;
+  granted: PlatformPermission[];
+  isPending: boolean;
+  onChange: (granted: PlatformPermission[]) => void;
+};
+
+function PermissionBoxes({
+  group,
+  granted,
+  isPending,
+  onChange,
+}: PermissionBoxesProps) {
+  const intl = useIntl();
+  const headingId = useId();
+  return (
+    <div
+      role="group"
+      aria-labelledby={headingId}
+      className={styles.permissions}
+    >
+      <div id={headingId} className={`lumio-text-body-m ${styles.heading}`}>
+        <FormattedMessage {...groupMessages[group]} />
+      </div>
+      {permissionsOf(group).map((permission) => {
+        const isGranted = granted.includes(permission);
+        const isOff =
+          needsInvoices(permission) && !granted.includes("invoices.view");
+        return (
+          <Checkbox
+            key={permission}
+            label={capitalize(permissionName(intl, permission))}
+            description={intl.formatMessage(
+              isOff ? messages.needsInvoices : helpMessages[permission],
+            )}
+            value={isGranted}
+            onChange={(isTicked) =>
+              onChange(withPermission(granted, permission, isTicked))
+            }
+            // The API can hold one without the invoices. It has no effect
+            // then, and can still be taken away.
+            isReadOnly={(isOff && !isGranted) || isPending}
+          />
+        );
+      })}
+    </div>
   );
 }
