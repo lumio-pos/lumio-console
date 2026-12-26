@@ -121,7 +121,10 @@ test("a changed role names who gets it, and keeps what this console does not kno
   expect(sent.mock.calls).toEqual([
     [
       `PATCH /roles/${finance.id}`,
-      { permissions: ["invoices.view", "audit.view", newer] },
+      {
+        permissions: ["invoices.view", "audit.view", newer],
+        shownPermissions: newerRole.permissions,
+      },
     ],
   ]);
 });
@@ -144,7 +147,10 @@ test("a permission that this console does not know is said and outlives the invo
 
   await screen.findByText("Peran Keuangan sudah disimpan");
   expect(sent.mock.calls).toEqual([
-    [`PATCH /roles/${finance.id}`, { permissions: [newer] }],
+    [
+      `PATCH /roles/${finance.id}`,
+      { permissions: [newer], shownPermissions: newerRole.permissions },
+    ],
   ]);
 });
 
@@ -160,7 +166,10 @@ test("a permission without the invoices it needs can be taken away", async () =>
 
   await screen.findByText("Peran Keuangan sudah disimpan");
   expect(sent.mock.calls).toEqual([
-    [`PATCH /roles/${finance.id}`, { permissions: [] }],
+    [
+      `PATCH /roles/${finance.id}`,
+      { permissions: [], shownPermissions: ["audit.view"] },
+    ],
   ]);
 });
 
@@ -186,7 +195,11 @@ test("a permission that may be saved is taken back", async () => {
   await user.click(save());
 
   await screen.findByText("Peran Dukungan sudah disimpan");
-  expect(sent).toHaveBeenLastCalledWith(change, { permissions: [] });
+  // The lost answer hid that the first try was saved.
+  expect(sent.mock.calls).toEqual([
+    [change, { permissions: ["invoices.view"], shownPermissions: [] }],
+    [change, { permissions: [], shownPermissions: ["invoices.view"] }],
+  ]);
 });
 
 test("a permission that another Owner took away does not come back", async () => {
@@ -222,11 +235,129 @@ test("a permission that another Owner took away does not come back", async () =>
   answerChange(change, () => ok(finance));
   await user.click(save());
   await screen.findByText("Peran Keuangan sudah disimpan");
-  const both = { name: "Keuangan Pusat", permissions: ["invoices.view"] };
+  const both = {
+    name: "Keuangan Pusat",
+    permissions: ["invoices.view"],
+    shownPermissions: ["invoices.view", "audit.view"],
+  };
   expect(sent.mock.calls).toEqual([
     [change, both],
     [change, both],
   ]);
+});
+
+const financeChange = `PATCH /roles/${finance.id}` as const;
+const save = () => dialog().getByRole("button", { name: "Simpan perubahan" });
+
+/** Another Owner does this between the check and the save. */
+function refuseAfter(meanwhile: () => void) {
+  answerChange(financeChange, () => {
+    meanwhile();
+    // By hand, because the contract v0.2.0 does not have the code.
+    const error = {
+      code: "E-700018",
+      field: "shownPermissions",
+      message: "The request failed.",
+    };
+    return HttpResponse.json(
+      { success: false, message: "", meta: {}, errors: [error], result: null },
+      { status: 409 },
+    );
+  });
+}
+
+test("a role that changed during the save is shown and asked again", async () => {
+  const now: PlatformRole["permissions"] = ["invoices.view", "audit.view"];
+  refuseAfter(() => {
+    team.roles = [supportRole, { ...finance, permissions: now }, ownerRole];
+  });
+  const { user } = await openRoles();
+  await choose(user, finance, "Ubah peran");
+  await user.type(dialog().getByRole("textbox"), " Pusat");
+  await user.click(box("Melihat riwayat aktivitas"));
+  await user.click(save());
+
+  expect(await dialog().findByRole("alert")).toHaveTextContent(
+    /^Izin peran ini baru saja diubah Owner lain/,
+  );
+  expect(box("Menandai tagihan lunas")).not.toBeChecked();
+  expect(box("Melihat riwayat aktivitas")).toBeChecked();
+  expect(dialog().getByRole("textbox")).toHaveValue("Keuangan Pusat");
+  expect(dialog().getByRole("textbox")).toHaveFocus();
+
+  answerChange(financeChange, () => ok(finance));
+  await user.click(box("Melihat riwayat aktivitas"));
+  await user.click(save());
+  await screen.findByText("Peran Keuangan sudah disimpan");
+  const name = "Keuangan Pusat";
+  expect(sent.mock.calls).toEqual([
+    [
+      financeChange,
+      {
+        name,
+        permissions: ["invoices.view", "invoices.mark-paid"],
+        shownPermissions: finance.permissions,
+      },
+    ],
+    [
+      financeChange,
+      { name, permissions: ["invoices.view"], shownPermissions: now },
+    ],
+  ]);
+});
+
+test("a role that changed and changed back shows its own permissions", async () => {
+  refuseAfter(() => {});
+  const { user } = await openRoles();
+  await choose(user, finance, "Ubah peran");
+  await user.click(box("Melihat riwayat aktivitas"));
+  await user.click(save());
+
+  await dialog().findByText(/^Izin peran ini baru saja diubah Owner lain/);
+  expect(box("Melihat riwayat aktivitas")).toBeChecked();
+});
+
+test("a role that went away during the save ends the change", async () => {
+  refuseAfter(() => {
+    team.roles = [supportRole, ownerRole];
+  });
+  const { user } = await openRoles();
+  await choose(user, finance, "Ubah peran");
+  await user.click(box("Melihat riwayat aktivitas"));
+  await user.click(save());
+
+  await screen.findByText("Data ini sudah tidak ada");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(sent).toHaveBeenCalledTimes(1);
+});
+
+test("a role that cannot be read after the refusal is not overwritten", async () => {
+  let isOffline = false;
+  apiServer.use(
+    http.get("/api/platform/roles", () =>
+      isOffline ? HttpResponse.error() : undefined,
+    ),
+  );
+  refuseAfter(() => {
+    team.roles = [
+      supportRole,
+      { ...finance, permissions: ["invoices.view"] },
+      ownerRole,
+    ];
+    isOffline = true;
+  });
+  const { user } = await openRoles();
+  await choose(user, finance, "Ubah peran");
+  await user.click(box("Melihat riwayat aktivitas"));
+  await user.click(save());
+  await dialog().findByText(/^Tidak bisa terhubung ke Lumio\./);
+  expect(box("Melihat riwayat aktivitas")).not.toBeChecked();
+
+  isOffline = false;
+  await user.click(save());
+  await dialog().findByText(/^Izin peran ini baru saja diubah Owner lain/);
+  expect(box("Menandai tagihan lunas")).not.toBeChecked();
+  expect(sent).toHaveBeenCalledTimes(1);
 });
 
 test("a name that another role has is said beside the field", async () => {
