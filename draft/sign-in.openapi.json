@@ -1574,6 +1574,768 @@
           }
         }
       }
+    },
+    "/platform/auth/passkeys": {
+      "get": {
+        "tags": ["platform"],
+        "summary": "List your passkeys",
+        "description": "Returns one page of the passkeys of the signed-in person, oldest first. It needs no permission and never shows those of a colleague.",
+        "operationId": "listPlatformPasskeys",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page, counted from 1. Default 1.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "How many passkeys a page holds, 1 to 200. Default 50.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 1
+            },
+            "example": 50
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of passkeys.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPasskeyListBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is missing, malformed or out of range (`E-100008`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A query or path parameter is missing, malformed or out of range.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-100008",
+                      "field": "_root",
+                      "message": "A query or path parameter is missing, malformed or out of range."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/CrossSiteRequest"
+          },
+          "404": {
+            "description": "The request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "No route matches this path.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-100002",
+                      "field": "_root",
+                      "message": "No route matches this path."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "platformSession": []
+          }
+        ]
+      },
+      "post": {
+        "tags": ["platform"],
+        "summary": "Add a passkey",
+        "description": "Stores a new passkey of the signed-in person, with the `id` the client made. The answer of the browser must fit the latest challenge of `startPlatformPasskeyCreation` in this session, which carries the proof that the session was new, so this call does not look at that again. A repeat of the same `id` with the same values answers 200 with the stored passkey. The same `id` with other values, or the `id` of a passkey of somebody else, answers 409 `E-100009`. A person who has 10 passkeys gets 409 `E-700031`. A passkey that cannot be checked answers 400 `E-700030`: no challenge is open or it is older than 10 minutes, the answer does not fit it, comes from another origin or has no user verification, the key is neither ES256 nor RS256, or the passkey is registered already, for whomever. The challenge is used up by every answer that is checked, so another try needs `startPlatformPasskeyCreation` first. The write is recorded in the log as `staff.create_passkey`, without the name.",
+        "operationId": "createPlatformPasskey",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "description": "The new passkey.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformPasskeyCreate"
+              },
+              "example": {
+                "id": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d20",
+                "name": "Laptop kantor",
+                "credential": {
+                  "id": "q1Zt0hYcR3mX7sVb",
+                  "rawId": "q1Zt0hYcR3mX7sVb",
+                  "type": "public-key",
+                  "response": {
+                    "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0",
+                    "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YQ",
+                    "transports": ["internal"]
+                  },
+                  "clientExtensionResults": {}
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The `id` and the values repeat an earlier create, so the stored passkey is returned.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPasskeyBody"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The passkey is stored and can sign in.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPasskeyBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not valid JSON, does not match the schema, or breaks a rule of one field (`E-100005`, which names the field), or the passkey cannot be checked or is registered already (`E-700030`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "invalidBody": {
+                    "summary": "The body is refused.",
+                    "value": {
+                      "success": false,
+                      "message": "The request body is not valid JSON or does not match the schema of this operation.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100005",
+                          "field": "_root",
+                          "message": "The request body is not valid JSON or does not match the schema of this operation."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "invalidPasskey": {
+                    "summary": "The passkey cannot be checked.",
+                    "value": {
+                      "success": false,
+                      "message": "The passkey cannot be checked, or it is registered already. Start again.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700030",
+                          "field": "credential",
+                          "message": "The passkey cannot be checked, or it is registered already. Start again."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/CrossSiteRequest"
+          },
+          "404": {
+            "description": "The request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "No route matches this path.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-100002",
+                      "field": "_root",
+                      "message": "No route matches this path."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `id` belongs to a passkey with other values or of somebody else (`E-100009`), or the person has 10 passkeys (`E-700031`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "idConflict": {
+                    "summary": "The `id` belongs to another passkey.",
+                    "value": {
+                      "success": false,
+                      "message": "A record with this id exists with other values. Use a new id, or repeat the first request unchanged.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100009",
+                          "field": "_root",
+                          "message": "A record with this id exists with other values. Use a new id, or repeat the first request unchanged."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "limit": {
+                    "summary": "The person has 10 passkeys.",
+                    "value": {
+                      "success": false,
+                      "message": "You have 10 passkeys. Remove one first.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700031",
+                          "field": "_root",
+                          "message": "You have 10 passkeys. Remove one first."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "platformSession": []
+          }
+        ]
+      }
+    },
+    "/platform/auth/passkeys/start": {
+      "post": {
+        "tags": ["platform"],
+        "summary": "Begin to add a passkey",
+        "description": "Returns a new challenge for `navigator.credentials.create`. It is worth one answer to `createPlatformPasskey` within 10 minutes, and a new call replaces it. The session must have started at most 10 minutes ago, or it answers 403 `E-700029` and the person signs in again: otherwise somebody at an unattended computer could add a passkey of their own. A person who has 10 passkeys gets 409 `E-700031`.",
+        "operationId": "startPlatformPasskeyCreation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The browser can make a passkey.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPasskeyCreationBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "description": "A request from another site or without a matching CSRF token (`E-110007`), or a session that started more than 10 minutes ago (`E-700029`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "crossSite": {
+                    "summary": "The request comes from another site.",
+                    "value": {
+                      "success": false,
+                      "message": "This request comes from another site or lacks the CSRF token of its session and is refused.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-110007",
+                          "field": "_root",
+                          "message": "This request comes from another site or lacks the CSRF token of its session and is refused."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "sessionTooOld": {
+                    "summary": "The session started more than 10 minutes ago.",
+                    "value": {
+                      "success": false,
+                      "message": "The session started more than 10 minutes ago. Sign in again to add or remove a passkey.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700029",
+                          "field": "_root",
+                          "message": "The session started more than 10 minutes ago. Sign in again to add or remove a passkey."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The request is not on the host of the console, or the console is off (`E-100002`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "No route matches this path.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-100002",
+                      "field": "_root",
+                      "message": "No route matches this path."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The person has 10 passkeys (`E-700031`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "You have 10 passkeys. Remove one first.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-700031",
+                      "field": "_root",
+                      "message": "You have 10 passkeys. Remove one first."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "platformSession": []
+          }
+        ]
+      }
+    },
+    "/platform/auth/passkeys/{passkeyId}": {
+      "delete": {
+        "tags": ["platform"],
+        "summary": "Remove a passkey",
+        "description": "Removes a passkey of the signed-in person and ends every other session of theirs, because the lost device may hold one. The session must have started at most 10 minutes ago, or it answers 403 `E-700029` and the person signs in again: otherwise somebody at a stolen computer could shut the person out. A passkey of a colleague is not found, `E-700028`. The only passkey of a person who has no authenticator app answers 409 `E-700027`. For a colleague an Owner sends a set-up link or removes the account. The write is recorded in the log as `staff.delete_passkey`.",
+        "operationId": "deletePlatformPasskey",
+        "parameters": [
+          {
+            "name": "passkeyId",
+            "in": "path",
+            "description": "The passkey.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d20"
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The passkey is removed.",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmptySuccessBody"
+                },
+                "example": {
+                  "success": true,
+                  "message": "OK.",
+                  "meta": {},
+                  "errors": [],
+                  "result": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is missing, malformed or out of range (`E-100008`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A query or path parameter is missing, malformed or out of range.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-100008",
+                      "field": "_root",
+                      "message": "A query or path parameter is missing, malformed or out of range."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "description": "A request from another site or without a matching CSRF token (`E-110007`), or a session that started more than 10 minutes ago (`E-700029`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "crossSite": {
+                    "summary": "The request comes from another site.",
+                    "value": {
+                      "success": false,
+                      "message": "This request comes from another site or lacks the CSRF token of its session and is refused.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-110007",
+                          "field": "_root",
+                          "message": "This request comes from another site or lacks the CSRF token of its session and is refused."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "sessionTooOld": {
+                    "summary": "The session started more than 10 minutes ago.",
+                    "value": {
+                      "success": false,
+                      "message": "The session started more than 10 minutes ago. Sign in again to add or remove a passkey.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700029",
+                          "field": "_root",
+                          "message": "The session started more than 10 minutes ago. Sign in again to add or remove a passkey."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The request is not on the host of the console, or the console is off (`E-100002`), or the signed-in person has no such passkey (`E-700028`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "console": {
+                    "summary": "The request is not on the host of the console.",
+                    "value": {
+                      "success": false,
+                      "message": "No route matches this path.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100002",
+                          "field": "_root",
+                          "message": "No route matches this path."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "passkey": {
+                    "summary": "The person has no such passkey.",
+                    "value": {
+                      "success": false,
+                      "message": "The passkey is not found.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700028",
+                          "field": "_root",
+                          "message": "The passkey is not found."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The passkey is the only way in that the person has (`E-700027`).",
+            "headers": {
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The passkey is the only way in that you have. Add another one first.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-700027",
+                      "field": "_root",
+                      "message": "The passkey is the only way in that you have. Add another one first."
+                    }
+                  ],
+                  "result": null
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "platformSession": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2677,11 +3439,432 @@
           }
         }
       },
+      "PlatformPasskeyListBody": {
+        "type": "object",
+        "description": "Body of a successful response that returns a page of passkeys.",
+        "required": ["success", "message", "meta", "errors", "result"],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "description": "Always empty on a success response.",
+            "examples": [[]],
+            "maxItems": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "Explanation in English for developers. Not meant to be shown to end users.",
+            "examples": ["OK."],
+            "minLength": 1
+          },
+          "meta": {
+            "type": "object",
+            "description": "Metadata about the response. An empty object unless a field below says otherwise.",
+            "properties": {
+              "hasMore": {
+                "type": "boolean",
+                "description": "Only on a list that pages by cursor. True when rows follow the page.",
+                "examples": [true]
+              },
+              "nextCursor": {
+                "type": "string",
+                "description": "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+                "examples": [
+                  "1797674400000000~0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cb0"
+                ],
+                "minLength": 1
+              },
+              "page": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The page returned, counted from 1.",
+                "examples": [1],
+                "minimum": 1
+              },
+              "pageSize": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The most rows a page holds.",
+                "examples": [50],
+                "maximum": 200,
+                "minimum": 1
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "description": "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+                "examples": [30],
+                "minimum": 1
+              },
+              "total": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. How many rows match, over all pages.",
+                "examples": [3],
+                "minimum": 0
+              }
+            },
+            "examples": [{}]
+          },
+          "result": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformPasskey"
+            },
+            "description": "The passkeys of the page.",
+            "examples": [
+              [
+                {
+                  "id": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d20",
+                  "name": "Laptop kantor",
+                  "createdAt": "2026-12-27T03:00:00.000Z"
+                }
+              ]
+            ]
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Always `true` on a success response.",
+            "enum": [true],
+            "examples": [true]
+          }
+        }
+      },
+      "PlatformPasskey": {
+        "type": "object",
+        "description": "A passkey of the signed-in member of the Lumio staff.",
+        "required": ["id", "name", "createdAt"],
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was made.",
+            "examples": ["2026-12-27T03:00:00.000Z"]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Passkey id.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d20"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name that the person typed when they made it.",
+            "examples": ["Laptop kantor"],
+            "maxLength": 60,
+            "minLength": 1
+          }
+        }
+      },
+      "PlatformPasskeyBody": {
+        "type": "object",
+        "description": "Body of a successful response that returns one passkey.",
+        "required": ["success", "message", "meta", "errors", "result"],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "description": "Always empty on a success response.",
+            "examples": [[]],
+            "maxItems": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "Explanation in English for developers. Not meant to be shown to end users.",
+            "examples": ["OK."],
+            "minLength": 1
+          },
+          "meta": {
+            "type": "object",
+            "description": "Metadata about the response. An empty object unless a field below says otherwise.",
+            "properties": {
+              "hasMore": {
+                "type": "boolean",
+                "description": "Only on a list that pages by cursor. True when rows follow the page.",
+                "examples": [true]
+              },
+              "nextCursor": {
+                "type": "string",
+                "description": "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+                "examples": [
+                  "1797674400000000~0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cb0"
+                ],
+                "minLength": 1
+              },
+              "page": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The page returned, counted from 1.",
+                "examples": [1],
+                "minimum": 1
+              },
+              "pageSize": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The most rows a page holds.",
+                "examples": [50],
+                "maximum": 200,
+                "minimum": 1
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "description": "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+                "examples": [30],
+                "minimum": 1
+              },
+              "total": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. How many rows match, over all pages.",
+                "examples": [3],
+                "minimum": 0
+              }
+            },
+            "examples": [{}]
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformPasskey"
+              }
+            ],
+            "type": "object",
+            "description": "The passkey.",
+            "examples": [
+              {
+                "id": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d20",
+                "name": "Laptop kantor",
+                "createdAt": "2026-12-27T03:00:00.000Z"
+              }
+            ]
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Always `true` on a success response.",
+            "enum": [true],
+            "examples": [true]
+          }
+        }
+      },
+      "PlatformPasskeyCreationBody": {
+        "type": "object",
+        "description": "Body of a successful response that returns what the browser needs to make a passkey.",
+        "required": ["success", "message", "meta", "errors", "result"],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "description": "Always empty on a success response.",
+            "examples": [[]],
+            "maxItems": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "Explanation in English for developers. Not meant to be shown to end users.",
+            "examples": ["OK."],
+            "minLength": 1
+          },
+          "meta": {
+            "type": "object",
+            "description": "Metadata about the response. An empty object unless a field below says otherwise.",
+            "properties": {
+              "hasMore": {
+                "type": "boolean",
+                "description": "Only on a list that pages by cursor. True when rows follow the page.",
+                "examples": [true]
+              },
+              "nextCursor": {
+                "type": "string",
+                "description": "Only on a list that pages by cursor, and only when `hasMore` is true. Send it unchanged as `cursor` to get the next page. Its text has no meaning for the client.",
+                "examples": [
+                  "1797674400000000~0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8cb0"
+                ],
+                "minLength": 1
+              },
+              "page": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The page returned, counted from 1.",
+                "examples": [1],
+                "minimum": 1
+              },
+              "pageSize": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. The most rows a page holds.",
+                "examples": [50],
+                "maximum": 200,
+                "minimum": 1
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "description": "Only on a `429` that says a budget is spent (`E-100007`). Whole seconds to wait before the same request can pass. The `Retry-After` header holds the same number.",
+                "examples": [30],
+                "minimum": 1
+              },
+              "total": {
+                "type": "integer",
+                "description": "Only on a list that pages by offset. How many rows match, over all pages.",
+                "examples": [3],
+                "minimum": 0
+              }
+            },
+            "examples": [{}]
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformPasskeyCreation"
+              }
+            ],
+            "type": "object",
+            "description": "The options for the browser.",
+            "examples": [
+              {
+                "publicKey": {
+                  "rp": {
+                    "name": "Lumio Console",
+                    "id": "console.example.com"
+                  },
+                  "user": {
+                    "id": "AZaj8Hs8fS6cGl5PanuNAQ",
+                    "name": "rina@example.com",
+                    "displayName": "Rina"
+                  },
+                  "challenge": "9TJbGq7Yw0n3V5cQkUe1mZsR8xLhPfD2aBtK6iWoNyA",
+                  "pubKeyCredParams": [
+                    {
+                      "type": "public-key",
+                      "alg": -7
+                    },
+                    {
+                      "type": "public-key",
+                      "alg": -257
+                    }
+                  ],
+                  "timeout": 300000,
+                  "excludeCredentials": [],
+                  "authenticatorSelection": {
+                    "residentKey": "required",
+                    "requireResidentKey": true,
+                    "userVerification": "required"
+                  },
+                  "attestation": "none"
+                }
+              }
+            ]
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Always `true` on a success response.",
+            "enum": [true],
+            "examples": [true]
+          }
+        }
+      },
+      "PlatformStaff": {
+        "x-replaces": true,
+        "type": "object",
+        "description": "A member of the Lumio staff.",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "hasAccess",
+          "hasAuthenticator",
+          "passkeyCount",
+          "hasGoogle",
+          "setupLinkExpiresAt",
+          "createdAt"
+        ],
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the staff member was created.",
+            "examples": ["2026-12-24T09:00:00.000Z"]
+          },
+          "email": {
+            "type": "string",
+            "description": "The email the person signs in with, lowercase. It never changes: another address is another staff member.",
+            "examples": ["rina@example.com"],
+            "maxLength": 254,
+            "minLength": 3
+          },
+          "hasAccess": {
+            "type": "boolean",
+            "description": "True when the person has finished the set-up and can sign in, so has an authenticator app, a passkey or both. False from an invitation or a new set-up link until then, and for everybody after a restore of the database.",
+            "examples": [false]
+          },
+          "hasAuthenticator": {
+            "type": "boolean",
+            "description": "True when the person has an authenticator app.",
+            "examples": [false]
+          },
+          "hasGoogle": {
+            "type": "boolean",
+            "description": "True when a Google account is bound to the person. Its address is not shown. It is no access by itself: a sign-in with it needs the authenticator app or a passkey too.",
+            "examples": [false]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Staff id.",
+            "examples": ["0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d01"],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the person, as the log shows it.",
+            "examples": ["Rina"],
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "passkeyCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many passkeys the person has. Nobody sees their names but the person.",
+            "examples": [0],
+            "maximum": 10,
+            "minimum": 0
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformRoleRef"
+              }
+            ],
+            "type": "object",
+            "description": "The one role of the staff member.",
+            "examples": [
+              {
+                "id": "0196a3f0-7b3c-7d2e-9c1a-5e4f6a7b8d02",
+                "name": "Finance",
+                "isOwner": false
+              }
+            ]
+          },
+          "setupLinkExpiresAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the pending set-up link ends. It can be in the past, and the person then needs a new link. Null when there is no link, which alone does not mean that the person can sign in: `hasAccess` says that.",
+            "examples": ["2026-12-25T09:00:00.000Z"]
+          }
+        }
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
-            "description": "- `E-700026`: status 401. No sign-in to the console is under way in this browser: it was never started, was finished or replaced, or is past its 10 minutes. After Google also when the `state` is not the one of the sign-in.\n- `E-700030`: status 400, field `credential`, or `passkey` in `completePlatformSetup`. The new passkey cannot be checked: it does not answer the latest challenge, has no user verification, has a key of another algorithm, or is registered already.\n- `E-700032`: status 503. Google did not answer, or answered with an error that is not about the code.\n- `E-700036`: status 404. This way to sign in to the console, Google or Apple, is not turned on. `getPlatformSignInMethods` says which ones are.",
-            "enum": ["E-700026", "E-700030", "E-700032", "E-700036"]
+            "description": "- `E-700026`: status 401. No sign-in to the console is under way in this browser: it was never started, was finished or replaced, or is past its 10 minutes. After Google also when the `state` is not the one of the sign-in.\n- `E-700027`: status 409. The passkey is the only way in to the console that the person has, so it cannot be removed.\n- `E-700028`: status 404. The signed-in member of the Lumio staff has no such passkey.\n- `E-700029`: status 403. The session of the console started more than 10 minutes ago. The person signs in again to add or remove a passkey.\n- `E-700030`: status 400, field `credential`, or `passkey` in `completePlatformSetup`. The new passkey cannot be checked: it does not answer the latest challenge, has no user verification, has a key of another algorithm, or is registered already.\n- `E-700031`: status 409. The member of the Lumio staff has 10 passkeys, which is the most.\n- `E-700032`: status 503. Google did not answer, or answered with an error that is not about the code.\n- `E-700036`: status 404. This way to sign in to the console, Google or Apple, is not turned on. `getPlatformSignInMethods` says which ones are.",
+            "enum": [
+              "E-700026",
+              "E-700027",
+              "E-700028",
+              "E-700029",
+              "E-700030",
+              "E-700031",
+              "E-700032",
+              "E-700036"
+            ]
           }
         }
       }

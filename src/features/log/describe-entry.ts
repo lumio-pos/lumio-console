@@ -25,8 +25,17 @@ const Changed = lenient(
 const Details = v.object({
   clientAddress: text,
   factor: lenient(
-    v.picklist(["totp", "recovery_code", "password", "code", "both"]),
+    v.picklist([
+      "totp",
+      "recovery_code",
+      "passkey",
+      "password",
+      "code",
+      "both",
+    ]),
   ),
+  firstStep: lenient(v.picklist(["password", "email", "google"])),
+  endedPasskeys: lenient(v.number()),
   name: text,
   email: text,
   roleName: text,
@@ -99,9 +108,19 @@ const factors = defineMessages({
     id: "log.factor.recoveryCode",
     defaultMessage: "Kode pemulihan",
   },
+  passkey: { id: "log.factor.passkey", defaultMessage: "Passkey" },
   password: { id: "log.factor.password", defaultMessage: "Kata sandi salah" },
   code: { id: "log.factor.code", defaultMessage: "Kode salah" },
   both: { id: "log.factor.both", defaultMessage: "Kata sandi dan kode salah" },
+});
+const firstSteps = defineMessages({
+  password: { id: "log.firstStep.password", defaultMessage: "Kata sandi" },
+  email: { id: "log.firstStep.email", defaultMessage: "Kode email" },
+  google: { id: "log.firstStep.google", defaultMessage: "Google" },
+});
+const endedPasskeysMessage = defineMessage<{ count: number }>({
+  id: "log.entry.endedPasskeys",
+  defaultMessage: "{count, number} passkey dihapus",
 });
 const permissionNames = defineMessages({
   "invoices.view": {
@@ -268,11 +287,26 @@ export function describeEntry(
     case "staff.sign_in_failed":
       return {
         title: say(actionNames[action]),
-        detail: join(factor(), data.clientAddress),
+        detail: join(
+          data.firstStep && intl.formatMessage(firstSteps[data.firstStep]),
+          factor(),
+          data.endedPasskeys !== undefined &&
+            intl.formatMessage(endedPasskeysMessage, {
+              count: data.endedPasskeys,
+            }),
+          data.clientAddress,
+        ),
       };
     case "staff.sign_out":
       return { title: say(actionNames[action]) };
     case "staff.set_up":
+      return {
+        title: say(actionNames[action]),
+        detail: join(factor(), data.clientAddress),
+      };
+    case "staff.create_passkey":
+    case "staff.delete_passkey":
+    case "staff.link_google":
       return { title: say(actionNames[action]), detail: data.clientAddress };
     case "staff.create":
     case "staff.delete":

@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import type * as endpoints from "../src/lib/api/generated/endpoints.ts";
 import type { ErrorBody } from "../src/lib/api/generated/model/index.valibot.ts";
 import { invoice } from "../src/testing/invoices.ts";
+import { laptopPasskey } from "../src/testing/passkey-list.ts";
 import { session, signInStep } from "../src/testing/session.ts";
 import { shop } from "../src/testing/shops.ts";
 import { role, staffMember } from "../src/testing/staff.ts";
@@ -23,6 +24,10 @@ const operations = {
   completePlatformPasskeySignIn: "POST /api/platform/auth/sign-in/passkey",
   completePlatformSignIn: "POST /api/platform/auth/sign-in/second-step",
   deletePlatformSession: "POST /api/platform/auth/sign-out",
+  listPlatformPasskeys: "GET /api/platform/auth/passkeys",
+  startPlatformPasskeyCreation: "POST /api/platform/auth/passkeys/start",
+  createPlatformPasskey: "POST /api/platform/auth/passkeys",
+  deletePlatformPasskey: `DELETE /api/platform/auth/passkeys/${laptopPasskey.id}`,
   listPlatformTenants: "GET /api/platform/tenants",
   getPlatformTenant: `GET /api/platform/tenants/${shop().id}`,
   extendPlatformTenant: `POST /api/platform/tenants/${shop().id}/extend`,

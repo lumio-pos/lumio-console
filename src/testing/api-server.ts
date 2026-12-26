@@ -10,6 +10,8 @@ import type {
   PlatformGoogleRequestBody,
   PlatformInvoiceBody,
   PlatformInvoiceListBody,
+  PlatformPasskeyBody,
+  PlatformPasskeyListBody,
   PlatformPasskeyRequestBody,
   PlatformRoleBody,
   PlatformRoleListBody,
@@ -32,6 +34,8 @@ type SuccessBody =
   | PlatformGoogleRequestBody
   | PlatformInvoiceBody
   | PlatformInvoiceListBody
+  | PlatformPasskeyBody
+  | PlatformPasskeyListBody
   | PlatformPasskeyRequestBody
   | PlatformRoleBody
   | PlatformRoleListBody

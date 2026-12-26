@@ -18,6 +18,18 @@ export const actionNames = defineMessages({
     id: "log.action.setUp",
     defaultMessage: "Mengaktifkan akun",
   },
+  "staff.create_passkey": {
+    id: "log.action.createPasskey",
+    defaultMessage: "Menambah passkey",
+  },
+  "staff.delete_passkey": {
+    id: "log.action.deletePasskey",
+    defaultMessage: "Menghapus passkey",
+  },
+  "staff.link_google": {
+    id: "log.action.linkGoogle",
+    defaultMessage: "Menghubungkan akun Google",
+  },
   "staff.create": {
     id: "log.action.create",
     defaultMessage: "Mengundang staf",

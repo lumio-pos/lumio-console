@@ -26,6 +26,7 @@ import type {
   ListPlatformAuditActorsParams,
   ListPlatformAuditEntriesParams,
   ListPlatformInvoicesParams,
+  ListPlatformPasskeysParams,
   ListPlatformRolesParams,
   ListPlatformStaffParams,
   ListPlatformSupportFailedOperationsParams,
@@ -45,6 +46,10 @@ import type {
   PlatformInvoiceBody,
   PlatformInvoiceListBody,
   PlatformInvoiceMarkPaid,
+  PlatformPasskeyBody,
+  PlatformPasskeyCreate,
+  PlatformPasskeyCreationBody,
+  PlatformPasskeyListBody,
   PlatformPasskeyRequestBody,
   PlatformPasskeySignIn,
   PlatformRoleBody,
@@ -4941,6 +4946,581 @@ export const useCompletePlatformSignIn = <
 > => {
   return useMutation(
     getCompletePlatformSignInMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListPlatformPasskeysUrl = (
+  params?: ListPlatformPasskeysParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/platform/auth/passkeys?${stringifiedParams}`
+    : `/api/platform/auth/passkeys`;
+};
+
+/**
+ * Returns one page of the passkeys of the signed-in person, oldest first. It needs no permission and never shows those of a colleague.
+ * @summary List your passkeys
+ */
+export const listPlatformPasskeys = async (
+  params?: ListPlatformPasskeysParams,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformPasskeyListBody> => {
+  return request<PlatformPasskeyListBody>(getListPlatformPasskeysUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPlatformPasskeysQueryKey = (
+  params?: ListPlatformPasskeysParams,
+) => {
+  return [`/api/platform/auth/passkeys`, ...(params ? [params] : [])] as const;
+};
+
+export const getListPlatformPasskeysQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlatformPasskeys>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformPasskeysParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformPasskeys>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPlatformPasskeysQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPlatformPasskeys>>
+  > = ({ signal }) =>
+    listPlatformPasskeys(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlatformPasskeys>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListPlatformPasskeysQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlatformPasskeys>>
+>;
+export type ListPlatformPasskeysQueryError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | CrossSiteRequestResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns one page of the passkeys of the signed-in person, oldest first. It needs no permission and never shows those of a colleague.
+ * @summary List your passkeys
+ */
+export function useListPlatformPasskeys<
+  TData = Awaited<ReturnType<typeof listPlatformPasskeys>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params: undefined | ListPlatformPasskeysParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformPasskeys>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformPasskeys>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformPasskeys>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the passkeys of the signed-in person, oldest first. It needs no permission and never shows those of a colleague.
+ * @summary List your passkeys
+ */
+export function useListPlatformPasskeys<
+  TData = Awaited<ReturnType<typeof listPlatformPasskeys>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformPasskeysParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformPasskeys>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformPasskeys>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformPasskeys>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the passkeys of the signed-in person, oldest first. It needs no permission and never shows those of a colleague.
+ * @summary List your passkeys
+ */
+export function useListPlatformPasskeys<
+  TData = Awaited<ReturnType<typeof listPlatformPasskeys>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformPasskeysParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformPasskeys>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns one page of the passkeys of the signed-in person, oldest first. It needs no permission and never shows those of a colleague.
+ * @summary List your passkeys
+ */
+export function useListPlatformPasskeys<
+  TData = Awaited<ReturnType<typeof listPlatformPasskeys>>,
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+>(
+  params?: ListPlatformPasskeysParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPlatformPasskeys>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListPlatformPasskeysQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreatePlatformPasskeyUrl = () => {
+  return `/api/platform/auth/passkeys`;
+};
+
+/**
+ * Stores a new passkey of the signed-in person, with the `id` the client made. The answer of the browser must fit the latest challenge of `startPlatformPasskeyCreation` in this session, which carries the proof that the session was new, so this call does not look at that again. A repeat of the same `id` with the same values answers 200 with the stored passkey. The same `id` with other values, or the `id` of a passkey of somebody else, answers 409 `E-100009`. A person who has 10 passkeys gets 409 `E-700031`. A passkey that cannot be checked answers 400 `E-700030`: no challenge is open or it is older than 10 minutes, the answer does not fit it, comes from another origin or has no user verification, the key is neither ES256 nor RS256, or the passkey is registered already, for whomever. The challenge is used up by every answer that is checked, so another try needs `startPlatformPasskeyCreation` first. The write is recorded in the log as `staff.create_passkey`, without the name.
+ * @summary Add a passkey
+ */
+export const createPlatformPasskey = async (
+  platformPasskeyCreate: PlatformPasskeyCreate,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformPasskeyBody> => {
+  return request<PlatformPasskeyBody>(getCreatePlatformPasskeyUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(platformPasskeyCreate),
+  });
+};
+
+export const getCreatePlatformPasskeyMutationKey = () =>
+  ["createPlatformPasskey"] as const;
+
+export const getCreatePlatformPasskeyMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPlatformPasskey>>,
+    TError,
+    CreatePlatformPasskeyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPlatformPasskey>>,
+  TError,
+  CreatePlatformPasskeyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreatePlatformPasskeyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPlatformPasskey>>,
+    CreatePlatformPasskeyMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createPlatformPasskey(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePlatformPasskeyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPlatformPasskey>>
+>;
+export type CreatePlatformPasskeyMutationBody = PlatformPasskeyCreate;
+export type CreatePlatformPasskeyMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | CrossSiteRequestResponse
+  | PayloadTooLargeResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type CreatePlatformPasskeyMutationVariables = {
+  data: PlatformPasskeyCreate;
+};
+
+/**
+ * Stores a new passkey of the signed-in person, with the `id` the client made. The answer of the browser must fit the latest challenge of `startPlatformPasskeyCreation` in this session, which carries the proof that the session was new, so this call does not look at that again. A repeat of the same `id` with the same values answers 200 with the stored passkey. The same `id` with other values, or the `id` of a passkey of somebody else, answers 409 `E-100009`. A person who has 10 passkeys gets 409 `E-700031`. A passkey that cannot be checked answers 400 `E-700030`: no challenge is open or it is older than 10 minutes, the answer does not fit it, comes from another origin or has no user verification, the key is neither ES256 nor RS256, or the passkey is registered already, for whomever. The challenge is used up by every answer that is checked, so another try needs `startPlatformPasskeyCreation` first. The write is recorded in the log as `staff.create_passkey`, without the name.
+ * @summary Add a passkey
+ */
+export const useCreatePlatformPasskey = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createPlatformPasskey>>,
+      TError,
+      CreatePlatformPasskeyMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createPlatformPasskey>>,
+  TError,
+  CreatePlatformPasskeyMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreatePlatformPasskeyMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getStartPlatformPasskeyCreationUrl = () => {
+  return `/api/platform/auth/passkeys/start`;
+};
+
+/**
+ * Returns a new challenge for `navigator.credentials.create`. It is worth one answer to `createPlatformPasskey` within 10 minutes, and a new call replaces it. The session must have started at most 10 minutes ago, or it answers 403 `E-700029` and the person signs in again: otherwise somebody at an unattended computer could add a passkey of their own. A person who has 10 passkeys gets 409 `E-700031`.
+ * @summary Begin to add a passkey
+ */
+export const startPlatformPasskeyCreation = async (
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformPasskeyCreationBody> => {
+  return request<PlatformPasskeyCreationBody>(
+    getStartPlatformPasskeyCreationUrl(),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getStartPlatformPasskeyCreationMutationKey = () =>
+  ["startPlatformPasskeyCreation"] as const;
+
+export const getStartPlatformPasskeyCreationMutationOptions = <
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startPlatformPasskeyCreation>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startPlatformPasskeyCreation>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getStartPlatformPasskeyCreationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startPlatformPasskeyCreation>>,
+    void
+  > = () => {
+    return startPlatformPasskeyCreation(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartPlatformPasskeyCreationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startPlatformPasskeyCreation>>
+>;
+
+export type StartPlatformPasskeyCreationMutationError = ErrorType<
+  | NotSignedInResponse
+  | ErrorBody
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns a new challenge for `navigator.credentials.create`. It is worth one answer to `createPlatformPasskey` within 10 minutes, and a new call replaces it. The session must have started at most 10 minutes ago, or it answers 403 `E-700029` and the person signs in again: otherwise somebody at an unattended computer could add a passkey of their own. A person who has 10 passkeys gets 409 `E-700031`.
+ * @summary Begin to add a passkey
+ */
+export const useStartPlatformPasskeyCreation = <
+  TError = ErrorType<
+    | NotSignedInResponse
+    | ErrorBody
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startPlatformPasskeyCreation>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startPlatformPasskeyCreation>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getStartPlatformPasskeyCreationMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getDeletePlatformPasskeyUrl = (passkeyId: string) => {
+  return `/api/platform/auth/passkeys/${passkeyId}`;
+};
+
+/**
+ * Removes a passkey of the signed-in person and ends every other session of theirs, because the lost device may hold one. The session must have started at most 10 minutes ago, or it answers 403 `E-700029` and the person signs in again: otherwise somebody at a stolen computer could shut the person out. A passkey of a colleague is not found, `E-700028`. The only passkey of a person who has no authenticator app answers 409 `E-700027`. For a colleague an Owner sends a set-up link or removes the account. The write is recorded in the log as `staff.delete_passkey`.
+ * @summary Remove a passkey
+ */
+export const deletePlatformPasskey = async (
+  passkeyId: string,
+  options?: Parameters<typeof request>[1],
+): Promise<EmptySuccessBody> => {
+  return request<EmptySuccessBody>(getDeletePlatformPasskeyUrl(passkeyId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeletePlatformPasskeyMutationKey = () =>
+  ["deletePlatformPasskey"] as const;
+
+export const getDeletePlatformPasskeyMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePlatformPasskey>>,
+    TError,
+    DeletePlatformPasskeyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePlatformPasskey>>,
+  TError,
+  DeletePlatformPasskeyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeletePlatformPasskeyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePlatformPasskey>>,
+    DeletePlatformPasskeyMutationVariables
+  > = (props) => {
+    const { passkeyId } = props ?? {};
+
+    return deletePlatformPasskey(passkeyId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePlatformPasskeyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePlatformPasskey>>
+>;
+
+export type DeletePlatformPasskeyMutationError = ErrorType<
+  | ErrorBody
+  | NotSignedInResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+export type DeletePlatformPasskeyMutationVariables = { passkeyId: string };
+
+/**
+ * Removes a passkey of the signed-in person and ends every other session of theirs, because the lost device may hold one. The session must have started at most 10 minutes ago, or it answers 403 `E-700029` and the person signs in again: otherwise somebody at a stolen computer could shut the person out. A passkey of a colleague is not found, `E-700028`. The only passkey of a person who has no authenticator app answers 409 `E-700027`. For a colleague an Owner sends a set-up link or removes the account. The write is recorded in the log as `staff.delete_passkey`.
+ * @summary Remove a passkey
+ */
+export const useDeletePlatformPasskey = <
+  TError = ErrorType<
+    | ErrorBody
+    | NotSignedInResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deletePlatformPasskey>>,
+      TError,
+      DeletePlatformPasskeyMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deletePlatformPasskey>>,
+  TError,
+  DeletePlatformPasskeyMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeletePlatformPasskeyMutationOptions(options),
     queryClient,
   );
 };

@@ -54,16 +54,19 @@
 }
 
 @media (hover: hover) {
-  .item:hover {
+  .item:hover,
+  .account:hover {
     background-color: var(--lumio-color-action-neutral-hover);
   }
 }
 
-.item:active {
+.item:active,
+.account:active {
   background-color: var(--lumio-color-action-neutral-pressed);
 }
 
-.item:focus-visible {
+.item:focus-visible,
+.account:focus-visible {
   outline: 2px solid var(--lumio-color-border-focus);
   outline-offset: var(--lumio-space-2);
 }
@@ -102,6 +105,21 @@
   max-width: 100%;
   padding: var(--lumio-space-8) var(--lumio-space-4) var(--lumio-space-8)
     var(--lumio-space-12);
+}
+
+/* The padding is for the look under the pointer. The margin takes it back, so
+   the name stays where it is without one. */
+.account {
+  display: flex;
+  flex: auto;
+  align-items: center;
+  gap: var(--lumio-space-12);
+  min-width: 0;
+  margin: calc(-1 * var(--lumio-space-4)) calc(-1 * var(--lumio-space-8));
+  padding: var(--lumio-space-4) var(--lumio-space-8);
+  border-radius: var(--lumio-radius-8);
+  color: var(--lumio-color-text-primary);
+  text-decoration: none;
 }
 
 .who {

@@ -4,7 +4,7 @@ import {
   createRouter,
   RouterContextProvider,
 } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { expect, test } from "vitest";
 import { session } from "../../testing/session.ts";
@@ -57,8 +57,14 @@ test.each([
       </IntlProvider>,
     );
 
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(
+    const menu = within(screen.getByRole("navigation"));
+    expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual(
       shown,
     );
+    expect(
+      screen.getByRole("link", {
+        name: `Rina ${signedIn.role.name} Buka passkey-mu`,
+      }),
+    ).toHaveAttribute("href", "/passkeys");
   },
 );

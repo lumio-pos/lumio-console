@@ -48,6 +48,10 @@ The frames are in the section "Sign in without a password" of the page Auth.
 | Passkey refused | "Masuk dengan passkey" with a passkey from before a restart |
 | Authenticator or passkey | Not here: nobody on the example server has both |
 | Passkey only | A set-up with a passkey, "Keluar", then `bagas@example.com` with the code of the email |
+| Passkeys: list, add, remove | Sign in as Maya, then her name at the bottom of the menu |
+| Passkeys: empty | Sign in as Bagas, then his name |
+| Sign in again | `/api/draft/session/old`, then add or remove. So does a session of more than 10 minutes |
+| Only way in | A set-up with a passkey, then remove it |
 | Time is up | The code of the email, "Lanjut", `111111`, "Masuk" |
 
 The set-up starts a session too. Open `http://localhost:5174/setup#token=` with 64 times the letter `a` behind it. "Buat passkey" opens the dialog of the browser and then the console as Bagas. Behind "Pakai aplikasi autentikator" any code but `000000` goes through, and "Masuk ke Console" opens the console. Each set-up takes away the passkeys that Bagas had.

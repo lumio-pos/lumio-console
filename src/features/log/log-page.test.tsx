@@ -524,6 +524,57 @@ const everyAction: [Partial<PlatformAuditEntry>, string][] = [
     { action: "staff.sign_in_failed", details: { factor: "code" } },
     "Gagal masukKode salah",
   ],
+  [
+    {
+      action: "staff.sign_in",
+      details: {
+        factor: "passkey",
+        firstStep: "email",
+        clientAddress: "192.0.2.7",
+      },
+    },
+    "Masuk ke consoleKode email · Passkey · 192.0.2.7",
+  ],
+  [
+    {
+      action: "staff.sign_in",
+      details: { factor: "passkey", firstStep: null },
+    },
+    "Masuk ke consolePasskey",
+  ],
+  [
+    {
+      action: "staff.sign_in",
+      details: { factor: "totp", firstStep: "google" },
+    },
+    "Masuk ke consoleGoogle · Kode autentikator",
+  ],
+  [
+    {
+      action: "staff.sign_in_failed",
+      details: { factor: "passkey", firstStep: null, endedPasskeys: 2 },
+    },
+    "Gagal masukPasskey · 2 passkey dihapus",
+  ],
+  [
+    {
+      action: "staff.set_up",
+      details: { factor: "passkey", clientAddress: "192.0.2.7" },
+    },
+    "Mengaktifkan akunPasskey · 192.0.2.7",
+  ],
+  [
+    { action: "staff.create_passkey", details: { clientAddress: "192.0.2.7" } },
+    "Menambah passkey192.0.2.7",
+  ],
+  [
+    { action: "staff.delete_passkey", details: { clientAddress: "192.0.2.7" } },
+    "Menghapus passkey192.0.2.7",
+  ],
+  [
+    { action: "staff.link_google", details: { clientAddress: "192.0.2.7" } },
+    "Menghubungkan akun Google192.0.2.7",
+  ],
   [{ action: "staff.sign_out" }, "Keluar dari console"],
   [
     { action: "staff.set_up", details: { clientAddress: "192.0.2.7" } },
