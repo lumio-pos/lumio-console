@@ -1,6 +1,7 @@
 import { onTestFinished, vi } from "vitest";
 import { createExample } from "../../draft/extend.handlers.ts";
 import { addSupport, SHOP_ID } from "../../draft/support.handlers.ts";
+import { noteRequest } from "../lib/api/idle.ts";
 import { apiServer } from "./api-server.ts";
 import { renderApp } from "./render-app.tsx";
 
@@ -24,7 +25,10 @@ export function startSupport(
         .map(({ action }) => action)
         .filter((action) => /\.(list|open)_/.test(action))
         .toReversed(),
-    passMinutes: (minutes: number) =>
-      vi.setSystemTime(Date.now() + minutes * 60_000),
+    /** Another tab stays in use, or the console closes after 30 minutes. */
+    passMinutes: (minutes: number) => {
+      vi.setSystemTime(Date.now() + minutes * 60_000);
+      noteRequest();
+    },
   };
 }
