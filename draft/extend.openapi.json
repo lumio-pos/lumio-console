@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Lumio API, proposal for slice 2 of the platform console",
+    "title": "Lumio API, what LUM-357 adds to v0.3.0 for the console",
     "version": "0.0.0"
   },
   "paths": {
@@ -11,12 +11,14 @@
           {
             "name": "state",
             "in": "query",
-            "description": "Only the shops in this state. A suspended shop is in `suspended` and in no other state.",
+            "description": "Only the shops in this state now. A suspended shop is in `suspended` alone. Absent lists every shop.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/PlatformTenantState"
+              "type": "string",
+              "description": "The state of a shop as the list filters by it: the one that the dates of the shop give, or `suspended`, whatever the dates give.",
+              "enum": ["trial", "active", "grace", "read_only", "suspended"]
             },
-            "example": "suspended"
+            "example": "grace"
           }
         ]
       }
@@ -24,8 +26,8 @@
     "/platform/tenants/{tenantId}/extend": {
       "post": {
         "tags": ["platform"],
-        "summary": "Extend a trial or a grace period",
-        "description": "Moves the end of the running trial or grace period `days` later, at the same hour. It needs `invoices.view` and `tenants.extend`. A role with them extends a shop once, by up to 30 days on a trial or 14 on a grace period. The Owner role may do it again and longer. On a trial the first paid period starts at the new end, and the open invoice follows with its period and its due date. On a grace period no invoice changes, and the paid period still starts at the end of the last one. The checks run in this order, and a request that fails one of them changes nothing: 404 `E-700011`, 409 `E-700022`, 409 `E-700018`, 403 `E-700020`, 409 `E-700019`, 403 `E-700021`. The write is recorded in the log as `tenant.extend`.",
+        "summary": "Extend the trial or the grace period of a shop",
+        "description": "Moves the end of the unpaid trial or of the grace period that runs now by `days` days of 24 hours. It needs `invoices.view` and `tenants.extend`. A longer trial moves the period and the due date of the open invoice with it, and its number and its amount stay. A longer grace period changes no invoice: a shop that pays in it pays from the start of the grace. A role with the permission extends a shop once, by up to 30 days on a trial or 14 on a grace period, and any earlier extension of the shop counts. The Owner role extends again and by more days. The checks run in this order, and an extension that fails one of them changes nothing: a shop that does not exist or is deleted answers 404 `E-700011`, a suspended one 409 `E-700023`, one with neither an unpaid trial nor a grace period 409 `E-700019`, another end than `stateEndsAt` 409 `E-700020`, a shop that was extended before 403 `E-700021`, more days than the role may give 403 `E-700022`, and a grace period that would not end before `graceEndsBefore` 409 `E-700025`. A repeat after a lost answer is `E-700020`: the console then reads the shop again. The write is recorded in the log as `tenant.extend`, with the state, the days, the new end and the reason.",
         "operationId": "extendPlatformTenant",
         "parameters": [
           {
@@ -44,7 +46,7 @@
           }
         ],
         "requestBody": {
-          "description": "The days to add, and why.",
+          "description": "How long, and why.",
           "content": {
             "application/json": {
               "schema": {
@@ -53,7 +55,7 @@
               "example": {
                 "days": 7,
                 "stateEndsAt": "2027-01-25T09:00:00.000Z",
-                "reason": "The bank holds the transfer until Monday"
+                "reason": "Transfer is on its way"
               }
             }
           },
@@ -61,7 +63,7 @@
         },
         "responses": {
           "200": {
-            "description": "The shop with its new dates.",
+            "description": "The shop with the new end.",
             "headers": {
               "cache-control": {
                 "$ref": "#/components/headers/CacheControl"
@@ -79,7 +81,7 @@
             }
           },
           "400": {
-            "description": "The body is not valid JSON, does not match the schema, or breaks a rule of one field (`E-100005`, which names the field), or the path parameter is malformed (`E-100008`).",
+            "description": "The body is not valid JSON, does not match the schema, or breaks a rule of one field (`E-100005`, which names the field), or a path parameter is malformed (`E-100008`).",
             "headers": {
               "cache-control": {
                 "$ref": "#/components/headers/CacheControl"
@@ -92,6 +94,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "invalidBody": {
+                    "summary": "The body is refused.",
+                    "value": {
+                      "success": false,
+                      "message": "The request body is not valid JSON or does not match the schema of this operation.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100005",
+                          "field": "_root",
+                          "message": "The request body is not valid JSON or does not match the schema of this operation."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "invalidPath": {
+                    "summary": "A path parameter is malformed.",
+                    "value": {
+                      "success": false,
+                      "message": "A query or path parameter is missing, malformed or out of range.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100008",
+                          "field": "_root",
+                          "message": "A query or path parameter is missing, malformed or out of range."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
                 }
               }
             }
@@ -100,7 +136,7 @@
             "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "A request from another site or without a matching CSRF token (`E-110007`), a staff member whose role lacks a permission the operation needs (`E-110011`), a second extension by a role other than Owner (`E-700020`), or one over its limit (`E-700021`).",
+            "description": "A request from another site or without a matching CSRF token (`E-110007`), a staff member whose role lacks a permission the operation needs (`E-110011`), a shop that was extended before (`E-700021`), or more days than a role may give (`E-700022`). The Owner role gets neither of the last two.",
             "headers": {
               "cache-control": {
                 "$ref": "#/components/headers/CacheControl"
@@ -113,6 +149,72 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "crossSite": {
+                    "summary": "The request comes from another site.",
+                    "value": {
+                      "success": false,
+                      "message": "This request comes from another site or lacks the CSRF token of its session and is refused.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-110007",
+                          "field": "_root",
+                          "message": "This request comes from another site or lacks the CSRF token of its session and is refused."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "extendedBefore": {
+                    "summary": "The shop was extended before.",
+                    "value": {
+                      "success": false,
+                      "message": "The tenant was extended before. Only the Owner role extends it again.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700021",
+                          "field": "_root",
+                          "message": "The tenant was extended before. Only the Owner role extends it again."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "permission": {
+                    "summary": "The role lacks a permission.",
+                    "value": {
+                      "success": false,
+                      "message": "The signed-in user lacks the permission this operation needs.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-110011",
+                          "field": "_root",
+                          "message": "The signed-in user lacks the permission this operation needs."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "tooManyDays": {
+                    "summary": "More days than a role may give.",
+                    "value": {
+                      "success": false,
+                      "message": "A role gives at most 30 days on a trial and 14 on a grace period. Only the Owner role gives more.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700022",
+                          "field": "days",
+                          "message": "A role gives at most 30 days on a trial and 14 on a grace period. Only the Owner role gives more."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
                 }
               }
             }
@@ -131,12 +233,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "console": {
+                    "summary": "The request is not on the host of the console.",
+                    "value": {
+                      "success": false,
+                      "message": "No route matches this path.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100002",
+                          "field": "_root",
+                          "message": "No route matches this path."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "tenant": {
+                    "summary": "The shop does not exist.",
+                    "value": {
+                      "success": false,
+                      "message": "The tenant is not found.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700011",
+                          "field": "_root",
+                          "message": "The tenant is not found."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
                 }
               }
             }
           },
           "409": {
-            "description": "The shop is suspended (`E-700022`), no unpaid trial and no grace period is running (`E-700018`), or it does not end when the console showed (`E-700019`). Nothing changed.",
+            "description": "The shop is suspended (`E-700023`), it has nothing to extend (`E-700019`), its trial or its grace period does not end at `stateEndsAt` (`E-700020`), or its grace period would end too late (`E-700025`). Nothing changed.",
             "headers": {
               "cache-control": {
                 "$ref": "#/components/headers/CacheControl"
@@ -149,6 +285,72 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "endChanged": {
+                    "summary": "The end is another one now.",
+                    "value": {
+                      "success": false,
+                      "message": "The trial or the grace period does not end at the instant that was sent. Read the tenant again.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700020",
+                          "field": "stateEndsAt",
+                          "message": "The trial or the grace period does not end at the instant that was sent. Read the tenant again."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "graceTooLong": {
+                    "summary": "The new end is not before `graceEndsBefore`.",
+                    "value": {
+                      "success": false,
+                      "message": "The grace period would end too late for the tenant to pay its invoice.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700025",
+                          "field": "days",
+                          "message": "The grace period would end too late for the tenant to pay its invoice."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "nothingToExtend": {
+                    "summary": "Neither an unpaid trial nor a grace period runs.",
+                    "value": {
+                      "success": false,
+                      "message": "Neither an unpaid trial nor a grace period of the tenant runs.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700019",
+                          "field": "_root",
+                          "message": "Neither an unpaid trial nor a grace period of the tenant runs."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "suspended": {
+                    "summary": "The shop is suspended.",
+                    "value": {
+                      "success": false,
+                      "message": "The tenant is suspended. Read the tenant again.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700023",
+                          "field": "_root",
+                          "message": "The tenant is suspended. Read the tenant again."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
                 }
               }
             }
@@ -162,14 +364,20 @@
           "503": {
             "$ref": "#/components/responses/DatabaseUnavailable"
           }
-        }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "platformSession": []
+          }
+        ]
       }
     },
     "/platform/tenants/{tenantId}/suspend": {
       "post": {
         "tags": ["platform"],
         "summary": "Suspend a shop",
-        "description": "Suspends a shop in any state of its subscription. Owner role only, and no permission stands for it. The shop cannot sell or change data from the next sync of each till, and it gets no new invoice. Sales that a till already made are still accepted. Reports and export stay open, and the dates of the subscription run on. The write is recorded in the log as `tenant.suspend`, with the reason.",
+        "description": "Stops a shop until `unsuspendPlatformTenant`. It needs the Owner role. A shop can be suspended in every state. From then on the shop gets the state `read_only`, whatever its dates give, and `suspendedAt`, but not the reason. Its tills hear of it at their next pull or push, and what they push later is stored. The dates of the shop do not change, its invoices are issued and paid as before, and a payment does not end the suspension. The data of the shop is not deleted while it is suspended. A shop that does not exist or is deleted answers 404 `E-700011`, and one that is suspended already 409 `E-700023`: the console then reads the shop again, because the first answer may have been lost. The write is recorded in the log as `tenant.suspend`, with the reason.",
         "operationId": "suspendPlatformTenant",
         "parameters": [
           {
@@ -195,7 +403,7 @@
                 "$ref": "#/components/schemas/PlatformTenantSuspend"
               },
               "example": {
-                "reason": "Three buyers reported fraud"
+                "reason": "Transfer was reversed"
               }
             }
           },
@@ -221,7 +429,7 @@
             }
           },
           "400": {
-            "description": "The body is not valid JSON, does not match the schema, or breaks a rule of one field (`E-100005`, which names the field), or the path parameter is malformed (`E-100008`).",
+            "description": "The body is not valid JSON, does not match the schema, or breaks a rule of one field (`E-100005`, which names the field), or a path parameter is malformed (`E-100008`).",
             "headers": {
               "cache-control": {
                 "$ref": "#/components/headers/CacheControl"
@@ -234,6 +442,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "invalidBody": {
+                    "summary": "The body is refused.",
+                    "value": {
+                      "success": false,
+                      "message": "The request body is not valid JSON or does not match the schema of this operation.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100005",
+                          "field": "_root",
+                          "message": "The request body is not valid JSON or does not match the schema of this operation."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "invalidPath": {
+                    "summary": "A path parameter is malformed.",
+                    "value": {
+                      "success": false,
+                      "message": "A query or path parameter is missing, malformed or out of range.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100008",
+                          "field": "_root",
+                          "message": "A query or path parameter is missing, malformed or out of range."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
                 }
               }
             }
@@ -242,7 +484,7 @@
             "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "A request from another site or without a matching CSRF token (`E-110007`), or a staff member without the Owner role (`E-110011`).",
+            "description": "A request from another site or without a matching CSRF token (`E-110007`), or a staff member who is not an Owner (`E-110011`).",
             "headers": {
               "cache-control": {
                 "$ref": "#/components/headers/CacheControl"
@@ -255,6 +497,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "crossSite": {
+                    "summary": "The request comes from another site.",
+                    "value": {
+                      "success": false,
+                      "message": "This request comes from another site or lacks the CSRF token of its session and is refused.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-110007",
+                          "field": "_root",
+                          "message": "This request comes from another site or lacks the CSRF token of its session and is refused."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "notOwner": {
+                    "summary": "The staff member is not an Owner.",
+                    "value": {
+                      "success": false,
+                      "message": "The signed-in user lacks the permission this operation needs.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-110011",
+                          "field": "_root",
+                          "message": "The signed-in user lacks the permission this operation needs."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
                 }
               }
             }
@@ -273,12 +549,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "console": {
+                    "summary": "The request is not on the host of the console.",
+                    "value": {
+                      "success": false,
+                      "message": "No route matches this path.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100002",
+                          "field": "_root",
+                          "message": "No route matches this path."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "tenant": {
+                    "summary": "The shop does not exist.",
+                    "value": {
+                      "success": false,
+                      "message": "The tenant is not found.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700011",
+                          "field": "_root",
+                          "message": "The tenant is not found."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
                 }
               }
             }
           },
           "409": {
-            "description": "The shop is suspended already (`E-700022`). Nothing changed.",
+            "description": "The shop is suspended already (`E-700023`). Nothing changed.",
             "headers": {
               "cache-control": {
                 "$ref": "#/components/headers/CacheControl"
@@ -291,6 +601,19 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The tenant is suspended. Read the tenant again.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-700023",
+                      "field": "_root",
+                      "message": "The tenant is suspended. Read the tenant again."
+                    }
+                  ],
+                  "result": null
                 }
               }
             }
@@ -304,14 +627,20 @@
           "503": {
             "$ref": "#/components/responses/DatabaseUnavailable"
           }
-        }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "platformSession": []
+          }
+        ]
       }
     },
     "/platform/tenants/{tenantId}/unsuspend": {
       "post": {
         "tags": ["platform"],
         "summary": "End the suspension of a shop",
-        "description": "Ends a suspension, and the shop returns to the state that its dates give. Owner role only. The write is recorded in the log as `tenant.unsuspend`, with the reason.",
+        "description": "Ends the suspension that started at `suspendedAt`. It needs the Owner role. The shop is then in the state that its dates give at that moment and gets no time back, so when they give `read_only` it still cannot sell until it pays. The data of the shop is not deleted in the 30 days after. A shop that does not exist or is deleted answers 404 `E-700011`. One that is not suspended, or whose suspension started at another time, answers 409 `E-700024`, so an old dialog never ends a newer suspension: the console then reads the shop again. The write is recorded in the log as `tenant.unsuspend`, with the reason.",
         "operationId": "unsuspendPlatformTenant",
         "parameters": [
           {
@@ -330,14 +659,15 @@
           }
         ],
         "requestBody": {
-          "description": "Why the suspension ends.",
+          "description": "Which suspension ends, and why.",
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PlatformTenantUnsuspend"
               },
               "example": {
-                "reason": "The reports are settled with the buyers"
+                "suspendedAt": "2027-01-10T09:00:00.000Z",
+                "reason": "Paid in full"
               }
             }
           },
@@ -345,7 +675,7 @@
         },
         "responses": {
           "200": {
-            "description": "The shop, no longer suspended.",
+            "description": "The shop, not suspended any more.",
             "headers": {
               "cache-control": {
                 "$ref": "#/components/headers/CacheControl"
@@ -363,7 +693,7 @@
             }
           },
           "400": {
-            "description": "The body is not valid JSON, does not match the schema, or breaks a rule of one field (`E-100005`, which names the field), or the path parameter is malformed (`E-100008`).",
+            "description": "The body is not valid JSON, does not match the schema, or breaks a rule of one field (`E-100005`, which names the field), or a path parameter is malformed (`E-100008`).",
             "headers": {
               "cache-control": {
                 "$ref": "#/components/headers/CacheControl"
@@ -376,6 +706,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "invalidBody": {
+                    "summary": "The body is refused.",
+                    "value": {
+                      "success": false,
+                      "message": "The request body is not valid JSON or does not match the schema of this operation.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100005",
+                          "field": "_root",
+                          "message": "The request body is not valid JSON or does not match the schema of this operation."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "invalidPath": {
+                    "summary": "A path parameter is malformed.",
+                    "value": {
+                      "success": false,
+                      "message": "A query or path parameter is missing, malformed or out of range.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100008",
+                          "field": "_root",
+                          "message": "A query or path parameter is missing, malformed or out of range."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
                 }
               }
             }
@@ -384,7 +748,7 @@
             "$ref": "#/components/responses/NotSignedIn"
           },
           "403": {
-            "description": "A request from another site or without a matching CSRF token (`E-110007`), or a staff member without the Owner role (`E-110011`).",
+            "description": "A request from another site or without a matching CSRF token (`E-110007`), or a staff member who is not an Owner (`E-110011`).",
             "headers": {
               "cache-control": {
                 "$ref": "#/components/headers/CacheControl"
@@ -397,6 +761,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "crossSite": {
+                    "summary": "The request comes from another site.",
+                    "value": {
+                      "success": false,
+                      "message": "This request comes from another site or lacks the CSRF token of its session and is refused.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-110007",
+                          "field": "_root",
+                          "message": "This request comes from another site or lacks the CSRF token of its session and is refused."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "notOwner": {
+                    "summary": "The staff member is not an Owner.",
+                    "value": {
+                      "success": false,
+                      "message": "The signed-in user lacks the permission this operation needs.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-110011",
+                          "field": "_root",
+                          "message": "The signed-in user lacks the permission this operation needs."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
                 }
               }
             }
@@ -415,12 +813,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "console": {
+                    "summary": "The request is not on the host of the console.",
+                    "value": {
+                      "success": false,
+                      "message": "No route matches this path.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-100002",
+                          "field": "_root",
+                          "message": "No route matches this path."
+                        }
+                      ],
+                      "result": null
+                    }
+                  },
+                  "tenant": {
+                    "summary": "The shop does not exist.",
+                    "value": {
+                      "success": false,
+                      "message": "The tenant is not found.",
+                      "meta": {},
+                      "errors": [
+                        {
+                          "code": "E-700011",
+                          "field": "_root",
+                          "message": "The tenant is not found."
+                        }
+                      ],
+                      "result": null
+                    }
+                  }
                 }
               }
             }
           },
           "409": {
-            "description": "The shop is not suspended (`E-700023`). Nothing changed.",
+            "description": "The shop is not suspended, or its suspension did not start at `suspendedAt` (`E-700024`). Nothing changed.",
             "headers": {
               "cache-control": {
                 "$ref": "#/components/headers/CacheControl"
@@ -433,6 +865,19 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The tenant is not suspended, or its suspension is another one. Read the tenant again.",
+                  "meta": {},
+                  "errors": [
+                    {
+                      "code": "E-700024",
+                      "field": "_root",
+                      "message": "The tenant is not suspended, or its suspension is another one. Read the tenant again."
+                    }
+                  ],
+                  "result": null
                 }
               }
             }
@@ -446,36 +891,42 @@
           "503": {
             "$ref": "#/components/responses/DatabaseUnavailable"
           }
-        }
+        },
+        "security": [
+          {
+            "csrf": [],
+            "platformSession": []
+          }
+        ]
       }
     }
   },
   "components": {
     "schemas": {
       "PlatformPermission": {
-        "description": "- `tenants.extend`: Extend a trial or a grace period, once per shop, by up to 30 days on a trial or 14 on a grace period. It works only together with `invoices.view`, because the dialog shows the invoice.",
+        "description": "- `tenants.extend`: Extend a trial or a grace period, within the limit of `extendPlatformTenant`. It works only together with `invoices.view`, because the dialog shows the open invoice.",
         "enum": ["tenants.extend"]
       },
-      "PlatformTenantState": {
-        "type": "string",
-        "description": "The state of a shop in the list: the one of its subscription, or `suspended`, which hides it.",
-        "enum": ["trial", "active", "grace", "read_only", "suspended"],
-        "examples": ["suspended"]
-      },
-      "PlatformTenant": {
+      "SubscriptionStatus": {
         "required": ["suspendedAt"],
         "properties": {
           "suspendedAt": {
             "type": ["string", "null"],
             "format": "date-time",
-            "description": "When the shop was suspended. Null while it is not.",
-            "examples": ["2027-01-10T08:10:00.000Z"]
+            "description": "When Lumio staff suspended the tenant. Null while it is not suspended. A payment does not end a suspension, so a client shows another text than \"pay the invoice\" when it is set.",
+            "examples": ["2027-01-10T09:00:00.000Z"]
           }
         }
       },
       "PlatformTenantDetail": {
-        "required": ["lastExtension", "suspension"],
+        "required": ["lastExtension", "graceEndsBefore", "suspension"],
         "properties": {
+          "graceEndsBefore": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "An extended grace period has to end before this instant, so that the shop can still pay its invoice. Null unless the dates of the shop give `grace`.",
+            "examples": ["2027-02-18T09:00:00.000Z"]
+          },
           "lastExtension": {
             "oneOf": [
               {
@@ -485,7 +936,7 @@
                 "$ref": "#/components/schemas/PlatformTenantExtension"
               }
             ],
-            "description": "The latest extension of a trial or a grace period of this shop. Null when it was never extended.",
+            "description": "The latest extension of a trial or a grace period. Null when the shop was never extended.",
             "examples": [null]
           },
           "suspension": {
@@ -502,60 +953,6 @@
           }
         }
       },
-      "PlatformTenantExtension": {
-        "type": "object",
-        "description": "An extension of a trial or a grace period.",
-        "required": ["days", "at", "actorName"],
-        "properties": {
-          "days": {
-            "type": "integer",
-            "format": "int64",
-            "description": "How many days it added.",
-            "examples": [7],
-            "minimum": 1
-          },
-          "at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When it was made.",
-            "examples": ["2027-01-10T07:50:00.000Z"]
-          },
-          "actorName": {
-            "type": "string",
-            "description": "The name of the staff member at that time, which outlives the account.",
-            "examples": ["Rina"],
-            "maxLength": 100,
-            "minLength": 1
-          }
-        }
-      },
-      "PlatformTenantSuspension": {
-        "type": "object",
-        "description": "A suspension of a shop.",
-        "required": ["at", "actorName", "reason"],
-        "properties": {
-          "at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When it started.",
-            "examples": ["2027-01-10T08:10:00.000Z"]
-          },
-          "actorName": {
-            "type": "string",
-            "description": "The name of the staff member at that time, which outlives the account.",
-            "examples": ["Rina"],
-            "maxLength": 100,
-            "minLength": 1
-          },
-          "reason": {
-            "type": "string",
-            "description": "Why, for the log of Lumio staff only: no operation of the shop returns it. 1 to 200 characters, no blank at either end and no control character.",
-            "examples": ["Three buyers reported fraud"],
-            "maxLength": 200,
-            "minLength": 1
-          }
-        }
-      },
       "PlatformTenantExtend": {
         "type": "object",
         "description": "Request body of `extendPlatformTenant`.",
@@ -563,23 +960,51 @@
         "properties": {
           "days": {
             "type": "integer",
-            "format": "int64",
-            "description": "How many days to add to the end.",
+            "format": "int32",
+            "description": "How many days of 24 hours to add to the end.",
             "examples": [7],
+            "maximum": 365,
             "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why. It is in the log only. 1 to 200 characters, no blank at either end and no control character.",
+            "examples": ["Transfer is on its way"],
+            "maxLength": 200,
+            "minLength": 1
           },
           "stateEndsAt": {
             "type": "string",
             "format": "date-time",
-            "description": "The `stateEndsAt` that was shown to the person who confirms.",
+            "description": "The `stateEndsAt` that was shown to the person who confirms, compared in milliseconds.",
             "examples": ["2027-01-25T09:00:00.000Z"]
-          },
-          "reason": {
+          }
+        }
+      },
+      "PlatformTenantExtension": {
+        "type": "object",
+        "description": "How a trial or a grace period of a shop was extended, and by whom.",
+        "required": ["days", "at", "actorName"],
+        "properties": {
+          "actorName": {
             "type": "string",
-            "description": "Why, for the log of Lumio staff only: no operation of the shop returns it. 1 to 200 characters, no blank at either end and no control character.",
-            "examples": ["The bank holds the transfer until Monday"],
-            "maxLength": 200,
+            "description": "The name of the member of the Lumio staff at that time.",
+            "examples": ["Rina"],
+            "maxLength": 100,
             "minLength": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was extended.",
+            "examples": ["2027-01-20T09:00:00.000Z"]
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many days were added.",
+            "examples": [7],
+            "minimum": 1
           }
         }
       },
@@ -590,8 +1015,35 @@
         "properties": {
           "reason": {
             "type": "string",
-            "description": "Why, for the log of Lumio staff only: no operation of the shop returns it. 1 to 200 characters, no blank at either end and no control character.",
-            "examples": ["Three buyers reported fraud"],
+            "description": "Why. Every member of the Lumio staff reads it in the detail of the shop, and the shop never does. 1 to 200 characters, no blank at either end and no control character.",
+            "examples": ["Transfer was reversed"],
+            "maxLength": 200,
+            "minLength": 1
+          }
+        }
+      },
+      "PlatformTenantSuspension": {
+        "type": "object",
+        "description": "Why a shop is suspended, and by whom.",
+        "required": ["at", "actorName", "reason"],
+        "properties": {
+          "actorName": {
+            "type": "string",
+            "description": "The name of the member of the Lumio staff at that time.",
+            "examples": ["Rina"],
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the suspension started.",
+            "examples": ["2027-01-10T09:00:00.000Z"]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, in the words of that person. The shop never gets it.",
+            "examples": ["Transfer was reversed"],
             "maxLength": 200,
             "minLength": 1
           }
@@ -600,50 +1052,36 @@
       "PlatformTenantUnsuspend": {
         "type": "object",
         "description": "Request body of `unsuspendPlatformTenant`.",
-        "required": ["reason"],
+        "required": ["suspendedAt", "reason"],
         "properties": {
           "reason": {
             "type": "string",
-            "description": "Why, for the log of Lumio staff only: no operation of the shop returns it. 1 to 200 characters, no blank at either end and no control character.",
-            "examples": ["The reports are settled with the buyers"],
+            "description": "Why. It is in the log only. 1 to 200 characters, no blank at either end and no control character.",
+            "examples": ["Paid in full"],
             "maxLength": 200,
             "minLength": 1
-          }
-        }
-      },
-      "PlatformAuditEntry": {
-        "properties": {
-          "action": {
-            "description": "From slice 2 on also `tenant.extend`, `tenant.suspend` and `tenant.unsuspend`."
           },
-          "details": {
-            "description": "`state` (`trial` or `grace`), `days`, `endsAt` and `reason` for `tenant.extend`; `reason` for `tenant.suspend` and `tenant.unsuspend`."
+          "suspendedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The start of the suspension that was shown to the person who confirms, compared in milliseconds.",
+            "examples": ["2027-01-10T09:00:00.000Z"]
           }
         }
       },
       "ErrorDetail": {
         "properties": {
           "code": {
-            "description": "- `E-700018`: status 409. No unpaid trial and no grace period of the shop is running, so there is nothing to extend: it has paid meanwhile, or its grace has ended.\n- `E-700019`: status 409, field `stateEndsAt`. The trial or the grace period does not end when the console showed. It was extended meanwhile, or the trial ran out and the grace period began.\n- `E-700020`: status 403. The shop was extended before, and only the Owner role extends it again.\n- `E-700021`: status 403, field `days`. More than 30 days on a trial or 14 on a grace period, which only the Owner role may give.\n- `E-700022`: status 409. The shop is suspended.\n- `E-700023`: status 409. The shop is not suspended.",
+            "description": "- `E-700019`: status 409. Neither an unpaid trial nor a grace period of the tenant runs, so there is nothing to extend.\n- `E-700020`: status 409, field `stateEndsAt`. The trial or the grace period does not end at the instant that was sent. Nothing is changed.\n- `E-700021`: status 403. The tenant was extended before, and only the Owner role of the Lumio staff extends it again.\n- `E-700022`: status 403, field `days`. More days than a role may give. Only the Owner role of the Lumio staff gives more.\n- `E-700023`: status 409. The tenant is suspended.\n- `E-700024`: status 409. The tenant is not suspended, or its suspension is not the one that was sent. Nothing is changed.\n- `E-700025`: status 409, field `days`. The grace period would end too late for the tenant to pay its invoice. Nothing is changed.",
             "enum": [
-              "E-700018",
               "E-700019",
               "E-700020",
               "E-700021",
               "E-700022",
-              "E-700023"
+              "E-700023",
+              "E-700024",
+              "E-700025"
             ]
-          }
-        }
-      },
-      "PlatformInvoiceTenant": {
-        "required": ["suspendedAt"],
-        "properties": {
-          "suspendedAt": {
-            "type": ["string", "null"],
-            "format": "date-time",
-            "description": "When the shop was suspended. Null while it is not.",
-            "examples": ["2027-01-10T08:10:00.000Z"]
           }
         }
       }

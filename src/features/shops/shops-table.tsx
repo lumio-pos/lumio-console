@@ -83,10 +83,7 @@ export function ShopsTable({ shops, isOutdated, pagination }: ShopsTableProps) {
               </RowLink>
             </th>
             <td>
-              <SubscriptionState
-                state={shop.subscriptionStatus.state}
-                isSuspended={Boolean(shop.suspendedAt)}
-              />
+              <SubscriptionState status={shop.subscriptionStatus} />
             </td>
             <td>
               <StateEnd shop={shop} />
@@ -108,14 +105,14 @@ export function ShopsTable({ shops, isOutdated, pagination }: ShopsTableProps) {
 }
 
 function StateEnd({
-  shop: { subscriptionStatus: status, suspendedAt },
+  shop: { subscriptionStatus: status },
 }: {
   shop: PlatformTenant;
 }) {
-  const suspended = suspendedAt !== null && (
+  const suspended = status.suspendedAt && (
     <FormattedMessage
       {...suspendedMessage}
-      values={{ date: new Date(suspendedAt) }}
+      values={{ date: new Date(status.suspendedAt) }}
     />
   );
   // What ended has no end, so the start of that state takes its place.

@@ -60,7 +60,7 @@ All four answer 403 `E-700030` when the caller has no running access to this ten
 | `E-700031` | 409 | A request of the caller waits for its answer, or access runs. |
 | `E-700032` | 404 | No such failed operation in this tenant. |
 
-`E-700018` to `E-700023` belong to the extension and the suspension, see [extend.md](extend.md).
+`E-700019` to `E-700025` belong to the extension and the suspension, see [extend.md](extend.md).
 
 ## Log
 

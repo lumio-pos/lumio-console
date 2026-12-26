@@ -9,6 +9,7 @@ const subscriptionStatus: SubscriptionStatus = {
   sellingAllowed: true,
   stateEndsAt: "2027-01-31T17:00:00.000Z",
   changedAt: "2026-10-31T17:00:00.000Z",
+  suspendedAt: null,
 };
 
 /** A shop as a row of the list. */
@@ -19,16 +20,16 @@ export function shop(changes: Partial<PlatformTenant> = {}): PlatformTenant {
     createdAt: "2026-09-30T18:30:00.000Z",
     subscriptionStatus,
     activeOutletCount: 2,
-    suspendedAt: null,
     ...changes,
   };
 }
 
+/** The API says in the status too that a shop is suspended. */
 export function shopDetail(
   changes: Partial<PlatformTenantDetail> = {},
 ): PlatformTenantDetail {
   const { id, name, createdAt } = shop();
-  return {
+  const detail: PlatformTenantDetail = {
     id,
     name,
     createdAt,
@@ -56,7 +57,16 @@ export function shopDetail(
     ],
     owners: [{ name: "Dewi", email: "dewi@example.com" }],
     lastExtension: null,
+    graceEndsBefore: null,
     suspension: null,
     ...changes,
   };
+  if (!detail.suspension) return detail;
+  const { subscription, suspension } = detail;
+  const status = {
+    ...subscription.status,
+    sellingAllowed: false,
+    suspendedAt: suspension.at,
+  };
+  return { ...detail, subscription: { ...subscription, status } };
 }

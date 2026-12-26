@@ -145,10 +145,7 @@ export function InvoicesTable({
               {isPaidView ? (
                 <Received invoice={invoice} />
               ) : (
-                <SubscriptionState
-                  state={invoice.tenant.subscriptionStatus.state}
-                  isSuspended={Boolean(invoice.tenant.suspendedAt)}
-                />
+                <SubscriptionState status={invoice.tenant.subscriptionStatus} />
               )}
             </td>
             <td>

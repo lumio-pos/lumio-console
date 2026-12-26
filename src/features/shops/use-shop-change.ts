@@ -19,7 +19,7 @@ import {
   isUnclear,
 } from "../../lib/api/request.ts";
 
-/** Also for the dialog of an extension, which finds out for itself. */
+/** Also for an extension, which finds out for itself what is in its way. */
 export const endMessages = defineMessages({
   gone: { id: "shops.change.gone", defaultMessage: "Toko ini sudah tidak ada" },
   notRunning: {
@@ -31,23 +31,29 @@ export const endMessages = defineMessages({
     id: "shops.change.extended",
     defaultMessage: "Toko ini sudah pernah diperpanjang",
   },
+  longest: {
+    id: "shops.change.longest",
+    defaultMessage:
+      "Sudah paling lama. Lewat dari ini tagihannya tidak bisa dibayar.",
+  },
   suspended: {
     id: "shops.change.suspended",
     defaultMessage: "Toko ini sudah dibekukan",
   },
-  notSuspended: {
-    id: "shops.change.notSuspended",
-    defaultMessage: "Toko ini sudah tidak dibekukan",
+  // Also when a newer suspension runs, which the page then shows.
+  suspensionEnded: {
+    id: "shops.change.suspensionEnded",
+    defaultMessage: "Pembekuan ini sudah diakhiri",
   },
 });
 
 /** The refusals after which another try has no sense. */
 const ends: Partial<Record<ErrorCode, MessageDescriptor>> = {
   "E-700011": endMessages.gone,
-  "E-700018": endMessages.notRunning,
-  "E-700020": endMessages.extended,
-  "E-700022": endMessages.suspended,
-  "E-700023": endMessages.notSuspended,
+  "E-700019": endMessages.notRunning,
+  "E-700021": endMessages.extended,
+  "E-700023": endMessages.suspended,
+  "E-700024": endMessages.suspensionEnded,
 };
 
 /** The change was made for a period that has moved. It brings the shop as it is. */
@@ -92,7 +98,7 @@ export function useShopChange<Variables>({
       try {
         return await send(variables);
       } catch (thrown) {
-        const isOutdated = isError(thrown, "E-700019");
+        const isOutdated = isError(thrown, "E-700020");
         if (isUnclear(thrown)) lostTries.current.push(variables);
         if (!isOutdated && lostTries.current.length === 0) throw thrown;
         const now = await readAgain();

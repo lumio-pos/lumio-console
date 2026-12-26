@@ -3,7 +3,7 @@ import type {
   PlatformTenantDetail,
   PlatformTenantExtension,
 } from "../../lib/api/generated/model/index.valibot.ts";
-import { daysUntil } from "../../lib/wib.ts";
+import { daysBetween, daysUntil } from "../../lib/wib.ts";
 
 const extensionMessage = defineMessage<{
   days: number;
@@ -35,6 +35,42 @@ export function runningPeriod({
     return { state, endsAt: stateEndsAt };
   }
   return null;
+}
+
+/** The most days that the API adds at once, for an Owner too. */
+const MOST_DAYS = 365;
+
+export type Limit = {
+  days: number;
+  /** What sets it: the role, the API, or the last day to pay the invoice. */
+  by: "role" | "api" | "payment";
+};
+
+/** The most days that this person can add to the period now. */
+export function extensionLimit(
+  { graceEndsBefore }: PlatformTenantDetail,
+  { state, endsAt }: RunningPeriod,
+  isOwner: boolean,
+): Limit {
+  const limit: Limit = isOwner
+    ? { days: MOST_DAYS, by: "api" }
+    : { days: LIMIT_DAYS[state], by: "role" };
+  if (graceEndsBefore === null) return limit;
+  // The new end has to be before that instant, not at it.
+  const days = Math.ceil(daysBetween(endsAt, graceEndsBefore)) - 1;
+  return days < limit.days ? { days, by: "payment" } : limit;
+}
+
+/** Why this person cannot extend the shop now, or null. */
+export function extensionObstacle(
+  shop: PlatformTenantDetail,
+  isOwner: boolean,
+): "suspended" | "notRunning" | "extended" | "longest" | null {
+  if (shop.suspension) return "suspended";
+  const period = runningPeriod(shop);
+  if (!period) return "notRunning";
+  if (!isOwner && shop.lastExtension) return "extended";
+  return extensionLimit(shop, period, isOwner).days < 1 ? "longest" : null;
 }
 
 /** "7 hari, hari ini oleh Bagas Prakoso" */

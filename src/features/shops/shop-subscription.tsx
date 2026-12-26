@@ -60,7 +60,7 @@ const messages = defineMessages({
   },
   suspended: {
     id: "shops.subscription.suspended",
-    defaultMessage: "Tidak ada tagihan baru selama toko dibekukan.",
+    defaultMessage: "Tagihan tetap berjalan selama toko dibekukan.",
   },
   issued: {
     id: "shops.subscription.issued",
@@ -173,7 +173,7 @@ type ShopSubscriptionProps = {
 };
 
 export function ShopSubscription({
-  shop: { subscription, lastExtension, suspension },
+  shop: { subscription, lastExtension },
   action,
 }: ShopSubscriptionProps) {
   const intl = useIntl();
@@ -190,10 +190,7 @@ export function ShopSubscription({
       <div className={`lumio-text-body-m ${sectionStyles.lead}`}>
         {/* A newer API can have more states and intervals. */}
         {status.state in stateMessages ? (
-          <State
-            subscription={subscription}
-            isSuspended={suspension !== null}
-          />
+          <State subscription={subscription} />
         ) : (
           <UnknownState sellingAllowed={status.sellingAllowed} />
         )}
@@ -224,7 +221,7 @@ export function ShopSubscription({
             {describeExtension(intl, lastExtension)}
           </Detail>
         )}
-        {deletionScheduledAt !== null && suspension === null && (
+        {deletionScheduledAt !== null && (
           <Detail name={intl.formatMessage(messages.deletion)}>
             <FormattedMessage
               {...deletionMessage}
@@ -239,11 +236,9 @@ export function ShopSubscription({
 
 type SubscriptionProps = { subscription: Subscription };
 
-function State({
-  subscription,
-  isSuspended,
-}: SubscriptionProps & { isSuspended: boolean }) {
-  const { state, stateEndsAt, changedAt } = subscription.status;
+function State({ subscription }: SubscriptionProps) {
+  const { state, stateEndsAt, changedAt, suspendedAt } = subscription.status;
+  const isSuspended = Boolean(suspendedAt);
   // What ended has no end, so the start of that state takes its place.
   const date =
     stateEndsAt === null ? new Date(changedAt) : lastMoment(stateEndsAt);

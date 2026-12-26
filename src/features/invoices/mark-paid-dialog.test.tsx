@@ -601,6 +601,7 @@ test("a shop that stopped selling gets a period from the day of the transfer, bu
         sellingAllowed: false,
         stateEndsAt: null,
         changedAt: "2026-12-03T17:30:00.000Z",
+        suspendedAt: null,
       },
     },
   });
@@ -629,8 +630,8 @@ test("a payment does not promise that a suspended shop sells again", async () =>
         sellingAllowed: false,
         stateEndsAt: null,
         changedAt: "2026-12-03T17:30:00.000Z",
+        suspendedAt: "2026-12-10T03:00:00.000Z",
       },
-      suspendedAt: "2026-12-10T03:00:00.000Z",
     },
   });
 

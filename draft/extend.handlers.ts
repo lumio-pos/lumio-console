@@ -13,11 +13,16 @@ import type {
   PlatformTenantDetail,
   PlatformTenantExtend,
   PlatformTenantSuspend,
+  PlatformTenantUnsuspend,
+  SubscriptionStatus,
 } from "../src/lib/api/generated/model/index.valibot.ts";
 import type { ErrorCode } from "../src/lib/api/request.ts";
 import { addDays, addMonths, dateInWib, daysBetween } from "../src/lib/wib.ts";
 
-type Shop = Omit<PlatformTenantDetail, "id"> & { id: string };
+/** As its dates give it. `asDetail` adds what follows from them. */
+type Shop = Omit<PlatformTenantDetail, "id" | "graceEndsBefore"> & {
+  id: string;
+};
 
 const COOKIE = "draft-staff";
 /** The day on which the design is drawn. Every date moves along with today. */
@@ -113,6 +118,7 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
           sellingAllowed: true,
           stateEndsAt: at("2027-01-08T10:00"),
           changedAt: at("2026-12-09T10:00"),
+          suspendedAt: null,
         },
         billingInterval: null,
         trialEndsAt: at("2027-01-08T10:00"),
@@ -137,6 +143,7 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
           sellingAllowed: true,
           stateEndsAt: at("2026-12-26T10:00"),
           changedAt: at("2026-11-26T10:00"),
+          suspendedAt: null,
         },
         billingInterval: null,
         trialEndsAt: at("2026-12-26T10:00"),
@@ -161,6 +168,7 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
           sellingAllowed: true,
           stateEndsAt: at("2026-12-27T10:00"),
           changedAt: at("2026-12-20T10:00"),
+          suspendedAt: null,
         },
         billingInterval: null,
         trialEndsAt: at("2026-12-20T10:00"),
@@ -185,6 +193,7 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
           sellingAllowed: false,
           stateEndsAt: null,
           changedAt: at("2026-12-04T10:00"),
+          suspendedAt: null,
         },
         billingInterval: null,
         trialEndsAt: at("2026-11-27T10:00"),
@@ -212,6 +221,7 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
           sellingAllowed: true,
           stateEndsAt: at("2027-01-14T00:00"),
           changedAt: at("2026-11-14T10:00"),
+          suspendedAt: null,
         },
         billingInterval: "monthly",
         trialEndsAt: at("2026-11-14T10:00"),
@@ -325,20 +335,38 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
     return person && sessionOf(person);
   }
 
-  const asRow = ({
-    id: shopId,
-    name,
-    createdAt,
-    subscription,
-    outlets,
+  /** The state stays the one of the dates during a suspension. */
+  const statusOf = ({
+    subscription: { status },
     suspension,
-  }: Shop): PlatformTenant => ({
-    id: shopId,
-    name,
-    createdAt,
-    subscriptionStatus: subscription.status,
-    activeOutletCount: outlets.filter(({ isActive }) => isActive).length,
-    suspendedAt: suspension?.at ?? null,
+  }: Shop): SubscriptionStatus =>
+    suspension
+      ? { ...status, sellingAllowed: false, suspendedAt: suspension.at }
+      : status;
+
+  const graceEndsBefore = ({ subscription: { status } }: Shop) =>
+    status.state === "grace"
+      ? addMonths(new Date(status.changedAt), 1).toISOString()
+      : null;
+
+  const asDetail = (shop: Shop): PlatformTenantDetail => ({
+    ...shop,
+    subscription: {
+      ...shop.subscription,
+      status: statusOf(shop),
+      deletionScheduledAt: shop.suspension
+        ? null
+        : shop.subscription.deletionScheduledAt,
+    },
+    graceEndsBefore: graceEndsBefore(shop),
+  });
+
+  const asRow = (shop: Shop): PlatformTenant => ({
+    id: shop.id,
+    name: shop.name,
+    createdAt: shop.createdAt,
+    subscriptionStatus: statusOf(shop),
+    activeOutletCount: shop.outlets.filter(({ isActive }) => isActive).length,
   });
 
   function asInvoice({
@@ -347,14 +375,12 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
   }: (typeof invoices)[number]): PlatformInvoice {
     const shop = shops.find((one) => one.id === tenantId);
     if (!shop) throw new Error(`${rest.number} has no shop`);
-    const { id: shopId, name, subscription } = shop;
     return {
       ...rest,
       tenant: {
-        id: shopId,
-        name,
-        subscriptionStatus: subscription.status,
-        suspendedAt: shop.suspension?.at ?? null,
+        id: shop.id,
+        name: shop.name,
+        subscriptionStatus: statusOf(shop),
       },
     };
   }
@@ -446,7 +472,7 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
     }),
     http.get("*/api/platform/tenants/:tenantId", ({ params }) => {
       const shop = shops.find((one) => one.id === params.tenantId);
-      return shop ? ok(shop) : fail(404, "E-700011");
+      return shop ? ok(asDetail(shop)) : fail(404, "E-700011");
     }),
     http.post(
       "*/api/platform/tenants/:tenantId/extend",
@@ -463,25 +489,29 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
         const body = (await request.json()) as PlatformTenantExtend;
         const { subscription } = shop;
         const { state, stateEndsAt } = subscription.status;
-        if (shop.suspension) return fail(409, "E-700022");
+        if (shop.suspension) return fail(409, "E-700023");
         if (
           (state !== "trial" && state !== "grace") ||
           stateEndsAt === null ||
           (state === "trial" && subscription.currentPeriodStart !== null)
         ) {
-          return fail(409, "E-700018");
-        }
-        if (!isOwner(session) && shop.lastExtension) {
-          return fail(403, "E-700020");
+          return fail(409, "E-700019");
         }
         if (Date.parse(body.stateEndsAt) !== Date.parse(stateEndsAt)) {
-          return fail(409, "E-700019", "stateEndsAt");
+          return fail(409, "E-700020", "stateEndsAt");
+        }
+        if (!isOwner(session) && shop.lastExtension) {
+          return fail(403, "E-700021");
         }
         if (!isOwner(session) && body.days > LIMIT_DAYS[state]) {
-          return fail(403, "E-700021", "days");
+          return fail(403, "E-700022", "days");
         }
         const end = addDays(new Date(stateEndsAt), body.days);
         const endsAt = end.toISOString();
+        const before = graceEndsBefore(shop);
+        if (before !== null && endsAt >= before) {
+          return fail(409, "E-700025", "days");
+        }
         subscription.status = { ...subscription.status, stateEndsAt: endsAt };
         if (state === "grace") subscription.graceEndsAt = endsAt;
         else {
@@ -509,7 +539,7 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
           endsAt,
           reason: body.reason,
         });
-        return ok(shop);
+        return ok(asDetail(shop));
       },
     ),
     http.post(
@@ -518,7 +548,7 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
         const write = startWrite(request, params.tenantId, isOwner);
         if (write instanceof Response) return write;
         const { session, shop, record } = write;
-        if (shop.suspension) return fail(409, "E-700022");
+        if (shop.suspension) return fail(409, "E-700023");
         const { reason } = (await request.json()) as PlatformTenantSuspend;
         shop.suspension = {
           at: now().toISOString(),
@@ -526,7 +556,7 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
           reason,
         };
         record("tenant.suspend", { reason });
-        return ok(shop);
+        return ok(asDetail(shop));
       },
     ),
     http.post(
@@ -535,11 +565,17 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
         const write = startWrite(request, params.tenantId, isOwner);
         if (write instanceof Response) return write;
         const { shop, record } = write;
-        if (!shop.suspension) return fail(409, "E-700023");
-        const { reason } = (await request.json()) as PlatformTenantSuspend;
+        const { reason, suspendedAt } =
+          (await request.json()) as PlatformTenantUnsuspend;
+        if (
+          !shop.suspension ||
+          Date.parse(suspendedAt) !== Date.parse(shop.suspension.at)
+        ) {
+          return fail(409, "E-700024");
+        }
         shop.suspension = null;
         record("tenant.unsuspend", { reason });
-        return ok(shop);
+        return ok(asDetail(shop));
       },
     ),
 
@@ -598,6 +634,7 @@ export function createExample({ signedInAs, now = () => new Date() }: Draft) {
             sellingAllowed: true,
             stateEndsAt: found.periodEnd,
             changedAt: found.periodStart,
+            suspendedAt: null,
           };
         }
         write.record(

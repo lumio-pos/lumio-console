@@ -4,7 +4,8 @@ import { Button } from "../../components/ui/button/button.tsx";
 import { UnavailableButton } from "../../components/ui/button/unavailable-button.tsx";
 import type { PlatformTenantDetail } from "../../lib/api/generated/model/index.valibot.ts";
 import { ExtendDialog } from "./extend-dialog.tsx";
-import { runningPeriod } from "./extension.ts";
+import { extensionObstacle, runningPeriod } from "./extension.ts";
+import { endMessages } from "./use-shop-change.ts";
 
 const labels = defineMessages({
   trial: { id: "shops.extend.trial", defaultMessage: "Perpanjang masa coba" },
@@ -20,7 +21,7 @@ const usedMessage = defineMessage({
 
 type ExtendShopProps = {
   shop: PlatformTenantDetail;
-  /** Extends without a limit, and again. */
+  /** Extends by more days, and again. */
   isOwner: boolean;
   canExtend: boolean;
 };
@@ -31,11 +32,12 @@ export function ExtendShop({ shop, isOwner, canExtend }: ExtendShopProps) {
   const [isOpen, setIsOpen] = useState(false);
   const period = runningPeriod(shop);
   const label = period && intl.formatMessage(labels[period.state]);
+  const obstacle = extensionObstacle(shop, isOwner);
   return (
     <>
       {canExtend &&
         label &&
-        (isOwner || shop.lastExtension === null ? (
+        (obstacle === null ? (
           <Button
             variant="secondary"
             size="small"
@@ -44,7 +46,11 @@ export function ExtendShop({ shop, isOwner, canExtend }: ExtendShopProps) {
             {label}
           </Button>
         ) : (
-          <UnavailableButton reason={intl.formatMessage(usedMessage)}>
+          <UnavailableButton
+            reason={intl.formatMessage(
+              obstacle === "longest" ? endMessages.longest : usedMessage,
+            )}
+          >
             {label}
           </UnavailableButton>
         ))}

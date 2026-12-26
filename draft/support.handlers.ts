@@ -469,6 +469,7 @@ function makeShop(at: Example["at"]): Example["shops"][number] {
         sellingAllowed: true,
         stateEndsAt: at("2027-01-01T00:00"),
         changedAt: at("2026-12-01T00:00"),
+        suspendedAt: null,
       },
       billingInterval: "monthly",
       trialEndsAt: at("2026-11-01T00:00"),

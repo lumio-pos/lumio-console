@@ -115,14 +115,7 @@ export function ShopPage({
             </div>
           )
         }
-        badge={
-          shop && (
-            <SubscriptionState
-              state={shop.subscription.status.state}
-              isSuspended={Boolean(shop.suspension)}
-            />
-          )
-        }
+        badge={shop && <SubscriptionState status={shop.subscription.status} />}
         subtitle={
           shop && (
             <FormattedMessage

@@ -7,7 +7,10 @@ import {
 } from "@testing-library/react";
 import { delay, http } from "msw";
 import { expect, onTestFinished, test, vi } from "vitest";
-import type { PlatformTenant } from "../../lib/api/generated/model/index.valibot.ts";
+import type {
+  PlatformTenant,
+  SubscriptionStatus,
+} from "../../lib/api/generated/model/index.valibot.ts";
 import { apiServer, ok } from "../../testing/api-server.ts";
 import { hold } from "../../testing/hold.ts";
 import { renderApp } from "../../testing/render-app.tsx";
@@ -197,6 +200,7 @@ test("each state has the WIB date that counts for it", async () => {
         // At the hour of the sign-up, 01:00 on 8 January in WIB.
         stateEndsAt: "2027-01-07T18:00:00.000Z",
         changedAt,
+        suspendedAt: null,
       }),
       row("B", {
         state: "active",
@@ -204,18 +208,21 @@ test("each state has the WIB date that counts for it", async () => {
         // The first moment of January in WIB.
         stateEndsAt: "2026-12-31T17:00:00.000Z",
         changedAt,
+        suspendedAt: null,
       }),
       row("C", {
         state: "grace",
         sellingAllowed: true,
         stateEndsAt: "2026-12-24T17:00:00.000Z",
         changedAt,
+        suspendedAt: null,
       }),
       row("D", {
         state: "read_only",
         sellingAllowed: false,
         stateEndsAt: null,
         changedAt,
+        suspendedAt: null,
       }),
     ),
   );
@@ -253,9 +260,44 @@ test("a name with markup is plain text in the list and on the page of the shop",
   expect(document.querySelector("img[src=x]")).toBeNull();
 });
 
+test("a shop from an API that knows no suspension is not suspended", async () => {
+  const { suspendedAt: _, ...status } = shop().subscriptionStatus;
+  const {
+    suspension: _suspension,
+    lastExtension: _lastExtension,
+    graceEndsBefore: _graceEndsBefore,
+    ...detail
+  } = shopDetail();
+  const { user } = openShops("/shops", () =>
+    shops(1, { subscriptionStatus: status as SubscriptionStatus }),
+  );
+  apiServer.use(
+    http.get("/api/platform/tenants/:id", () =>
+      ok({ ...detail, subscription: { ...detail.subscription, status } }),
+    ),
+  );
+
+  const link = await findShop("Kopi Senja");
+  expect(screen.getByRole("row", { name: /Kopi Senja/ })).not.toHaveTextContent(
+    "Dibekukan",
+  );
+  await user.click(link);
+  await user.click(await screen.findByRole("button", { name: /^Aksi untuk/ }));
+  await user.click(screen.getByRole("menuitem", { name: "Bekukan toko" }));
+
+  expect(
+    screen.getByRole("dialog", { name: "Bekukan Kopi Senja?" }),
+  ).toBeInTheDocument();
+});
+
 test("a filter by state keeps the search, and a suspended shop says since when", async () => {
   const { asked, user, router } = openShops("/shops?search=senja&page=2", () =>
-    shops(1, { suspendedAt: "2026-12-24T08:10:00.000Z" }),
+    shops(1, {
+      subscriptionStatus: {
+        ...shop().subscriptionStatus,
+        suspendedAt: "2026-12-24T08:10:00.000Z",
+      },
+    }),
   );
   await findShop("Kopi Senja");
   expect(screen.getByRole("row", { name: /Kopi Senja/ })).toHaveTextContent(

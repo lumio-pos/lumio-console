@@ -245,7 +245,7 @@ export function PaymentForm({
           />
         </StatusBanner>
       )}
-      {hasStopped && tenant.suspendedAt === null && (
+      {hasStopped && !tenant.subscriptionStatus.suspendedAt && (
         <StatusBanner
           tone="neutral"
           title={intl.formatMessage(stoppedMessage, {
