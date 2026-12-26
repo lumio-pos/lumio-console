@@ -7,6 +7,7 @@ import type {
   PlatformAuditActorListBody,
   PlatformAuditEntryListBody,
   PlatformFailedOperationBody,
+  PlatformGoogleRequestBody,
   PlatformInvoiceBody,
   PlatformInvoiceListBody,
   PlatformRoleBody,
@@ -14,6 +15,7 @@ import type {
   PlatformSessionBody,
   PlatformSetupBody,
   PlatformSetupResultBody,
+  PlatformSignInMethodsBody,
   PlatformSignInStepBody,
   PlatformStaffBody,
   PlatformStaffListBody,
@@ -26,6 +28,7 @@ type SuccessBody =
   | PlatformAuditActorListBody
   | PlatformAuditEntryListBody
   | PlatformFailedOperationBody
+  | PlatformGoogleRequestBody
   | PlatformInvoiceBody
   | PlatformInvoiceListBody
   | PlatformRoleBody
@@ -33,6 +36,7 @@ type SuccessBody =
   | PlatformSessionBody
   | PlatformSetupBody
   | PlatformSetupResultBody
+  | PlatformSignInMethodsBody
   | PlatformSignInStepBody
   | PlatformStaffBody
   | PlatformStaffListBody
@@ -44,6 +48,10 @@ type SuccessBody =
 export const apiServer = setupServer(
   // Every test that opens the start page asks for the shops.
   http.get("/api/platform/tenants", () => ok([], { total: 0 })),
+  // The sign-in page asks before it shows.
+  http.get("/api/platform/auth/sign-in/methods", () =>
+    ok({ google: true, apple: false }),
+  ),
   // The page of a shop asks for them too.
   http.get("/api/platform/invoices", () => ok([], { total: 0 })),
 );

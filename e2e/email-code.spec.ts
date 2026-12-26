@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { session, signInStep } from "../src/testing/session.ts";
 import { fail, held, ok } from "./answers.ts";
 import {
+  button,
   appCodeField,
   emailCode,
   emailCodeField,
@@ -12,8 +13,6 @@ import {
   openEmailCodePage,
   test,
 } from "./test.ts";
-
-const button = (page: Page, name: string) => page.getByRole("button", { name });
 
 test.beforeEach(({ api }) => {
   api.answer("completePlatformSignIn", ok(session()));
@@ -166,7 +165,7 @@ for (const { opened, open, names, field } of [
       await openEmailCodePage(page);
       await button(page, "Ubah email").click();
     },
-    names: ["Kirim kode"],
+    names: ["Kirim kode", "Masuk dengan Google"],
     field: emailField,
   },
   {

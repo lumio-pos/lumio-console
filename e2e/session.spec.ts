@@ -35,11 +35,16 @@ async function sendLastRequest(page: Page) {
   for (const answer of answers) await (await answer).finished();
 }
 
-/** Counts the requests to the API from here on. */
+/**
+ * Counts the requests to the API from here on that can keep a session alive or
+ * bring its data back. The one for the ways to sign in reads no session.
+ */
 function countRequests(page: Page): () => number {
   let count = 0;
   page.on("request", (request) => {
-    if (new URL(request.url()).pathname.startsWith("/api/")) count++;
+    const { pathname } = new URL(request.url());
+    if (!pathname.startsWith("/api/")) return;
+    if (pathname !== "/api/platform/auth/sign-in/methods") count++;
   });
   return () => count;
 }

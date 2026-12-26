@@ -6,7 +6,7 @@ import {
 } from "../src/testing/account-setup.ts";
 import { session } from "../src/testing/session.ts";
 import { fail, held, ok } from "./answers.ts";
-import { expect, keptInBrowser, test } from "./test.ts";
+import { button, expect, keptInBrowser, test } from "./test.ts";
 
 const link = `/setup#token=${setupToken}`;
 const password = "kopi-tubruk-pagi";
@@ -20,8 +20,6 @@ const codeField = (page: Page) =>
   page.getByRole("textbox", { name: /^2. Ketik kode/ });
 const checkbox = (page: Page) =>
   page.getByRole("checkbox", { name: /^Kode sudah saya simpan/ });
-const button = (page: Page, name: string) => page.getByRole("button", { name });
-
 async function openAuthenticatorPage(page: Page) {
   await page.goto(link);
   await passwordField(page).fill(password);

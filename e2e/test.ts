@@ -14,8 +14,11 @@ export { expect };
 
 const operations = {
   getPlatformSession: "GET /api/platform/auth/get-session",
+  getPlatformSignInMethods: "GET /api/platform/auth/sign-in/methods",
   startPlatformEmailSignIn: "POST /api/platform/auth/sign-in/email/start",
   confirmPlatformEmailSignIn: "POST /api/platform/auth/sign-in/email",
+  startPlatformGoogleSignIn: "POST /api/platform/auth/sign-in/google/start",
+  confirmPlatformGoogleSignIn: "POST /api/platform/auth/sign-in/google",
   completePlatformSignIn: "POST /api/platform/auth/sign-in/second-step",
   deletePlatformSession: "POST /api/platform/auth/sign-out",
   listPlatformTenants: "GET /api/platform/tenants",
@@ -70,6 +73,10 @@ export const test = base.extend<{
         // What most tests only pass through: the start page, and the way to the
         // last page of the sign-in.
         [operations.listPlatformTenants, ok([])],
+        [
+          operations.getPlatformSignInMethods,
+          ok({ google: true, apple: false }),
+        ],
         [operations.startPlatformEmailSignIn, ok(null)],
         [operations.confirmPlatformEmailSignIn, ok(signInStep)],
       ]);
@@ -158,6 +165,8 @@ export const test = base.extend<{
 
 export const emailCode = "7K2-M9QX-B4T";
 
+export const button = (page: Page, name: string) =>
+  page.getByRole("button", { name });
 export const emailField = (page: Page) =>
   page.getByRole("textbox", { name: "Email" });
 export const appCodeField = (page: Page) =>

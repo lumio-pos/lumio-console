@@ -38,11 +38,20 @@ const messages = defineMessages({
     defaultMessage: "Masih gagal? Tunggu 15 menit, lalu coba lagi.",
   },
   back: { id: "auth.signIn.changeEmail", defaultMessage: "Ubah email" },
+  backWithoutEmail: {
+    id: "auth.signIn.secondStep.back",
+    defaultMessage: "Kembali ke halaman masuk",
+  },
 });
 const appCodeIntro = defineMessage<{ email: string }>({
   id: "auth.signIn.appCode.intro",
   defaultMessage:
     "Buka aplikasi autentikator, lalu ketik kode terbaru untuk {email}.",
+});
+const appCodeIntroWithoutEmail = defineMessage({
+  id: "auth.signIn.appCode.introWithoutEmail",
+  defaultMessage:
+    "Buka aplikasi autentikator, lalu ketik kode terbaru untuk Lumio Console.",
 });
 const appCodeMessages = defineMessages({
   title: {
@@ -110,11 +119,12 @@ const recoveryCodeMessages = defineMessages({
 });
 
 type CodeStepProps = {
+  /** Empty after Google, which tells only the API who it is. */
   email: string;
   failure: Error | null;
   onFailure: (failure: Error | null) => void;
   onTry: () => void;
-  /** The time after the code from the email is over. */
+  /** The time after the first step is over. */
   onExpired: () => void;
   onBack: () => void;
 };
@@ -163,7 +173,8 @@ export function CodeStep({
         await leaveSignIn(router);
       } catch (error) {
         if (isError(error, "E-700026")) {
-          const session = await findSessionOf(queryClient, email);
+          // Without the email nobody knows whose session it is.
+          const session = email && (await findSessionOf(queryClient, email));
           if (!session) return onExpired();
           startSession(queryClient, session);
           return await leaveSignIn(router);
@@ -215,6 +226,8 @@ export function CodeStep({
       <AuthHeading title={intl.formatMessage(shown.title)} introId={introId}>
         {isRecoveryCode ? (
           <FormattedMessage {...recoveryCodeMessages.intro} />
+        ) : !email ? (
+          <FormattedMessage {...appCodeIntroWithoutEmail} />
         ) : (
           <FormattedMessage {...appCodeIntro} values={{ email }} />
         )}
@@ -291,7 +304,9 @@ export function CodeStep({
             isDisabled={isSending}
             onClick={firstClickOnly(onBack)}
           >
-            <FormattedMessage {...messages.back} />
+            <FormattedMessage
+              {...(email ? messages.back : messages.backWithoutEmail)}
+            />
           </Button>
         </div>
         {isRecoveryCode && (

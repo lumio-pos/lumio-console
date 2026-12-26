@@ -1,7 +1,9 @@
 import { revalidateLogic, useForm } from "@tanstack/react-form";
-import { useId, useRef, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { useEffect, useId, useRef, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 import * as v from "valibot";
+import googleLogo from "../../../assets/google.svg";
 import { FailureBanner } from "../../../components/failure-banner.tsx";
 import { fieldProps } from "../../../components/form/field-props.ts";
 import { focusFirstInvalidField } from "../../../components/form/focus-field.ts";
@@ -13,7 +15,10 @@ import { AuthCard } from "../components/auth-card.tsx";
 import formStyles from "../components/auth-form.module.css";
 import { AuthHeading } from "../components/auth-heading.tsx";
 import { emailField } from "../validation.ts";
+import styles from "./email-step.module.css";
+import { goToGoogle } from "./google.ts";
 import { type FirstPageNotice, NoticeBanner } from "./notice-banner.tsx";
+import { firstClickOnly } from "./second-click.ts";
 
 const messages = defineMessages({
   title: { id: "auth.signIn.title", defaultMessage: "Masuk ke Console" },
@@ -23,6 +28,11 @@ const messages = defineMessages({
     defaultMessage: "nama@lumiopos.com",
   },
   send: { id: "auth.signIn.sendCode", defaultMessage: "Kirim kode" },
+  or: { id: "auth.signIn.or", defaultMessage: "atau" },
+  google: {
+    id: "auth.signIn.useGoogle",
+    defaultMessage: "Masuk dengan Google",
+  },
 });
 
 type EmailStepProps = {
@@ -30,9 +40,13 @@ type EmailStepProps = {
   email: string;
   notice: FirstPageNotice | undefined;
   failure: Error | null;
-  onFailure: (failure: Error | null) => void;
+  isGoogleOn: boolean;
+  /** Takes away what went wrong before. */
+  onTry: () => void;
+  onFailure: (failure: Error) => void;
   /** The API has answered, which says nothing about the address. */
   onSent: (email: string) => void;
+  onGoogleFailure: (failure: Error) => void;
 };
 
 /** The first page of the sign-in. */
@@ -40,16 +54,21 @@ export function EmailStep({
   email,
   notice,
   failure,
+  isGoogleOn,
+  onTry,
   onFailure,
   onSent,
+  onGoogleFailure,
 }: EmailStepProps) {
   const intl = useIntl();
+  const router = useRouter();
   const noticeId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   // Not isSubmitting of the form: that is also true while the email is only
   // checked.
-  const [isSending, setIsSending] = useState(false);
+  const [sending, setSending] = useState<"email" | "google" | null>(null);
+  const isSending = sending !== null;
   const isWaiting = Boolean(useWaitMinutes(failure));
   const schema = v.object({ email: emailField(intl) });
   const form = useForm({
@@ -60,8 +79,8 @@ export function EmailStep({
       focusFirstInvalidField(formRef.current, formApi),
     onSubmit: async ({ value }) => {
       const typed = v.parse(schema, value);
-      onFailure(null);
-      setIsSending(true);
+      onTry();
+      setSending("email");
       try {
         await startPlatformEmailSignIn(typed);
         onSent(typed.email);
@@ -70,10 +89,38 @@ export function EmailStep({
         // The button had the focus, and a wait disables it.
         emailRef.current?.focus();
       } finally {
-        setIsSending(false);
+        setSending(null);
       }
     },
   });
+
+  const isOpen = useRef(false);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+
+  async function leaveForGoogle() {
+    if (isSending) return;
+    onTry();
+    setSending("google");
+    try {
+      // The page stays as it is until the one of Google shows.
+      await goToGoogle(
+        // After Back this page can stay in sight until the next one shows.
+        () =>
+          isOpen.current &&
+          router.state.location.pathname.startsWith("/sign-in"),
+      );
+    } catch (error) {
+      onGoogleFailure(error as Error);
+      emailRef.current?.focus();
+    } finally {
+      setSending(null);
+    }
+  }
 
   return (
     <>
@@ -83,7 +130,14 @@ export function EmailStep({
           failure ? (
             <FailureBanner error={failure} />
           ) : (
-            notice && <NoticeBanner id={noticeId} notice={notice} />
+            notice && (
+              <NoticeBanner
+                // A new one scrolls into view.
+                key={notice}
+                id={noticeId}
+                notice={notice}
+              />
+            )
           )
         }
       >
@@ -96,7 +150,7 @@ export function EmailStep({
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (form.state.isSubmitting) return;
+            if (isSending || form.state.isSubmitting) return;
             void form.handleSubmit();
           }}
         >
@@ -120,12 +174,37 @@ export function EmailStep({
           <Button
             type="submit"
             isFullWidth
-            isPending={isSending}
-            isDisabled={isWaiting}
+            isPending={sending === "email"}
+            isDisabled={isWaiting || sending === "google"}
           >
             <FormattedMessage {...messages.send} />
           </Button>
         </form>
+        {isGoogleOn && (
+          <>
+            <p className={`lumio-text-caption ${styles.divider}`}>
+              <FormattedMessage {...messages.or} />
+            </p>
+            <Button
+              variant="secondary"
+              isFullWidth
+              icon={
+                <img
+                  src={googleLogo}
+                  alt=""
+                  width={20}
+                  height={20}
+                  className={styles.googleLogo}
+                />
+              }
+              isPending={sending === "google"}
+              isDisabled={isWaiting || sending === "email"}
+              onClick={firstClickOnly(() => void leaveForGoogle())}
+            >
+              <FormattedMessage {...messages.google} />
+            </Button>
+          </>
+        )}
       </AuthCard>
     </>
   );

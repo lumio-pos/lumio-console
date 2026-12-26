@@ -2,11 +2,13 @@ import type {
   ErrorBody,
   PlatformAuditActor,
   PlatformAuditEntry,
+  PlatformGoogleRequest,
   PlatformInvoice,
   PlatformRole,
   PlatformSession,
   PlatformSetup,
   PlatformSetupResult,
+  PlatformSignInMethods,
   PlatformSignInStep,
   PlatformStaff,
   PlatformTenant,
@@ -21,9 +23,11 @@ export type Answer<Body> = {
 };
 
 type Result =
+  | PlatformGoogleRequest
   | PlatformSession
   | PlatformSetup
   | PlatformSetupResult
+  | PlatformSignInMethods
   | PlatformSignInStep
   | PlatformStaff[]
   | PlatformStaff

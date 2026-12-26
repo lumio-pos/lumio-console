@@ -40,6 +40,8 @@ import type {
   PlatformEmailSignInStart,
   PlatformFailedOperationBody,
   PlatformFailedOperationListBody,
+  PlatformGoogleRequestBody,
+  PlatformGoogleSignInConfirm,
   PlatformInvoiceBody,
   PlatformInvoiceListBody,
   PlatformInvoiceMarkPaid,
@@ -54,6 +56,7 @@ import type {
   PlatformSetupResultBody,
   PlatformSetupStart,
   PlatformSignInComplete,
+  PlatformSignInMethodsBody,
   PlatformSignInStepBody,
   PlatformStaffBody,
   PlatformStaffCreate,
@@ -4176,12 +4179,415 @@ export const useConfirmPlatformEmailSignIn = <
   );
 };
 
+export const getGetPlatformSignInMethodsUrl = () => {
+  return `/api/platform/auth/sign-in/methods`;
+};
+
+/**
+ * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code is always there, so it is not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
+ * @summary Get which ways to sign in to the console are turned on
+ */
+export const getPlatformSignInMethods = async (
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformSignInMethodsBody> => {
+  return request<PlatformSignInMethodsBody>(getGetPlatformSignInMethodsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPlatformSignInMethodsQueryKey = () => {
+  return [`/api/platform/auth/sign-in/methods`] as const;
+};
+
+export const getGetPlatformSignInMethodsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+  TError = ErrorType<CrossSiteRequestResponse | ErrorBody | InternalResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+      TError,
+      TData
+    >
+  >;
+  request?: SecondParameter<typeof request>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPlatformSignInMethodsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPlatformSignInMethods>>
+  > = ({ signal }) => getPlatformSignInMethods({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPlatformSignInMethodsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlatformSignInMethods>>
+>;
+export type GetPlatformSignInMethodsQueryError = ErrorType<
+  CrossSiteRequestResponse | ErrorBody | InternalResponse
+>;
+
+/**
+ * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code is always there, so it is not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
+ * @summary Get which ways to sign in to the console are turned on
+ */
+export function useGetPlatformSignInMethods<
+  TData = Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+  TError = ErrorType<CrossSiteRequestResponse | ErrorBody | InternalResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSignInMethods>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code is always there, so it is not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
+ * @summary Get which ways to sign in to the console are turned on
+ */
+export function useGetPlatformSignInMethods<
+  TData = Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+  TError = ErrorType<CrossSiteRequestResponse | ErrorBody | InternalResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSignInMethods>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code is always there, so it is not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
+ * @summary Get which ways to sign in to the console are turned on
+ */
+export function useGetPlatformSignInMethods<
+  TData = Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+  TError = ErrorType<CrossSiteRequestResponse | ErrorBody | InternalResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Says whether Google and Apple are turned on, so the console shows only the buttons that work. It needs no session. The email code is always there, so it is not in it. It reads only the settings of the server, asks neither the database nor Google, and counts towards no rate limit. The answer changes only with a restart of the API.
+ * @summary Get which ways to sign in to the console are turned on
+ */
+export function useGetPlatformSignInMethods<
+  TData = Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+  TError = ErrorType<CrossSiteRequestResponse | ErrorBody | InternalResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlatformSignInMethods>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetPlatformSignInMethodsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getStartPlatformGoogleSignInUrl = () => {
+  return `/api/platform/auth/sign-in/google/start`;
+};
+
+/**
+ * Returns the page of Google that the console sends the whole browser window to, with a new `state`, nonce and PKCE challenge in it. It says nothing about anybody. Google sends the browser back to `/sign-in/google` of the console with a `code` and the `state`, for one call of `confirmPlatformGoogleSignIn`. Every call sets a new cookie, which lives 10 minutes, and ends the sign-in of the cookie that the request carries, also one that has its first step. While Google is not turned on it answers 404 `E-700036`. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Begin a sign-in with Google
+ */
+export const startPlatformGoogleSignIn = async (
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformGoogleRequestBody> => {
+  return request<PlatformGoogleRequestBody>(getStartPlatformGoogleSignInUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getStartPlatformGoogleSignInMutationKey = () =>
+  ["startPlatformGoogleSignIn"] as const;
+
+export const getStartPlatformGoogleSignInMutationOptions = <
+  TError = ErrorType<
+    | CrossSiteRequestResponse
+    | ErrorBody
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startPlatformGoogleSignIn>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startPlatformGoogleSignIn>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getStartPlatformGoogleSignInMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startPlatformGoogleSignIn>>,
+    void
+  > = () => {
+    return startPlatformGoogleSignIn(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartPlatformGoogleSignInMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startPlatformGoogleSignIn>>
+>;
+
+export type StartPlatformGoogleSignInMutationError = ErrorType<
+  | CrossSiteRequestResponse
+  | ErrorBody
+  | RateLimitedResponse
+  | InternalResponse
+  | DatabaseUnavailableResponse
+>;
+
+/**
+ * Returns the page of Google that the console sends the whole browser window to, with a new `state`, nonce and PKCE challenge in it. It says nothing about anybody. Google sends the browser back to `/sign-in/google` of the console with a `code` and the `state`, for one call of `confirmPlatformGoogleSignIn`. Every call sets a new cookie, which lives 10 minutes, and ends the sign-in of the cookie that the request carries, also one that has its first step. While Google is not turned on it answers 404 `E-700036`. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Begin a sign-in with Google
+ */
+export const useStartPlatformGoogleSignIn = <
+  TError = ErrorType<
+    | CrossSiteRequestResponse
+    | ErrorBody
+    | RateLimitedResponse
+    | InternalResponse
+    | DatabaseUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startPlatformGoogleSignIn>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startPlatformGoogleSignIn>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getStartPlatformGoogleSignInMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getConfirmPlatformGoogleSignInUrl = () => {
+  return `/api/platform/auth/sign-in/google`;
+};
+
+/**
+ * Exchanges the `code` at Google and checks the account that it stands for. It starts no session: it sets a new cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn`, within 10 minutes. An account that is bound to a staff member with access signs in that person, whatever its address is today. With no account bound, the address must be one that Google proves, at Gmail or in a Google Workspace, and that of a staff member with access who has no bound account. The end of the sign-in then binds the account, recorded as `staff.link_google`, and from then on only this account works. A new set-up link ends the binding. A `state` that is not the one of the sign-in in this browser, or was used, answers `E-700026`, and nothing goes to Google. A `code` that Google refuses and an account that is not let in answer the same `E-700001`, and nothing is recorded. When Google does not answer in 5 seconds, fails or refuses the client of the server, it answers 503 `E-700032`. After `E-700001` and `E-700032` the person starts again with `startPlatformGoogleSignIn` or takes another way. While Google is not turned on it answers 404 `E-700036`. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Take the first step of a sign-in with Google
+ */
+export const confirmPlatformGoogleSignIn = async (
+  platformGoogleSignInConfirm: PlatformGoogleSignInConfirm,
+  options?: Parameters<typeof request>[1],
+): Promise<PlatformSignInStepBody> => {
+  return request<PlatformSignInStepBody>(getConfirmPlatformGoogleSignInUrl(), {
+    ...options,
+    method: "POST",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(platformGoogleSignInConfirm),
+  });
+};
+
+export const getConfirmPlatformGoogleSignInMutationKey = () =>
+  ["confirmPlatformGoogleSignIn"] as const;
+
+export const getConfirmPlatformGoogleSignInMutationOptions = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof confirmPlatformGoogleSignIn>>,
+    TError,
+    ConfirmPlatformGoogleSignInMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof request>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof confirmPlatformGoogleSignIn>>,
+  TError,
+  ConfirmPlatformGoogleSignInMutationVariables,
+  TContext
+> => {
+  const mutationKey = getConfirmPlatformGoogleSignInMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof confirmPlatformGoogleSignIn>>,
+    ConfirmPlatformGoogleSignInMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return confirmPlatformGoogleSignIn(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConfirmPlatformGoogleSignInMutationResult = NonNullable<
+  Awaited<ReturnType<typeof confirmPlatformGoogleSignIn>>
+>;
+export type ConfirmPlatformGoogleSignInMutationBody =
+  PlatformGoogleSignInConfirm;
+export type ConfirmPlatformGoogleSignInMutationError = ErrorType<
+  | ErrorBody
+  | CrossSiteRequestResponse
+  | PayloadTooLargeResponse
+  | RateLimitedResponse
+  | InternalResponse
+>;
+export type ConfirmPlatformGoogleSignInMutationVariables = {
+  data: PlatformGoogleSignInConfirm;
+};
+
+/**
+ * Exchanges the `code` at Google and checks the account that it stands for. It starts no session: it sets a new cookie `__Host-lumio_console_sign_in`, which is worth only the second step, `completePlatformSignIn`, within 10 minutes. An account that is bound to a staff member with access signs in that person, whatever its address is today. With no account bound, the address must be one that Google proves, at Gmail or in a Google Workspace, and that of a staff member with access who has no bound account. The end of the sign-in then binds the account, recorded as `staff.link_google`, and from then on only this account works. A new set-up link ends the binding. A `state` that is not the one of the sign-in in this browser, or was used, answers `E-700026`, and nothing goes to Google. A `code` that Google refuses and an account that is not let in answer the same `E-700001`, and nothing is recorded. When Google does not answer in 5 seconds, fails or refuses the client of the server, it answers 503 `E-700032`. After `E-700001` and `E-700032` the person starts again with `startPlatformGoogleSignIn` or takes another way. While Google is not turned on it answers 404 `E-700036`. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * @summary Take the first step of a sign-in with Google
+ */
+export const useConfirmPlatformGoogleSignIn = <
+  TError = ErrorType<
+    | ErrorBody
+    | CrossSiteRequestResponse
+    | PayloadTooLargeResponse
+    | RateLimitedResponse
+    | InternalResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof confirmPlatformGoogleSignIn>>,
+      TError,
+      ConfirmPlatformGoogleSignInMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof request>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof confirmPlatformGoogleSignIn>>,
+  TError,
+  ConfirmPlatformGoogleSignInMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getConfirmPlatformGoogleSignInMutationOptions(options),
+    queryClient,
+  );
+};
+
 export const getCompletePlatformSignInUrl = () => {
   return `/api/platform/auth/sign-in/second-step`;
 };
 
 /**
- * Checks the second step of the person whose first step the cookie `__Host-lumio_console_sign_in` stands for, and starts a session. The body names nobody. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, the cookie of the sign-in is cleared, and the `csrfToken` to send in `x-csrf-token` is in the result. The codes of the 30 seconds before and after the current ones pass too. A code signs in once, and a recovery code is then gone. Without a live sign-in it answers `E-700026`, and the person starts again. A wrong code answers `E-700001` and leaves the sign-in, so the person tries again. It counts as in `createPlatformSession`: five failures lock the account for 15 minutes. While the account is locked even a right code answers `E-700001`, the lock is not extended, and the first step still works. The sign-in is recorded as `staff.sign_in` and a failure as `staff.sign_in_failed`, except while the account is locked. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * Checks the second step of the person whose first step the cookie `__Host-lumio_console_sign_in` stands for, and starts a session. The body names nobody. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, the cookie of the sign-in is cleared, and the `csrfToken` to send in `x-csrf-token` is in the result. The codes of the 30 seconds before and after the current ones pass too. A code signs in once, and a recovery code is then gone. Without a live sign-in it answers `E-700026`, and the person starts again. A wrong code answers `E-700001` and leaves the sign-in, so the person tries again. After a first step with Google, a right code also binds that account to the person, recorded as `staff.link_google`, and it answers `E-700001` when the person got another account since or somebody else has this one. A wrong code counts as in `createPlatformSession`: five failures lock the account for 15 minutes. For a person who has no authenticator app every code answers `E-700001`, and it counts nothing and is not recorded. While the account is locked even a right code answers `E-700001`, the lock is not extended, and the first step still works. The sign-in is recorded as `staff.sign_in` and a failure as `staff.sign_in_failed`, except while the account is locked. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
  * @summary Finish a sign-in with a code of the authenticator app
  */
 export const completePlatformSignIn = async (
@@ -4264,7 +4670,7 @@ export type CompletePlatformSignInMutationVariables = {
 };
 
 /**
- * Checks the second step of the person whose first step the cookie `__Host-lumio_console_sign_in` stands for, and starts a session. The body names nobody. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, the cookie of the sign-in is cleared, and the `csrfToken` to send in `x-csrf-token` is in the result. The codes of the 30 seconds before and after the current ones pass too. A code signs in once, and a recovery code is then gone. Without a live sign-in it answers `E-700026`, and the person starts again. A wrong code answers `E-700001` and leaves the sign-in, so the person tries again. It counts as in `createPlatformSession`: five failures lock the account for 15 minutes. While the account is locked even a right code answers `E-700001`, the lock is not extended, and the first step still works. The sign-in is recorded as `staff.sign_in` and a failure as `staff.sign_in_failed`, except while the account is locked. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
+ * Checks the second step of the person whose first step the cookie `__Host-lumio_console_sign_in` stands for, and starts a session. The body names nobody. The session cookie `__Host-lumio_console` comes in `Set-Cookie`, the cookie of the sign-in is cleared, and the `csrfToken` to send in `x-csrf-token` is in the result. The codes of the 30 seconds before and after the current ones pass too. A code signs in once, and a recovery code is then gone. Without a live sign-in it answers `E-700026`, and the person starts again. A wrong code answers `E-700001` and leaves the sign-in, so the person tries again. After a first step with Google, a right code also binds that account to the person, recorded as `staff.link_google`, and it answers `E-700001` when the person got another account since or somebody else has this one. A wrong code counts as in `createPlatformSession`: five failures lock the account for 15 minutes. For a person who has no authenticator app every code answers `E-700001`, and it counts nothing and is not recorded. While the account is locked even a right code answers `E-700001`, the lock is not extended, and the first step still works. The sign-in is recorded as `staff.sign_in` and a failure as `staff.sign_in_failed`, except while the account is locked. The public operations of the console share a budget of 60 requests in 10 minutes per client address, and over it answer 429 `E-100007`.
  * @summary Finish a sign-in with a code of the authenticator app
  */
 export const useCompletePlatformSignIn = <

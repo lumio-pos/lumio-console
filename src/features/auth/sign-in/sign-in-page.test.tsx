@@ -6,6 +6,9 @@ import { hold } from "../../../testing/hold.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
 import {
+  appCode,
+  button,
+  email,
   enter,
   findSignInPage,
   findStartPage,
@@ -19,15 +22,9 @@ const COMPLETE = "/api/platform/auth/sign-in/second-step";
 
 const address = "rina@example.com";
 
-const email = () => screen.getByRole("textbox", { name: "Email" });
-const appCode = () =>
-  screen.getByRole("textbox", {
-    name: "Kode 6 angka dari aplikasi autentikator",
-  });
 const recoveryCode = () =>
   screen.getByRole("textbox", { name: "Kode pemulihan" });
 const submit = () => screen.getByRole("button", { name: /Masuk/ });
-const button = (name: string) => screen.getByRole("button", { name });
 const containing = (text: string) => expect.stringContaining(text) as string;
 
 /** The server holds each answer to the last page until the test calls answer(). */

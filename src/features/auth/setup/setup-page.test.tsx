@@ -14,9 +14,11 @@ import {
   setupToken as token,
 } from "../../../testing/account-setup.ts";
 import { apiServer, fail, ok } from "../../../testing/api-server.ts";
+import { readKept } from "../../../testing/read-kept.ts";
 import { renderApp } from "../../../testing/render-app.tsx";
 import { session } from "../../../testing/session.ts";
 import {
+  button,
   enter,
   findSignInPage,
   findStartPage,
@@ -61,7 +63,6 @@ const code = () =>
   screen.getByRole("textbox", { name: "2. Ketik kode 6 angka dari aplikasi" });
 const qrCode = () =>
   screen.getByRole("img", { name: "Kode QR untuk aplikasi autentikator" });
-const button = (name: string) => screen.getByRole("button", { name });
 const checkbox = () => screen.getByRole("checkbox");
 const containing = (text: string) => expect.stringContaining(text) as string;
 
@@ -95,21 +96,7 @@ function squares(container: Element) {
 test("leads from the link into the console and leaves no secret behind", async () => {
   const { user, router, queryClient } = renderApp(link);
   await findPasswordPage();
-  const readKept = () =>
-    JSON.stringify([
-      router.history.location,
-      queryClient
-        .getQueryCache()
-        .getAll()
-        .map(({ queryKey, state }) => [queryKey, state]),
-      queryClient
-        .getMutationCache()
-        .getAll()
-        .map(({ state }) => state),
-      { ...localStorage },
-      { ...sessionStorage },
-    ]);
-  expect(readKept()).not.toContain(token);
+  expect(readKept({ router, queryClient })).not.toContain(token);
   expect(router.state.location.href).toBe("/setup/account");
   expect(password()).toHaveFocus();
   expect(password()).toHaveAccessibleDescription(containing(account.email));
@@ -125,9 +112,11 @@ test("leads from the link into the console and leaves no secret behind", async (
     screen.getAllByRole("listitem").map(({ textContent }) => textContent),
   ).toEqual(recoveryCodes);
 
-  await waitFor(() => expect(readKept()).not.toContain(account.secret));
+  await waitFor(() =>
+    expect(readKept({ router, queryClient })).not.toContain(account.secret),
+  );
   for (const secret of [typed.password, ...recoveryCodes]) {
-    expect(readKept()).not.toContain(secret);
+    expect(readKept({ router, queryClient })).not.toContain(secret);
   }
 
   await user.click(checkbox());
@@ -137,7 +126,7 @@ test("leads from the link into the console and leaves no secret behind", async (
   expect(router.state.location.pathname).toBe("/shops");
   // Back must not lead to the link.
   expect(router.history.length).toBe(1);
-  expect(readKept()).not.toContain(token);
+  expect(readKept({ router, queryClient })).not.toContain(token);
   expect(start.mock.calls).toEqual([[{ token }]]);
   expect(complete.mock.calls).toEqual([[{ token, ...typed }]]);
 });
