@@ -80,9 +80,12 @@ test("a second try after a lost answer makes no second request", async () => {
   await user.type(screen.getByRole("textbox"), REASON);
   await user.click(screen.getByRole("button", { name: "Kirim permintaan" }));
   await screen.findByRole("alert");
+  // The card behind the dialog knows it already.
+  await screen.findByText("Menunggu jawaban toko");
 
   await user.click(screen.getByRole("button", { name: "Kirim permintaan" }));
 
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(await screen.findByText("Menunggu jawaban toko")).toBeVisible();
   expect(draft.log).toHaveLength(1);
 });
@@ -235,7 +238,7 @@ test("a read from before the request does not take it away again", async () => {
 });
 
 test(
-  "a clock that runs far ahead does not ask for ever",
+  "a clock that runs far ahead asks less and less often",
   { timeout: 9 * TICK },
   async () => {
     const draft = startSupport();
@@ -265,14 +268,15 @@ test(
     draft.open(SHOP_PATH);
     await screen.findByText("Akses berjalan");
 
-    draft.passMinutes(2);
-    for (let tries = 1; tries <= 5; tries++) {
-      await waitFor(() => expect(reads).toBe(1 + tries), { timeout: TICK });
-      draft.passMinutes(1);
+    // A minute after the end, and then 1, 2 and 4 minutes later.
+    for (const [index, minutes] of [2, 1, 2, 4].entries()) {
+      draft.passMinutes(minutes);
+      await waitFor(() => expect(reads).toBe(2 + index), { timeout: TICK });
     }
+    draft.passMinutes(7);
     // Longer than a tick of the clock on the page.
     await new Promise((resolve) => setTimeout(resolve, 2500));
 
-    expect(reads).toBe(6);
+    expect(reads).toBe(5);
   },
 );

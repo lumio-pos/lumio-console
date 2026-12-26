@@ -23,7 +23,7 @@ import {
   getGetPlatformSupportAccessQueryKey,
   useCreatePlatformSupportAccess,
 } from "../../lib/api/generated/endpoints.ts";
-import { isError } from "../../lib/api/request.ts";
+import { isError, isUnclear } from "../../lib/api/request.ts";
 import { cleanText } from "../../lib/clean-text.ts";
 import styles from "./ask-access-dialog.module.css";
 
@@ -112,10 +112,12 @@ export function AskAccessDialog({
       },
       onError: (failure) => {
         // From another tab, or a try whose answer was lost.
-        if (!isError(failure, "E-700031") && !isError(failure, "E-100009")) {
-          return;
-        }
+        const isAskedBefore =
+          isError(failure, "E-700031") || isError(failure, "E-100009");
+        if (!isAskedBefore && !isUnclear(failure)) return;
         void queryClient.invalidateQueries({ queryKey, exact: true });
+        // The shop may have it. The form stays for another try.
+        if (!isAskedBefore) return;
         showToast(intl.formatMessage(messages.askedBefore), "neutral");
         onClose();
       },

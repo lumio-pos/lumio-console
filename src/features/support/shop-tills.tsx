@@ -38,7 +38,7 @@ const messages = defineMessages({
   failures: { id: "support.tills.failures", defaultMessage: "Operasi gagal" },
   noneTitle: {
     id: "support.tills.none.title",
-    defaultMessage: "Toko ini belum menghubungkan perangkat",
+    defaultMessage: "Tidak ada perangkat yang terhubung",
   },
 });
 const lockMessages = defineMessages<{
